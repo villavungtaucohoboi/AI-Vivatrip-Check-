@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { attractionsOf, hotelWorthShowing, imgMeta, pairImages, pdfFileName, placeImages } from "@/lib/tour-pdf-layout";
+import { attractionsOf, hotelWorthShowing, imgMeta, pairImages, pdfFileName, placeImages, tourThumb } from "@/lib/tour-pdf-layout";
 
 const day = (t: string, items: string[] = []) => ({ t, meals: "", items });
 const egypt = [
@@ -60,4 +60,9 @@ test("imgMeta đọc bề rộng + ngày từ tên file; ảnh không khớp ch�
   assert.deepEqual(imgMeta("https://x/a.jpg"), { w: 0, day: 0 });
   const p = placeImages(pairImages(["a-w900-d0.jpg", "b-w300-d6.jpg"], ["", "Cảnh đẹp"]), egypt);
   assert.deepEqual(p.byDay[5].map((x) => x.src), ["b-w300-d6.jpg"]);
+});
+
+test("tourThumb: ảnh tour trong kho → bản _t; link khác giữ nguyên", () => {
+  assert.equal(tourThumb("https://x.supabase.co/storage/v1/object/public/tour-images/routes/ab/v3c-1-w300-d0.jpg"), "https://x.supabase.co/storage/v1/object/public/tour-images/routes/ab/v3c-1-w300-d0_t.jpg");
+  assert.equal(tourThumb("https://anh.vivatrip.vn/a.jpg"), "https://anh.vivatrip.vn/a.jpg");
 });

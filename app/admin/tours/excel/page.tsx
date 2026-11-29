@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default async function TourExcelPage() {
   const today = todayVN();
+  // Trang Excel nhân bản tour gốc (cần đủ lịch trình) nên tải bản đầy đủ
   const { tours, error } = await fetchTours(await createClient(), { includeHidden: true });
   return (
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">

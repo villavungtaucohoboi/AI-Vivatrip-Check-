@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Check, ChevronDown, Copy, FileDown, FileSpreadsheet, Globe2, Pencil, Plane, Plus, Search, Users } from "lucide-react";
 import { toast } from "sonner";
 import { ShareTourPdf } from "@/components/tours/share-tour-pdf";
-import { cleanTourName, pdfFileName } from "@/lib/tour-pdf-layout";
+import { cleanTourName, pdfFileName, tourThumb } from "@/lib/tour-pdf-layout";
 import { useClientRole } from "@/lib/use-client-role";
 import {
   WD,
@@ -74,17 +74,38 @@ export function ToursExperience({ tours, today, loadError }: { tours: TourWithDe
 
   const pq = useMemo(() => parseTourQuery(q), [q]);
   const fromEff = from || pq.from;
+  // Tìm theo điểm đến: server quét cả lịch trình (trang không tải lịch trình của mọi tour). Trong lúc chờ thì so tạm theo tên/tuyến.
+  const termsKey = pq.terms.join("|");
+  const [remote, setRemote] = useState<{ key: string; hits: Record<string, boolean[]> } | null>(null);
+  useEffect(() => {
+    if (!termsKey) return;
+    const ctl = new AbortController();
+    const timer = setTimeout(() => {
+      fetch(`/api/tours/search?q=${encodeURIComponent(pq.terms.join(", "))}`, { signal: ctl.signal })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => j && setRemote({ key: termsKey, hits: j.hits ?? {} }))
+        .catch(() => {});
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+      ctl.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [termsKey]);
   const list = useMemo(() => {
+    const fromServer = remote?.key === termsKey ? remote.hits : null;
     let rs = routes
       .filter((r) => (!fromEff || r.best.from_city === fromEff) && (!country || r.best.country === country) && minFrom(r.best.departures, today, month) != null)
       .map((r) => {
-        const m = matchTour(r.best, pq.terms);
+        const m = fromServer
+          ? pq.terms.map((term, i) => ({ term, ok: !!fromServer[r.best.id]?.[i] }))
+          : matchTour(r.best, pq.terms);
         return { ...r, m, hits: m.filter((x) => x.ok).length };
       });
     if (pq.terms.length) rs = rs.filter((r) => r.hits > 0);
     rs.sort((a, b) => b.hits - a.hits || (minFrom(a.best.departures, today, month) ?? 0) - (minFrom(b.best.departures, today, month) ?? 0));
     return rs;
-  }, [routes, fromEff, country, month, pq, today]);
+  }, [routes, fromEff, country, month, pq, today, remote, termsKey]);
   const fullCount = list.filter((r) => r.hits === pq.terms.length).length;
 
   const froms = useMemo(() => [...new Set(tours.map((t) => t.from_city))].sort(), [tours]);
@@ -96,7 +117,19 @@ export function ToursExperience({ tours, today, loadError }: { tours: TourWithDe
 
   // Chọn sẵn tuyến đầu tiên (desktop)
   const route = routes.find((r) => r.key === routeKey) ?? null;
-  const tour = (route && [route.best, ...route.others].find((t) => t.id === tourId)) ?? route?.best ?? null;
+  const tourLite = (route && [route.best, ...route.others].find((t) => t.id === tourId)) ?? route?.best ?? null;
+  // Phần nặng (lịch trình, bao gồm…) tải khi mở tour, nhớ lại để mở lần 2 không phải tải
+  const [details, setDetails] = useState<Record<string, Partial<TourWithDeps> | "error">>({});
+  useEffect(() => {
+    const id = tourLite?.id;
+    if (!id || details[id]) return;
+    fetch(`/api/tours/${id}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d) => setDetails((s) => ({ ...s, [id]: d })))
+      .catch(() => setDetails((s) => ({ ...s, [id]: "error" })));
+  }, [tourLite?.id, details]);
+  const det = tourLite ? details[tourLite.id] : undefined;
+  const tour: TourWithDeps | null = tourLite && det && det !== "error" ? ({ ...tourLite, ...det } as TourWithDeps) : null;
   useEffect(() => {
     if (!routeKey && list[0] && window.matchMedia("(min-width: 1024px)").matches) setRouteKey(list[0].key);
   }, [list, routeKey]);
@@ -104,6 +137,8 @@ export function ToursExperience({ tours, today, loadError }: { tours: TourWithDe
   const openRoute = (k: string) => {
     setRouteKey(k);
     setTourId(null);
+    // lần trước tải lỗi → bấm lại thì tải lại
+    setDetails((s) => (Object.values(s).includes("error") ? Object.fromEntries(Object.entries(s).filter(([, v]) => v !== "error")) : s));
     if (!window.matchMedia("(min-width: 1024px)").matches) setTimeout(() => detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   };
 
@@ -201,8 +236,19 @@ export function ToursExperience({ tours, today, loadError }: { tours: TourWithDe
                 >
                   <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-teal-light to-sand-light text-3xl">
                     {tourImages(t)[0] ? (
+                      // Ảnh nhỏ 240px (~16KB) thay vì ảnh gốc ~250KB; chưa có ảnh nhỏ thì tự dùng ảnh gốc
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={tourImages(t)[0]} alt="" loading="lazy" className="h-full w-full object-cover" />
+                      <img
+                        src={tourThumb(tourImages(t)[0])}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        onError={(e) => {
+                          const full = tourImages(t)[0];
+                          if (e.currentTarget.src !== full) e.currentTarget.src = full;
+                        }}
+                        className="h-full w-full object-cover"
+                      />
                     ) : (
                       flagOf(t)
                     )}
@@ -252,7 +298,11 @@ export function ToursExperience({ tours, today, loadError }: { tours: TourWithDe
 
         {/* ===== Cột phải: chi tiết ===== */}
         <div ref={detailRef} className="min-w-0 scroll-mt-20">
-          {tour && route ? (
+          {tourLite && route && !tour ? (
+            <div className="flex h-64 items-center justify-center rounded-2xl border border-border bg-white text-[13px] text-ink-muted">
+              {det === "error" ? "Không tải được lịch trình — kiểm tra mạng rồi bấm lại tour." : "Đang tải lịch trình…"}
+            </div>
+          ) : tour && route ? (
             <TourDetail
               key={tour.id}
               tour={tour}

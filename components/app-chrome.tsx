@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { Header } from "@/components/header";
 import { BottomNav } from "@/components/bottom-nav";
 import { ChatWidget } from "@/components/chat/chat-widget";
+import { UsageAlert } from "@/components/usage-alert";
 
 /**
  * Khung app nội bộ (menu trên, thanh dưới, chat). Trang báo giá gửi khách (/bg/...)
@@ -16,6 +17,7 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
     <>
       <div className="contents print:hidden">
         <Header role="sale" />
+        <UsageAlert />
       </div>
       {children}
       <div className="contents print:hidden">

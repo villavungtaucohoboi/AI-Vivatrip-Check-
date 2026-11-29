@@ -2,9 +2,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Cruise, CruiseCabin, CruiseChildPrice, CruiseFile, CruiseImage, CruiseMeal } from "@/lib/cruise-types";
 
 /** Lấy danh sách du thuyền kèm hạng cabin + file đính kèm (dùng chung cho trang Sale và Admin). */
-export async function fetchCruises(supabase: SupabaseClient, opts: { onlyActive?: boolean } = {}): Promise<Cruise[]> {
+export async function fetchCruises(supabase: SupabaseClient, opts: { onlyActive?: boolean; ids?: string[] } = {}): Promise<Cruise[]> {
   let q = supabase.from("cruises").select("*").order("category").order("sort_order").order("name");
   if (opts.onlyActive) q = q.eq("is_active", true);
+  if (opts.ids) q = q.in("id", opts.ids);
   const { data: rows } = await q;
   const list = rows ?? [];
   if (list.length === 0) return [];
@@ -52,8 +53,6 @@ export async function fetchCruises(supabase: SupabaseClient, opts: { onlyActive?
 }
 
 export async function fetchCruiseById(supabase: SupabaseClient, id: string): Promise<Cruise | null> {
-  const { data } = await supabase.from("cruises").select("id").eq("id", id).maybeSingle();
-  if (!data) return null;
-  const all = await fetchCruises(supabase);
-  return all.find((c) => c.id === id) ?? null;
+  // Chỉ tải đúng 1 du thuyền (trước đây tải cả kho rồi lọc)
+  return (await fetchCruises(supabase, { ids: [id] }))[0] ?? null;
 }

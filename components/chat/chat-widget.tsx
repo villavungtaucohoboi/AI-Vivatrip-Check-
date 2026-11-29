@@ -9,6 +9,7 @@ import { getLastSeenAt, getNickname, setLastSeenAt, setNickname } from "@/lib/ch
 import type { ChatMessage } from "@/lib/chat-types";
 
 const POLL_MS = 3000;
+const POLL_CLOSED_MS = 30000;
 const VISIBLE_HOURS = 24;
 
 function fmtTime(iso: string): string {
@@ -48,32 +49,71 @@ export function ChatWidget() {
     setNicknameState(getNickname());
   }, []);
 
+  // Tiết kiệm băng thông: lần đầu tải tin 24h, sau đó CHỈ tải tin mới hơn tin cuối; trạng thái khoá chat 60s/lần
+  const lastAtRef = useRef<string>("");
+  const msgsRef = useRef<ChatMessage[]>([]);
+  const settingsAtRef = useRef(0);
   async function fetchState() {
     const supabase = createClient();
     const since = new Date(Date.now() - VISIBLE_HOURS * 3600 * 1000).toISOString();
+    // 60 giây/lần tải lại đủ 24h (để tin Admin đã xoá cũng biến mất) + trạng thái khoá chat
+    const needSettings = Date.now() - settingsAtRef.current > 60_000;
+    if (needSettings) lastAtRef.current = "";
 
-    const [{ data: msgs }, { data: settings }] = await Promise.all([
-      supabase.from("team_chat_messages").select("*").gte("created_at", since).order("created_at", { ascending: true }),
-      supabase.from("chat_settings").select("is_enabled").eq("id", 1).single(),
+    const [{ data: msgs }, settingsRes] = await Promise.all([
+      supabase
+        .from("team_chat_messages")
+        .select("*")
+        .gt("created_at", lastAtRef.current && lastAtRef.current > since ? lastAtRef.current : since)
+        .order("created_at", { ascending: true }),
+      needSettings ? supabase.from("chat_settings").select("is_enabled").eq("id", 1).single() : Promise.resolve({ data: null }),
     ]);
+    if (needSettings) settingsAtRef.current = Date.now();
+    if (settingsRes.data) setChatEnabled(settingsRes.data.is_enabled);
 
-    const list = (msgs ?? []) as ChatMessage[];
-    setMessages(list);
-    if (settings) setChatEnabled(settings.is_enabled);
+    const fresh = (msgs ?? []) as ChatMessage[];
+    if (fresh.length) lastAtRef.current = fresh[fresh.length - 1].created_at;
+    const old = needSettings ? [] : msgsRef.current;
+    const seen = new Set(old.map((m) => m.id));
+    const list = [...old.filter((m) => m.created_at > since), ...fresh.filter((m) => !seen.has(m.id))];
+    if (needSettings || fresh.length || list.length !== old.length) {
+      msgsRef.current = list;
+      setMessages(list);
+    }
 
-    if (!openRef.current && list.length > 0) {
+    if (!openRef.current && fresh.length > 0) {
       const lastSeen = getLastSeenAt();
-      const newCount = lastSeen ? list.filter((m) => m.created_at > lastSeen).length : 0;
-      setUnread(newCount);
+      setUnread(lastSeen ? list.filter((m) => m.created_at > lastSeen).length : 0);
     }
   }
 
+  // Chat mở: 3 giây/lần; chat đóng: 30 giây/lần; tab đang ẩn: dừng hẳn, quay lại tab thì tải ngay
   useEffect(() => {
-    fetchState();
-    const interval = setInterval(fetchState, POLL_MS);
-    return () => clearInterval(interval);
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = async () => {
+      if (document.visibilityState === "visible") await fetchState().catch(() => {});
+      timer = setTimeout(tick, openRef.current ? POLL_MS : POLL_CLOSED_MS);
+    };
+    const onVis = () => {
+      if (document.visibilityState === "visible") {
+        clearTimeout(timer);
+        tick();
+      }
+    };
+    tick();
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVis);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Mở chat thì tải ngay, không đợi lượt 30 giây
+  useEffect(() => {
+    if (open) fetchState().catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   useEffect(() => {
     if (open && feedRef.current) {

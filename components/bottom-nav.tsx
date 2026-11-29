@@ -86,6 +86,8 @@ export function BottomNav({ role: initialRole }: { role: UserRole }) {
             <Link
               key={href}
               href={href}
+              // Trang Tour nặng (danh sách + giá mọi ngày) → không tải trước ở mọi trang, bấm mới tải
+              prefetch={href === "/tours" ? false : undefined}
               className={cn(
                 "flex flex-col items-center gap-0.5 py-2 text-[10.5px] font-bold leading-tight",
                 isActive(href) ? "text-teal" : "text-ink-muted"

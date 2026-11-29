@@ -142,3 +142,6 @@ export const pdfFileName = (tourName: string) =>
     .replace(/[^A-Za-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 80);
+
+/** Ảnh nhỏ 240px (ô danh sách) của ảnh tour trong kho: ".../v3xxx-1-w300-d0.jpg" → "..._t.jpg". Ảnh khác giữ nguyên. */
+export const tourThumb = (url: string) => (/\/tour-images\/routes\/.+-w\d+-d\d+\.jpg$/.test(url) ? url.replace(/\.jpg$/, "_t.jpg") : url);

@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Building2, CalendarClock, ChevronDown, Dices, FileText, Globe2, Lock, PartyPopper, Plus, Search, Settings, Ship } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useClientRole } from "@/lib/use-client-role";
+import { resetClientRole, useClientRole } from "@/lib/use-client-role";
 import type { UserRole } from "@/lib/types";
 
 export function Header({ role: initialRole }: { role: UserRole }) {
@@ -28,6 +28,7 @@ export function Header({ role: initialRole }: { role: UserRole }) {
 
   async function handleLogout() {
     await fetch("/api/admin/logout", { method: "POST" });
+    resetClientRole();
     router.replace("/search");
     router.refresh();
   }
@@ -53,6 +54,8 @@ export function Header({ role: initialRole }: { role: UserRole }) {
   const navItem = (href: string, label: string, Icon: typeof Search) => (
     <Link
       href={href}
+      // Trang Tour nặng → không tải trước ở mọi trang, bấm mới tải
+      prefetch={href === "/tours" ? false : undefined}
       className={cn(
         "flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors",
         pathname === href || pathname.startsWith(href + "/")

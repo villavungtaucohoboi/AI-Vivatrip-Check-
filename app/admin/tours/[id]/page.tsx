@@ -11,8 +11,14 @@ export default async function TourEditPage({ params, searchParams }: { params: P
   const { id } = await params;
   const { clone } = await searchParams;
   const today = todayVN();
-  const { tours, error } = await fetchTours(await createClient(), { includeHidden: true });
-  const partners = [...new Set(tours.map((t) => t.partner ?? "").filter(Boolean))].sort();
+  const sb = await createClient();
+  // Chỉ tải đúng tour đang sửa / tour gốc để nhân bản (không tải cả kho)
+  const want = id !== "new" ? id : clone;
+  const [{ tours, error }, { data: ps }] = await Promise.all([
+    want && /^[0-9a-f-]{36}$/i.test(want) ? fetchTours(sb, { includeHidden: true, ids: [want] }) : Promise.resolve({ tours: [] as TourWithDeps[], error: undefined }),
+    sb.from("tours").select("partner"),
+  ]);
+  const partners = [...new Set((ps ?? []).map((t) => (t.partner as string | null) ?? "").filter(Boolean))].sort();
 
   let initial: TourWithDeps | null = null;
   if (id !== "new") {
