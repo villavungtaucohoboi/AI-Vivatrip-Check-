@@ -5,12 +5,25 @@ import { norm } from "@/lib/tour-utils";
 export interface PdfImg {
   src: string;
   cap: string;
+  /** Bề rộng ảnh gốc trong file đối tác (px), 0 = không rõ */
+  w: number;
+  /** Ngày đứng trước ảnh trong file đối tác (1-based), 0 = không rõ */
+  day: number;
+}
+
+/** Ảnh lấy từ file đối tác được đặt tên "...-w<rộng>-d<ngày>.jpg" */
+export function imgMeta(url: string): { w: number; day: number } {
+  const m = /-w(\d+)-d(\d+)\.\w+$/.exec(url);
+  return m ? { w: Number(m[1]), day: Number(m[2]) } : { w: 0, day: 0 };
 }
 
 /** Ảnh + chú thích (mảng song song, chú thích có thể thiếu) */
 export function pairImages(images: string[], captions: string[] | null | undefined): PdfImg[] {
-  return images.filter(Boolean).map((src, i) => ({ src, cap: (captions?.[i] ?? "").trim() }));
+  return images.filter(Boolean).map((src, i) => ({ src, cap: (captions?.[i] ?? "").trim(), ...imgMeta(src) }));
 }
+
+/** Ảnh gốc nhỏ (VD ảnh trong Google Docs ~300px): không phóng to tràn khổ để khỏi vỡ */
+export const isSmall = (img: PdfImg) => img.w > 0 && img.w < 800;
 
 const SMALL = new Set(["và", "của", "các", "những", "trên", "dưới", "tại", "ở", "với", "the", "of", "and", "de", "la", "le"]);
 
@@ -83,7 +96,7 @@ export function placeImages(imgs: PdfImg[], days: TourDay[], perDay = 2): Placed
   const rest: PdfImg[] = [];
   if (!days.length) return { hero, byDay, rest: others };
 
-  if (!others.some((x) => x.cap)) {
+  if (!others.some((x) => x.cap || x.day)) {
     // Chưa có chú thích: rải đều vào các ngày giữa (bỏ ngày bay đi/về nếu tour đủ dài)
     const slots = days.length >= 4 ? days.map((_, i) => i).slice(1, -1) : days.map((_, i) => i);
     others.forEach((img, k) => {
@@ -100,7 +113,10 @@ export function placeImages(imgs: PdfImg[], days: TourDay[], perDay = 2): Placed
       .filter((x) => x.s > 0)
       .sort((a, b) => b.s - a.s || a.i - b.i);
     const hit = ranked.find((x) => byDay[x.i].length < perDay);
+    // không khớp chú thích → dùng vị trí ảnh trong file đối tác (ảnh nằm dưới "NGÀY n")
+    const byDoc = img.day >= 1 && img.day <= days.length && byDay[img.day - 1].length < perDay ? img.day - 1 : -1;
     if (hit) byDay[hit.i].push(img);
+    else if (byDoc >= 0) byDay[byDoc].push(img);
     else rest.push(img);
   }
   return { hero, byDay, rest };

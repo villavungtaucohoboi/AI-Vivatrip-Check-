@@ -5,6 +5,7 @@ import {
   attractionsOf,
   cleanTourName,
   hotelWorthShowing,
+  isSmall,
   pairImages,
   placeImages,
   type PdfImg,
@@ -51,23 +52,12 @@ function Photo({ img, className }: { img: PdfImg; className?: string }) {
 /** 1 ảnh: dải ngang; 2 ảnh: hai ô; 3+: lưới 3 cột */
 function PhotoRow({ imgs }: { imgs: PdfImg[] }) {
   if (!imgs.length) return null;
+  // 1 ảnh lớn: dải ngang; 1 ảnh nhỏ: nửa khổ (giữ độ nét); 2 ảnh: 2 ô; 3+: 3 ô
+  const wide = imgs.length === 1 && !isSmall(imgs[0]);
   return (
-    <div
-      className={cn(
-        "quote-block mt-2 grid gap-1.5",
-        imgs.length === 1
-          ? "grid-cols-1"
-          : imgs.length === 2
-            ? "grid-cols-2"
-            : "grid-cols-3",
-      )}
-    >
+    <div className={cn("quote-block mt-2 grid gap-1.5", wide ? "grid-cols-1" : imgs.length >= 3 ? "grid-cols-3" : "grid-cols-2")}>
       {imgs.map((img) => (
-        <Photo
-          key={img.src}
-          img={img}
-          className={imgs.length === 1 ? "aspect-[21/8]" : "aspect-[4/3]"}
-        />
+        <Photo key={img.src} img={img} className={wide ? "aspect-[21/8]" : "aspect-[4/3]"} />
       ))}
     </div>
   );
@@ -118,37 +108,51 @@ export function TourPdf({
         </div>
       </header>
 
-      {/* Ảnh bìa + tên tour */}
-      <section className="quote-block relative mx-5 overflow-hidden rounded-2xl bg-teal-dark sm:mx-8">
-        {placed.hero && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={placed.hero.src}
-            alt={placed.hero.cap}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-        )}
-        <div
-          className={cn(
-            "relative flex flex-col justify-end bg-gradient-to-t from-black/85 via-black/40 to-black/0 px-5 pb-5 sm:px-7",
-            placed.hero ? "min-h-[330px] pt-24" : "pt-6",
-          )}
-        >
+      {/* Ảnh bìa + tên tour. Ảnh bìa nhỏ (ảnh Google Docs ~300px) thì đặt cạnh tên tour, không phóng tràn khổ */}
+      {placed.hero && isSmall(placed.hero) ? (
+        <section className="quote-block mx-5 grid overflow-hidden rounded-2xl bg-gradient-to-br from-teal-dark via-teal to-coral sm:mx-8 sm:grid-cols-[1fr_42%] print:grid-cols-[1fr_42%]">
+          <div className="flex flex-col justify-center px-5 py-5 sm:px-7">
           <p className="text-[12.5px] font-bold uppercase tracking-[0.18em] text-white/90">
             {flagOf(t)} {t.country}
             {t.days ? ` · ${t.days}N${t.nights ?? t.days - 1}Đ` : ""}
           </p>
-          <h1 className="mt-1 font-display text-[26px] font-bold leading-tight text-white sm:text-[32px]">
-            {cleanTourName(t.name)}
-          </h1>
+          <h1 className="mt-1 font-display text-[26px] font-bold leading-tight text-white sm:text-[30px]">{cleanTourName(t.name)}</h1>
           {(spots.length > 0 || t.route_text) && (
             <p className="mt-2 text-[13.5px] font-semibold leading-snug text-white">
               <span className="mr-1">📍</span>
               {spots.length ? spots.join("  ·  ") : t.route_text}
             </p>
           )}
-        </div>
-      </section>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={placed.hero.src} alt={placed.hero.cap} className="h-full min-h-[200px] w-full object-cover" />
+        </section>
+      ) : (
+        <section className="quote-block relative mx-5 overflow-hidden rounded-2xl bg-gradient-to-br from-teal-dark via-teal to-coral sm:mx-8">
+          {placed.hero && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={placed.hero.src} alt={placed.hero.cap} className="absolute inset-0 h-full w-full object-cover" />
+          )}
+          <div
+            className={cn(
+              "relative flex flex-col justify-end px-5 pb-5 sm:px-7",
+              placed.hero ? "min-h-[330px] bg-gradient-to-t from-black/85 via-black/40 to-black/0 pt-24" : "pt-6",
+            )}
+          >
+          <p className="text-[12.5px] font-bold uppercase tracking-[0.18em] text-white/90">
+            {flagOf(t)} {t.country}
+            {t.days ? ` · ${t.days}N${t.nights ?? t.days - 1}Đ` : ""}
+          </p>
+          <h1 className="mt-1 font-display text-[26px] font-bold leading-tight text-white sm:text-[30px]">{cleanTourName(t.name)}</h1>
+          {(spots.length > 0 || t.route_text) && (
+            <p className="mt-2 text-[13.5px] font-semibold leading-snug text-white">
+              <span className="mr-1">📍</span>
+              {spots.length ? spots.join("  ·  ") : t.route_text}
+            </p>
+          )}
+          </div>
+        </section>
+      )}
 
       {/* Thông tin nhanh + giá từ */}
       <div className="quote-block mx-5 mt-3 flex flex-wrap items-center gap-2 sm:mx-8">
