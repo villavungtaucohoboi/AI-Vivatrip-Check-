@@ -108,3 +108,21 @@ export function placeImages(imgs: PdfImg[], days: TourDay[], perDay = 2): Placed
 
 /** Nghỉ đêm chung chung ("khách sạn") thì không cần in */
 export const hotelWorthShowing = (h: string | undefined) => !!h && !/^(khach san|ks|hotel)\.?$/.test(norm(h).trim());
+
+/** Tên tour gọn cho khách: bỏ phần ghi chú khách sạn sau " / " và dấu "…" cuối */
+export function cleanTourName(name: string): string {
+  const head = name.split(" / ")[0].replace(/[\s/…]+$/, "").trim();
+  return head || name;
+}
+
+/** Tên file PDF không dấu: "Lich-trinh-Ai-Cap-2026-..." */
+export const pdfFileName = (tourName: string) =>
+  "Lich-trinh-" +
+  cleanTourName(tourName)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .replace(/[^A-Za-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 80);

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { attractionsOf, hotelWorthShowing, pairImages, placeImages } from "@/lib/tour-pdf-layout";
+import { attractionsOf, hotelWorthShowing, pairImages, pdfFileName, placeImages } from "@/lib/tour-pdf-layout";
 
 const day = (t: string, items: string[] = []) => ({ t, meals: "", items });
 const egypt = [
@@ -49,4 +49,8 @@ test("placeImages: chưa có chú thích thì rải đều các ngày giữa", (
 test("hotelWorthShowing bỏ 'khách sạn' chung chung", () => {
   assert.equal(hotelWorthShowing("khách sạn"), false);
   assert.equal(hotelWorthShowing("Khách sạn 4* tại Cairo"), true);
+});
+
+test("pdfFileName: bỏ dấu, bỏ ghi chú khách sạn", () => {
+  assert.equal(pdfFileName("AI CẬP 2026: Đền Luxor / Khách sạn 4*"), "Lich-trinh-AI-CAP-2026-Den-Luxor");
 });

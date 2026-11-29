@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Check, ChevronDown, Copy, FileDown, FileSpreadsheet, Globe2, Pencil, Plane, Plus, Search, Users } from "lucide-react";
 import { toast } from "sonner";
+import { ShareTourPdf } from "@/components/tours/share-tour-pdf";
+import { cleanTourName, pdfFileName } from "@/lib/tour-pdf-layout";
 import { useClientRole } from "@/lib/use-client-role";
 import {
   WD,
@@ -417,6 +419,13 @@ function TourDetail({
             >
               <FileDown className="h-3.5 w-3.5" /> Xuất PDF lịch trình
             </a>
+            <ShareTourPdf
+              tourId={t.id}
+              date={q.date ?? ""}
+              title={cleanTourName(t.name)}
+              fileName={pdfFileName(t.name)}
+              className="flex items-center gap-1 rounded-lg bg-[#0068FF] px-2 py-1 font-bold text-white disabled:opacity-70 [&>svg]:h-3.5 [&>svg]:w-3.5"
+            />
             {isAdmin && (
               <Link href={`/admin/tours/${t.id}`} className="flex items-center gap-1 rounded-lg bg-ink px-2 py-1 font-bold text-white">
                 <Pencil className="h-3.5 w-3.5" /> Sửa tour

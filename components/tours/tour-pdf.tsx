@@ -3,6 +3,7 @@
 import { COMPANY } from "@/lib/quote-types";
 import {
   attractionsOf,
+  cleanTourName,
   hotelWorthShowing,
   pairImages,
   placeImages,
@@ -20,14 +21,7 @@ export function tourImages(
   return list.length ? list : t.cover_url ? [t.cover_url] : [];
 }
 
-/** Tên tour gọn cho khách: bỏ phần ghi chú khách sạn sau " / " và dấu "…" cuối */
-export function cleanTourName(name: string): string {
-  const head = name
-    .split(" / ")[0]
-    .replace(/[\s/…]+$/, "")
-    .trim();
-  return head || name;
-}
+export { cleanTourName };
 
 const H2 =
   "mb-2.5 flex items-center gap-2 font-display text-[16px] font-bold uppercase tracking-wide text-teal-dark [break-after:avoid]";

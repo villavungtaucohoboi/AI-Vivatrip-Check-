@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { QuoteToolbar } from "@/components/quote/quote-toolbar";
-import { TourPdf, cleanTourName } from "@/components/tours/tour-pdf";
+import { TourPdf } from "@/components/tours/tour-pdf";
+import { cleanTourName, pdfFileName } from "@/lib/tour-pdf-layout";
 import { createPublicClient } from "@/lib/supabase/public-client";
 import type { Tour, TourDeparture, TourWithDeps } from "@/lib/tour-types";
 import { isFull, todayVN } from "@/lib/tour-utils";
@@ -33,9 +34,6 @@ const load = cache(async (id: string): Promise<TourWithDeps | null> => {
   };
 });
 
-const fileSafe = (s: string) =>
-  s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
-
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const t = await load((await params).id);
   return { title: t ? `${cleanTourName(t.name)} – VivaTrip` : "Lịch trình – VivaTrip", robots: { index: false, follow: false } };
@@ -50,7 +48,11 @@ export default async function TourPdfPage({ params, searchParams }: { params: Pr
   const departures = picked.length ? picked : open.slice(0, 16);
   return (
     <main className="min-h-dvh bg-paper pb-8 print:bg-white print:pb-0">
-      <QuoteToolbar salePhone="" fileName={`Lich-trinh-${fileSafe(cleanTourName(t.name))}`} />
+      <QuoteToolbar
+        salePhone=""
+        fileName={pdfFileName(t.name)}
+        share={{ tourId: t.id, date: departures.length === 1 ? departures[0].depart_date : "", title: cleanTourName(t.name) }}
+      />
       <div className="sm:px-4 print:px-0">
         <TourPdf tour={t} departures={departures} />
       </div>
