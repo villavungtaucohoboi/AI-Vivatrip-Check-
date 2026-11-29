@@ -6,7 +6,6 @@ import Image from "next/image";
 import { ProductImage } from "@/components/product-image";
 import { History, Loader2, Sparkles, Undo2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
-import { createClient } from "@/lib/supabase/client";
 import { type ProductInput, type HotelRateInput } from "@/lib/admin-types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,7 +18,7 @@ import { PriceInput } from "@/components/ui/price-input";
 import { DiscountValueInput } from "@/components/admin/discount-value-input";
 import { HotelRateEditor } from "@/components/admin/hotel-rate-editor";
 import { cn } from "@/lib/utils";
-import { compressImage } from "@/lib/compress-image";
+import { uploadProductImages } from "@/lib/bulk-upload";
 import { PRODUCT_TYPE_LABEL, type HotelRate, type Product, type ProductImage as ProductImageRow } from "@/lib/types";
 
 interface ExistingImage {
@@ -44,24 +43,6 @@ async function postJson<T>(url: string, body: unknown, method: "POST" | "DELETE"
   return data as T;
 }
 
-function sanitizeFileName(name: string): string {
-  const lastDot = name.lastIndexOf(".");
-  const base = lastDot > 0 ? name.slice(0, lastDot) : name;
-  const ext = lastDot > 0 ? name.slice(lastDot + 1) : "";
-
-  const cleanBase = base
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "") // bỏ dấu tiếng Việt
-    .replace(/đ/gi, "d")
-    .replace(/[^a-zA-Z0-9-_]+/g, "-") // mọi ký tự khác (khoảng trắng, emoji...) -> "-"
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "")
-    .toLowerCase();
-
-  const cleanExt = ext.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
-
-  return cleanExt ? `${cleanBase || "anh"}.${cleanExt}` : cleanBase || "anh";
-}
 
 function toRateInput(r: HotelRate): HotelRateInput {
   return {
@@ -84,7 +65,6 @@ export function ProductForm({
   rates?: HotelRate[];
 }) {
   const router = useRouter();
-  const supabase = createClient();
   const isEdit = !!product;
 
   const [form, setForm] = useState<ProductInput>({
@@ -214,28 +194,11 @@ export function ProductForm({
 
       const productId = result.id;
 
-      // Upload các ảnh mới lên Supabase Storage
-      const finalUrls: string[] = [];
-      for (const item of imageItems) {
-        if (item.kind === "existing") {
-          finalUrls.push(item.url);
-        } else {
-          const compressed = await compressImage(item.file);
-          const path = `${productId}/${Date.now()}-${sanitizeFileName(compressed.name)}`;
-          const { error: uploadError } = await supabase.storage
-            .from("product-images")
-            .upload(path, compressed, { upsert: true });
-
-          if (uploadError) {
-            throw new Error(`Lỗi upload ảnh: ${uploadError.message}`);
-          }
-
-          const { data: publicUrlData } = supabase.storage
-            .from("product-images")
-            .getPublicUrl(path);
-          finalUrls.push(publicUrlData.publicUrl);
-        }
-      }
+      // Ảnh mới → kho R2 (kèm ảnh nhỏ); giữ nguyên thứ tự ảnh cũ/mới
+      const fresh = imageItems.filter((it) => it.kind !== "existing").map((it) => (it as { file: File }).file);
+      const freshUrls = await uploadProductImages(productId, fresh);
+      let k = 0;
+      const finalUrls: string[] = imageItems.map((item) => (item.kind === "existing" ? item.url : freshUrls[k++]));
 
       await postJson(`/api/admin/products/${productId}/images`, { imageUrls: finalUrls });
 

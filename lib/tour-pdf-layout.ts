@@ -1,5 +1,6 @@
 // Bố cục bản PDF lịch trình gửi khách: rút điểm tham quan từ tiêu đề ngày, xếp ảnh vào đúng ngày theo chú thích.
 import type { TourDay } from "@/lib/tour-types";
+import { R2_PUBLIC_URL, thumbOf } from "@/lib/img-url";
 import { norm } from "@/lib/tour-utils";
 
 export interface PdfImg {
@@ -143,5 +144,6 @@ export const pdfFileName = (tourName: string) =>
     .replace(/^-|-$/g, "")
     .slice(0, 80);
 
-/** Ảnh nhỏ 240px (ô danh sách) của ảnh tour trong kho: ".../v3xxx-1-w300-d0.jpg" → "..._t.jpg". Ảnh khác giữ nguyên. */
-export const tourThumb = (url: string) => (/\/tour-images\/routes\/.+-w\d+-d\d+\.jpg$/.test(url) ? url.replace(/\.jpg$/, "_t.jpg") : url);
+/** Ảnh nhỏ cho ô danh sách: ảnh trong kho R2 → bản "_t" (thumbOf); ảnh tour cũ trên Supabase ".../v3xxx-1-w300-d0.jpg" → "..._t.jpg". Ảnh khác giữ nguyên. */
+export const tourThumb = (url: string) =>
+  url.startsWith(R2_PUBLIC_URL) ? thumbOf(url) : /\/tour-images\/routes\/.+-w\d+-d\d+\.jpg$/.test(url) ? url.replace(/\.jpg$/, "_t.jpg") : url;

@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { CheckCircle2, FolderOpen, Loader2, Square, Upload, XCircle } from "lucide-react";
 import { toast } from "sonner";
+import { r2Put, shrinkImage } from "@/lib/r2-upload";
 import { R2_PUBLIC_URL } from "@/lib/img-url";
 import { cn } from "@/lib/utils";
 
@@ -62,37 +63,7 @@ function matchFolder(folder: string, rows: VillaImgRow[]): string {
 }
 
 /** Nén 1 ảnh về cạnh dài `max`, ưu tiên WebP (Safari cũ không hỗ trợ → JPEG). */
-async function shrink(file: File, max: number, quality: number): Promise<Blob> {
-  const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
-  const w = Math.round(bmp.width * scale);
-  const h = Math.round(bmp.height * scale);
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  canvas.getContext("2d")!.drawImage(bmp, 0, 0, w, h);
-  bmp.close();
-  const toBlob = (type: string) => new Promise<Blob | null>((ok) => canvas.toBlob(ok, type, quality));
-  const webp = await toBlob("image/webp");
-  if (webp && webp.type === "image/webp") return webp;
-  const jpg = await toBlob("image/jpeg");
-  if (!jpg) throw new Error("Không nén được ảnh");
-  return jpg;
-}
 
-async function put(url: string, blob: Blob) {
-  for (let i = 0; i < 3; i++) {
-    try {
-      const res = await fetch(url, { method: "PUT", body: blob, headers: { "Content-Type": blob.type, "Cache-Control": "public, max-age=31536000, immutable" } });
-      if (res.ok) return;
-      if (res.status === 403) throw new Error("R2 từ chối (403) — kiểm tra mã R2 trên Vercel");
-    } catch (e) {
-      if (i === 2) throw e;
-    }
-    await new Promise((r) => setTimeout(r, 1000 * (i + 1)));
-  }
-  throw new Error("Up ảnh thất bại");
-}
 
 function loadDone(): Record<string, number> {
   try {
@@ -181,12 +152,12 @@ export function VillaImagesBulk({ initial }: { initial: VillaImgRow[] }) {
           while (next < g.files.length && !cancel.current) {
             const i = next++;
             try {
-              const big = await shrink(g.files[i], LARGE, 0.8);
-              const small = await shrink(g.files[i], THUMB, 0.72);
+              const big = await shrinkImage(g.files[i], LARGE, 0.8);
+              const small = await shrinkImage(g.files[i], THUMB, 0.72);
               const ext = big.type === "image/webp" ? "webp" : "jpg";
               const ext2 = small.type === "image/webp" ? "webp" : "jpg";
               if (ext !== ext2) throw new Error("định dạng lệch");
-              await Promise.all([put(presigned.get(`${names[i]}.${ext}`)!, big), put(presigned.get(`${names[i]}_t.${ext}`)!, small)]);
+              await Promise.all([r2Put(presigned.get(`${names[i]}.${ext}`)!, big), r2Put(presigned.get(`${names[i]}_t.${ext}`)!, small)]);
               urls[i] = `${R2_PUBLIC_URL}/${names[i]}.${ext}`;
               setStats((s) => ({ ...s, done: s.done + 1, bytes: s.bytes + big.size + small.size }));
             } catch {

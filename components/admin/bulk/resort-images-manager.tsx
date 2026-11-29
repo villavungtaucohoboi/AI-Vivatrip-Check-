@@ -3,20 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ImagePlus, Loader2, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { createClient } from "@/lib/supabase/client";
-import { compressImage } from "@/lib/compress-image";
+import { uploadProductImages } from "@/lib/bulk-upload";
 import { cn } from "@/lib/utils";
 
-function safeName(name: string): string {
-  const dot = name.lastIndexOf(".");
-  const base = (dot > 0 ? name.slice(0, dot) : name)
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/đ/gi, "d")
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .slice(0, 40) || "anh";
-  return `${base}.${dot > 0 ? name.slice(dot + 1).toLowerCase() : "jpg"}`;
-}
 
 /**
  * Ảnh của resort / khách sạn — tải lên, xoá, đổi thứ tự, chọn ảnh bìa.
@@ -42,17 +31,9 @@ export function ResortImagesManager({ productId, initial }: { productId: string;
   async function upload(files: File[]) {
     const imgs = files.filter((f) => f.type.startsWith("image/"));
     if (!imgs.length) return;
-    const supabase = createClient();
-    const uploaded: string[] = [];
     try {
-      for (let i = 0; i < imgs.length; i++) {
-        setBusy(`Đang tải ${i + 1}/${imgs.length}…`);
-        const small = await compressImage(imgs[i]);
-        const path = `${productId}/${Date.now()}-${i}-${safeName(small.name || imgs[i].name)}`;
-        const { error } = await supabase.storage.from("product-images").upload(path, small, { upsert: true });
-        if (error) throw new Error(`Lỗi tải ảnh: ${error.message}`);
-        uploaded.push(supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl);
-      }
+      setBusy(`Đang tải ${imgs.length} ảnh…`);
+      const uploaded = await uploadProductImages(productId, imgs);
       await persist([...urls, ...uploaded], `Đã thêm ${uploaded.length} ảnh.`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Không tải được ảnh");

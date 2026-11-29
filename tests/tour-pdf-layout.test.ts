@@ -64,5 +64,6 @@ test("imgMeta đọc bề rộng + ngày từ tên file; ảnh không khớp ch�
 
 test("tourThumb: ảnh tour trong kho → bản _t; link khác giữ nguyên", () => {
   assert.equal(tourThumb("https://x.supabase.co/storage/v1/object/public/tour-images/routes/ab/v3c-1-w300-d0.jpg"), "https://x.supabase.co/storage/v1/object/public/tour-images/routes/ab/v3c-1-w300-d0_t.jpg");
-  assert.equal(tourThumb("https://anh.vivatrip.vn/a.jpg"), "https://anh.vivatrip.vn/a.jpg");
+  assert.equal(tourThumb("https://anh.vivatrip.vn/sb/tour-images/routes/ab/v3c-1-w300-d2.webp"), "https://anh.vivatrip.vn/sb/tour-images/routes/ab/v3c-1-w300-d2_t.webp");
+  assert.equal(tourThumb("https://example.com/a.jpg"), "https://example.com/a.jpg");
 });
