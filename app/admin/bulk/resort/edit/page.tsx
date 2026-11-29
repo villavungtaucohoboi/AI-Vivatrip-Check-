@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll } from "@/lib/fetch-all";
 import { BulkPageHeader } from "@/components/admin/bulk/bulk-ui";
 import { ResortPricingSheet, type ResortRow } from "@/components/admin/bulk/resort-pricing-sheet";
 import type { HotelRate } from "@/lib/types";
@@ -9,20 +10,15 @@ export default async function ResortBulkEditPage({ searchParams }: { searchParam
   const sp = await searchParams;
   const supabase = await createClient();
   // select("*") để vẫn chạy khi chưa chạy SQL 0026 (các cột mới sẽ là undefined)
-  const { data: resorts } = await supabase
-    .from("products")
-    .select("*")
-    .in("type", ["resort", "hotel", "homestay"])
-    .order("area")
-    .order("product_name");
-
-  const ids = (resorts ?? []).map((r) => r.id as string);
-  const [{ data: rates }, { data: imgs }] = ids.length
-    ? await Promise.all([
-        supabase.from("hotel_rates").select("*").in("product_id", ids),
-        supabase.from("product_images").select("product_id, image_url, sort_order").in("product_id", ids).order("sort_order"),
-      ])
-    : [{ data: [] }, { data: [] }];
+  // Đọc ĐỦ theo trang (trước: cắt 1.000 dòng + .in(hàng trăm mã) → URL quá dài)
+  const [resorts, allRates, allImgs] = await Promise.all([
+    fetchAll((a, b) => supabase.from("products").select("*").in("type", ["resort", "hotel", "homestay"]).order("area").order("product_name").order("id").range(a, b)),
+    fetchAll((a, b) => supabase.from("hotel_rates").select("*").order("id").range(a, b)),
+    fetchAll((a, b) => supabase.from("product_images").select("product_id, image_url, sort_order").order("sort_order").order("id").range(a, b)),
+  ]);
+  const idSet = new Set(resorts.map((r) => r.id as string));
+  const rates = allRates.filter((r) => idSet.has(r.product_id as string));
+  const imgs = allImgs.filter((r) => idSet.has(r.product_id as string));
   const images: Record<string, string[]> = {};
   for (const im of (imgs ?? []) as { product_id: string; image_url: string }[]) {
     (images[im.product_id] ??= []).push(im.image_url);

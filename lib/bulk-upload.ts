@@ -4,6 +4,15 @@ import { createClient } from "@/lib/supabase/client";
 import { compressImage } from "@/lib/compress-image";
 import { uploadFileR2, uploadImagesR2 } from "@/lib/r2-upload";
 
+/** Tải 1 file lên kho Supabase product-images qua vé máy chủ cấp (kho đã khoá ghi công khai) */
+async function sbUpload(path: string, file: Blob): Promise<string> {
+  const { token } = await postJson<{ path: string; token: string }>("/api/admin/storage/sign", { path });
+  const supabase = createClient();
+  const { error } = await supabase.storage.from("product-images").uploadToSignedUrl(path, token, file);
+  if (error) throw new Error(error.message);
+  return supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+}
+
 export async function postJson<T>(url: string, body: unknown): Promise<T> {
   const res = await fetch(url, {
     method: "POST",
@@ -39,14 +48,15 @@ export async function uploadProductImages(productId: string, files: File[]): Pro
   } catch (e) {
     console.warn("R2 lỗi, up tạm lên Supabase:", e);
   }
-  const supabase = createClient();
   const urls: string[] = [];
   for (const file of files) {
     const compressed = await compressImage(file);
     const path = `${productId}/${Date.now()}-${sanitizeFileName(compressed.name)}`;
-    const { error } = await supabase.storage.from("product-images").upload(path, compressed, { upsert: true });
-    if (error) throw new Error(`Lỗi upload ảnh: ${error.message}`);
-    urls.push(supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl);
+    try {
+      urls.push(await sbUpload(path, compressed));
+    } catch (e) {
+      throw new Error(`Lỗi upload ảnh: ${e instanceof Error ? e.message : e}`);
+    }
   }
   return urls;
 }
@@ -58,9 +68,10 @@ export async function uploadRawFile(folder: string, file: File): Promise<string>
   } catch (e) {
     console.warn("R2 lỗi, up tạm lên Supabase:", e);
   }
-  const supabase = createClient();
   const path = `${folder}/${Date.now()}-${sanitizeFileName(file.name)}`;
-  const { error } = await supabase.storage.from("product-images").upload(path, file, { upsert: true });
-  if (error) throw new Error(`Lỗi upload file: ${error.message}`);
-  return supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+  try {
+    return await sbUpload(path, file);
+  } catch (e) {
+    throw new Error(`Lỗi upload file: ${e instanceof Error ? e.message : e}`);
+  }
 }

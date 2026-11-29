@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CalendarDays, Heart, MessageCircle, Plus, Table2, Upload } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll } from "@/lib/fetch-all";
 import { Button } from "@/components/ui/button";
 import { AdminProductTable } from "@/components/admin/admin-product-table";
 import type { Product } from "@/lib/types";
@@ -8,10 +9,9 @@ import type { Product } from "@/lib/types";
 export default async function AdminProductsPage() {
   const supabase = await createClient();
 
-  const { data: products } = await supabase
-    .from("products")
-    .select("*")
-    .order("created_at", { ascending: false });
+  const products = await fetchAll((a, b) =>
+    supabase.from("products").select("*").order("created_at", { ascending: false }).order("id").range(a, b)
+  );
 
   return (
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient as createClient } from "@/lib/supabase/service"; // ghi bằng khoá máy chủ (RLS chặn ghi công khai)
 import type { ImportRow } from "@/lib/types";
 import { normalizeAreaName } from "@/lib/normalize-area";
 import { isAdminSession } from "@/lib/admin-auth";

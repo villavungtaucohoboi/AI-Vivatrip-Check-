@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient as createClient } from "@/lib/supabase/service"; // ghi bằng khoá máy chủ (RLS chặn ghi công khai)
 
 // Lưu / xoá du thuyền (cùng hạng cabin + file lịch trình) cho bảng hàng loạt.
 // Nằm dưới /api/admin/* nên middleware đã chặn người chưa đăng nhập Admin.

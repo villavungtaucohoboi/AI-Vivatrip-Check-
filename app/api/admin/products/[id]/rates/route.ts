@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient as createClient } from "@/lib/supabase/service"; // ghi bằng khoá máy chủ (RLS chặn ghi công khai)
 import type { HotelRateInput } from "@/lib/admin-types";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

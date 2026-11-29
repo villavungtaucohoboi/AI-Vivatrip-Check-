@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient as createClient } from "@/lib/supabase/service"; // ghi bằng khoá máy chủ (RLS chặn ghi công khai)
 
 // Lưu giá / chiết khấu / phụ thu của NHIỀU villa trong 1 lần bấm. Chỉ nhận đúng
 // các cột trong danh sách trắng bên dưới (không cho sửa tên, mã, khu vực...).

@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll } from "@/lib/fetch-all";
 import { BulkPageHeader } from "@/components/admin/bulk/bulk-ui";
 import { NotesBulk, type NoteRow } from "@/components/admin/bulk/notes-bulk";
 
@@ -7,7 +8,7 @@ export const dynamic = "force-dynamic";
 export default async function NotesBulkPage() {
   const supabase = await createClient();
   // select("*") để vẫn chạy được khi chưa có cột note_original
-  const { data } = await supabase.from("products").select("*").order("type").order("area").order("product_name");
+  const data = await fetchAll((a, b) => supabase.from("products").select("*").order("type").order("area").order("product_name").order("id").range(a, b));
 
   const rows: NoteRow[] = (data ?? []).map((p) => ({
     id: p.id,

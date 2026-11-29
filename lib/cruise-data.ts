@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { fetchAll } from "@/lib/fetch-all";
 import type { Cruise, CruiseCabin, CruiseChildPrice, CruiseFile, CruiseImage, CruiseMeal } from "@/lib/cruise-types";
 
 /** Lấy danh sách du thuyền kèm hạng cabin + file đính kèm (dùng chung cho trang Sale và Admin). */
@@ -11,11 +12,14 @@ export async function fetchCruises(supabase: SupabaseClient, opts: { onlyActive?
   if (list.length === 0) return [];
 
   const ids = list.map((c) => c.id as string);
-  const [{ data: cabins }, { data: files }, { data: childs }, { data: imgs }] = await Promise.all([
-    supabase.from("cruise_cabins").select("*").in("cruise_id", ids).order("sort_order"),
-    supabase.from("cruise_files").select("*").in("cruise_id", ids).order("created_at"),
-    supabase.from("cruise_child_prices").select("*").in("cruise_id", ids).order("sort_order"),
-    supabase.from("cruise_images").select("*").in("cruise_id", ids).order("sort_order"),
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- kiểu từng bảng ép ở dưới như cũ
+  // Đọc ĐỦ theo trang (bảng ảnh / cabin có thể > 1.000 dòng — Supabase cắt im lặng)
+  const all = (t: string, ord: string) => fetchAll<any>((a, b) => supabase.from(t).select("*").in("cruise_id", ids).order(ord).order("id").range(a, b));
+  const [cabins, files, childs, imgs] = await Promise.all([
+    all("cruise_cabins", "sort_order"),
+    all("cruise_files", "created_at"),
+    all("cruise_child_prices", "sort_order"),
+    all("cruise_images", "sort_order"),
   ]);
 
   return list.map((c) => ({

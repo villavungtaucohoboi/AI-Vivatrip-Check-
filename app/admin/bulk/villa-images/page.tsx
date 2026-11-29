@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll } from "@/lib/fetch-all";
 import { BulkPageHeader } from "@/components/admin/bulk/bulk-ui";
 import { VillaImagesBulk, type VillaImgRow } from "@/components/admin/bulk/villa-images-bulk";
 
@@ -6,9 +7,10 @@ export const dynamic = "force-dynamic";
 
 export default async function VillaImagesBulkPage() {
   const supabase = await createClient();
-  const [{ data: products }, { data: imgs }] = await Promise.all([
-    supabase.from("products").select("id, product_code, product_name, area, type").order("area").order("product_name"),
-    supabase.from("product_images").select("product_id, image_url, sort_order").order("sort_order"),
+  // Đọc ĐỦ (trước bị cắt ở 1.000 dòng → chế độ "thêm ảnh" lưu lại thiếu ảnh cũ = mất ảnh)
+  const [products, imgs] = await Promise.all([
+    fetchAll((a, b) => supabase.from("products").select("id, product_code, product_name, area, type").order("area").order("product_name").order("id").range(a, b)),
+    fetchAll((a, b) => supabase.from("product_images").select("product_id, image_url, sort_order").order("sort_order").order("id").range(a, b)),
   ]);
   const byP = new Map<string, string[]>();
   for (const i of (imgs ?? []) as { product_id: string; image_url: string }[]) byP.set(i.product_id, [...(byP.get(i.product_id) ?? []), i.image_url]);

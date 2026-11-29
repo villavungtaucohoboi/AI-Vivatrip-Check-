@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchAll } from "@/lib/fetch-all";
 import { useState } from "react";
 import * as XLSX from "xlsx";
 import { CheckCircle2, Download, FileSpreadsheet, Loader2, Upload, XCircle } from "lucide-react";
@@ -47,8 +48,9 @@ export function ImportWizard() {
       }
       const raw = parseWorkbook(buffer);
 
-      const { data: existing } = await supabase.from("products").select("product_code");
-      const existingCodes = new Set((existing ?? []).map((r) => r.product_code));
+      // Đọc ĐỦ mã đã có (trước cắt 1.000 dòng → căn đã có bị báo "mới")
+      const existing = await fetchAll((a, b) => supabase.from("products").select("product_code, id").order("id").range(a, b));
+      const existingCodes = new Set(existing.map((r) => r.product_code));
 
       const validated = raw.map((r, i) => validateRow(r, i + 2, existingCodes)); // +2: dòng 1 là header
       setRows(validated);

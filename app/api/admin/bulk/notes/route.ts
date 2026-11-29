@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient as createClient } from "@/lib/supabase/service"; // ghi bằng khoá máy chủ (RLS chặn ghi công khai)
 
 // Lưu nội dung (note) của nhiều căn 1 lần. Nếu gửi kèm `original` thì lưu luôn
 // bản gốc vào cột note_original (để khôi phục sau). Chưa chạy migration 0025

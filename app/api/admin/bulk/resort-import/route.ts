@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { fetchAll } from "@/lib/fetch-all";
 import { revalidatePath, revalidateTag } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient as createClient } from "@/lib/supabase/service"; // ghi bằng khoá máy chủ (RLS chặn ghi công khai)
 import { saveResort, type ResortIn } from "@/lib/resort-save";
 import { groupKeyOf, sourceKey, sourceLabel } from "@/lib/hotel-group";
 
@@ -27,8 +28,12 @@ export async function POST(req: NextRequest) {
   if (body.prune) {
     const srcs = new Set(body.prune.sources.map(sourceKey).filter(Boolean));
     const keep = new Set(body.prune.keepIds);
-    const { data: ex, error: e1 } = await supabase.from("products").select("id, price_source").in("type", ["resort", "hotel", "homestay"]);
-    if (e1) return NextResponse.json({ error: e1.message }, { status: 500 });
+    let ex: { id: string; price_source: string | null }[];
+    try {
+      ex = await fetchAll((a, b) => supabase.from("products").select("id, price_source").in("type", ["resort", "hotel", "homestay"]).order("id").range(a, b));
+    } catch (e1) {
+      return NextResponse.json({ error: (e1 as Error).message }, { status: 500 });
+    }
     const ids = (ex ?? []).filter((p) => srcs.has(sourceKey(p.price_source as string)) && !keep.has(p.id as string)).map((p) => p.id as string);
     for (let i = 0; i < ids.length; i += 100) {
       const { error: e2 } = await supabase.from("products").delete().in("id", ids.slice(i, i + 100));
@@ -42,13 +47,15 @@ export async function POST(req: NextRequest) {
   const resorts = body.resorts ?? [];
   if (!resorts.length) return NextResponse.json({ error: "File không có khách sạn nào." }, { status: 400 });
 
-  const { data: existing, error } = await supabase
-    .from("products")
-    .select("*")
-    .in("type", ["resort", "hotel", "homestay"]);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  // Đọc ĐỦ khách sạn đã có (trước cắt 1.000 dòng → khách sạn đã có bị tạo TRÙNG thay vì cập nhật)
+  let existing: Record<string, unknown>[];
+  try {
+    existing = await fetchAll((a, b) => supabase.from("products").select("*").in("type", ["resort", "hotel", "homestay"]).order("id").range(a, b));
+  } catch (error) {
+    return NextResponse.json({ error: (error as Error).message }, { status: 500 });
+  }
   type Ex = { id: string; product_code: string | null; product_name: string; price_source?: string | null; group_key?: string | null };
-  const list = (existing ?? []) as Ex[];
+  const list = existing as unknown as Ex[];
   const codes = new Set(list.map((p) => String(p.product_code ?? "").toUpperCase()));
   const match = (r: ResortIn): { id?: string; partnerOf?: string; code?: string } => {
     const src = sourceKey(r.info.price_source);

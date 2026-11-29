@@ -117,9 +117,12 @@ export async function saveResort(supabase: SupabaseClient, r: ResortIn, opts: { 
       };
     });
 
+  // Thay toàn bộ hạng phòng: nhớ mã cũ, GHI MỚI TRƯỚC rồi mới xoá cũ (trước xoá trước → ghi lỗi là mất bảng giá)
+  let oldRateIds: string[] = [];
   if (opts.replaceRooms) {
-    const { error } = await supabase.from("hotel_rates").delete().eq("product_id", id);
+    const { data, error } = await supabase.from("hotel_rates").select("id").eq("product_id", id);
     if (error) throw new Error(error.message);
+    oldRateIds = (data ?? []).map((x) => x.id as string);
   } else if (r.deleted?.length) {
     const { error } = await supabase.from("hotel_rates").delete().in("id", r.deleted).eq("product_id", id);
     if (error) throw new Error(error.message);
@@ -130,10 +133,16 @@ export async function saveResort(supabase: SupabaseClient, r: ResortIn, opts: { 
     const { error } = await supabase.from("hotel_rates").insert(inserts);
     if (error) throw new Error(colErr(error.message));
   }
-  for (const x of rows) {
-    if (!x.id || opts.replaceRooms) continue;
-    const { error } = await supabase.from("hotel_rates").update(x.row).eq("id", x.id).eq("product_id", id);
-    if (error) throw new Error(colErr(error.message));
+  for (let i = 0; i < oldRateIds.length; i += 150) {
+    const { error } = await supabase.from("hotel_rates").delete().in("id", oldRateIds.slice(i, i + 150));
+    if (error) throw new Error(error.message);
+  }
+  // Sửa các hạng phòng cũ song song (trước: lần lượt từng hạng)
+  const upd = rows.filter((x) => x.id && !opts.replaceRooms);
+  for (let i = 0; i < upd.length; i += 10) {
+    const res = await Promise.all(upd.slice(i, i + 10).map((x) => supabase.from("hotel_rates").update(x.row).eq("id", x.id!).eq("product_id", id)));
+    const bad = res.find((x) => x.error);
+    if (bad?.error) throw new Error(colErr(bad.error.message));
   }
 
   // Giá thấp nhất của resort (dùng cho sắp xếp / danh sách cũ)

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient as createClient } from "@/lib/supabase/service"; // ghi bằng khoá máy chủ (RLS chặn ghi công khai)
 
 // Xoá tour (ngày khởi hành xoá theo). PATCH {hidden} để ẩn / hiện.
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
