@@ -165,11 +165,17 @@ function nextOccurrenceOf(targetDay: number, now: Date): Date {
   return addDays(today, diff);
 }
 
+/** "Hôm nay" theo giờ Việt Nam (UTC+7) — server Vercel chạy UTC, 0h–7h sáng VN sẽ lệch 1 ngày nếu dùng new Date(). */
+function todayVNDate(): Date {
+  const v = new Date(Date.now() + 7 * 3600 * 1000);
+  return new Date(v.getUTCFullYear(), v.getUTCMonth(), v.getUTCDate());
+}
+
 export function parseQuery(
   rawQuery: string,
   knownAreas: string[] = DEFAULT_AREAS,
   knownSubRegions: string[] = [],
-  now: Date = new Date()
+  now: Date = todayVNDate()
 ): SearchFilters {
   const filters: SearchFilters = {};
   if (!rawQuery || !rawQuery.trim()) return filters;

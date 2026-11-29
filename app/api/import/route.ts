@@ -3,9 +3,11 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import type { ImportRow } from "@/lib/types";
 import { normalizeAreaName } from "@/lib/normalize-area";
+import { isAdminSession } from "@/lib/admin-auth";
 
 export async function POST(req: NextRequest) {
-  const { rows }: { rows: ImportRow[] } = await req.json();
+  if (!(await isAdminSession())) return NextResponse.json({ error: "Chưa đăng nhập Admin" }, { status: 401 });
+  const { rows }: { rows: ImportRow[] } = await req.json().catch(() => ({ rows: [] }));
 
   if (!Array.isArray(rows) || rows.length === 0) {
     return NextResponse.json({ error: "Không có dòng dữ liệu hợp lệ để import" }, { status: 400 });

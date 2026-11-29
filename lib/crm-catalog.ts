@@ -20,12 +20,21 @@ export interface CrmItem { id: string; cat: CrmCat; name: string; images: string
 
 const TTL = 60_000;
 const memo = new Map<CrmCat, { at: number; items: CrmCatalogItem[] }>();
+const inflight = new Map<CrmCat, Promise<CrmCatalogItem[]>>();
+const coll = new Intl.Collator("vi");
 
 const join = (...a: (string | null | undefined | false)[]) => a.filter((x) => x && String(x).trim()).join(" · ");
 
 export async function crmCatalog(cat: CrmCat): Promise<CrmCatalogItem[]> {
   const hit = memo.get(cat);
   if (hit && Date.now() - hit.at < TTL) return hit.items;
+  // Nhiều máy CRM hỏi cùng lúc khi hết hạn → chỉ tải 1 lần
+  let p = inflight.get(cat);
+  if (!p) { p = loadCatalog(cat).finally(() => inflight.delete(cat)); inflight.set(cat, p); }
+  return p;
+}
+
+async function loadCatalog(cat: CrmCat): Promise<CrmCatalogItem[]> {
   let items: CrmCatalogItem[] = [];
   if (cat === "villa" || cat === "resort") {
     const all = (await getAllProducts()).filter((p) => (cat === "villa" ? p.type === "villa" : p.type !== "villa"));
@@ -65,8 +74,8 @@ export async function crmCatalog(cat: CrmCat): Promise<CrmCatalogItem[]> {
       thumb: t.cover_url || t.images?.[0] || null,
     }));
   }
-  items.sort((a, b) => a.name.localeCompare(b.name, "vi"));
-  memo.set(cat, { at: Date.now(), items });
+  items.sort((a, b) => coll.compare(a.name, b.name));
+  if (items.length) memo.set(cat, { at: Date.now(), items }); // rỗng = có thể lỗi đọc DB → không nhớ
   return items;
 }
 
@@ -74,7 +83,7 @@ export async function crmCatalog(cat: CrmCat): Promise<CrmCatalogItem[]> {
 export async function crmItem(cat: CrmCat, id: string): Promise<CrmItem | null> {
   const sb = createPublicClient();
   if (cat === "cruise") {
-    const [c] = await fetchCruises(sb, { ids: [id] });
+    const [c] = await fetchCruises(sb, { ids: [id], onlyActive: true });
     if (!c) return null;
     return { id, cat, name: c.name, images: c.images.map((x) => x.url).filter(Boolean), text: cruiseQuoteText(c) };
   }
