@@ -2,7 +2,7 @@
 # Chạy:  python3 -I scripts/r2-migrate.py <thư mục tạm> collect|upload|verify|apply
 #   collect: lấy danh sách link ảnh Supabase đang được dùng (products, product_images, cruise_images, tours.images) -> r2urls.txt
 #   upload : tải ảnh gốc, nén, PUT lên R2 -> r2map.json (cũ -> mới). Chạy lại được, bỏ qua ảnh đã xong.
-#   verify : kiểm tra mọi link mới mở được (HTTP 200)
+#   verify : kiểm tra mọi link mới mở được (HTTP 200) — gửi kèm User-Agent trình duyệt vì Cloudflare chặn UA mặc định của Python
 #   apply  : đổi link trong DB (1 transaction)
 # Cần biến môi trường: R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF.
 # Mạng cần mở: <R2_ACCOUNT_ID>.r2.cloudflarestorage.com, anh.vivatrip.vn, api.supabase.com, <ref>.supabase.co.
@@ -61,7 +61,7 @@ if mode == 'collect':
 elif mode == 'verify':
     bad = []
     def chk(v):
-        try: return urllib.request.urlopen(urllib.request.Request(v, method='HEAD'), timeout=60).status == 200
+        try: return urllib.request.urlopen(urllib.request.Request(v, method='HEAD', headers={'User-Agent': 'Mozilla/5.0 (r2-verify)'}), timeout=60).status == 200
         except Exception: return False
     with cf.ThreadPoolExecutor(16) as ex:
         for (a, b), ok in zip(m.items(), ex.map(chk, m.values())):
