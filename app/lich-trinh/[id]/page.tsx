@@ -23,6 +23,7 @@ const load = cache(async (id: string): Promise<TourWithDeps | null> => {
     highlights: x.highlights ?? [],
     images: x.images ?? [],
     image_credits: x.image_credits ?? [],
+    image_captions: x.image_captions ?? [],
     itinerary: Array.isArray(x.itinerary) ? x.itinerary : [],
     includes: x.includes ?? [],
     excludes: x.excludes ?? [],

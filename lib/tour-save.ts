@@ -36,7 +36,7 @@ export function cleanTour(t: Partial<Tour>) {
     group_label: t.group_label?.trim() || null,
     cover_url: t.cover_url?.trim() || null,
     image_credits: arr(t.image_credits).slice(0, 12),
-    images: arr(t.images).filter((u) => /^https?:\/\//i.test(u)).slice(0, 12),
+    ...imagesWithCaptions(t.images, t.image_captions),
     single_usd: num(t.single_usd),
     tips_usd: num(t.tips_usd),
     visa_discount: num(t.visa_discount) ?? 0,
@@ -87,4 +87,14 @@ export async function saveDepartures(supabase: SupabaseClient, tourId: string, d
   }
   await supabase.from("tours").update({ updated_at: new Date().toISOString() }).eq("id", tourId);
   return rows.length;
+}
+
+/** Giữ ảnh link http(s) (tối đa 12), chú thích đi kèm đúng vị trí */
+function imagesWithCaptions(images: unknown, captions: unknown) {
+  const caps = Array.isArray(captions) ? captions : [];
+  const pairs = (Array.isArray(images) ? images : [])
+    .map((u, i) => ({ u: String(u ?? "").trim(), c: String(caps[i] ?? "").trim().slice(0, 80) }))
+    .filter((p) => /^https?:\/\//i.test(p.u))
+    .slice(0, 12);
+  return { images: pairs.map((p) => p.u), image_captions: pairs.map((p) => p.c) };
 }

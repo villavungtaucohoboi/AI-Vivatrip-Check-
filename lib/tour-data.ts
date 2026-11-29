@@ -42,6 +42,7 @@ export async function fetchTours(
       highlights: t.highlights ?? [],
       images: t.images ?? [],
       image_credits: t.image_credits ?? [],
+      image_captions: t.image_captions ?? [],
       itinerary: Array.isArray(t.itinerary) ? t.itinerary : [],
       includes: t.includes ?? [],
       excludes: t.excludes ?? [],

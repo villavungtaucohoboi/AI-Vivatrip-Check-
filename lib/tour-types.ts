@@ -32,6 +32,8 @@ export interface Tour {
   images: string[];
   /** Ghi công ảnh miễn phí (Wikimedia) — hiện chữ nhỏ cuối bản PDF */
   image_credits: string[];
+  /** Chú thích ảnh (song song với images) — xếp ảnh vào đúng ngày trong PDF */
+  image_captions: string[];
   single_usd: number | null;
   tips_usd: number | null;
   visa_discount: number;
