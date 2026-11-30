@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { CheckCircle2, FolderOpen, Loader2, Square, Upload, XCircle } from "lucide-react";
+import { CheckCircle2, FolderOpen, Loader2, Square, Trash2, Upload, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { r2Put, shrinkImage } from "@/lib/r2-upload";
 import { R2_PUBLIC_URL } from "@/lib/img-url";
@@ -106,7 +106,12 @@ export function VillaImagesBulk({ initial }: { initial: VillaImgRow[] }) {
   const [running, setRunning] = useState(false);
   const [stats, setStats] = useState({ files: 0, done: 0, bytes: 0, start: 0 });
   const cancel = useRef(false);
-  const pool = useMemo(() => rows.filter((r) => scope === "all" || r.type === "villa"), [rows, scope]);
+  const [matchArea, setMatchArea] = useState(""); // chỉ ghép / tìm căn trong khu vực này ("" = mọi khu vực)
+  const pool = useMemo(
+    () => rows.filter((r) => (scope === "all" || r.type === "villa") && (!matchArea || plain(r.area) === plain(matchArea))),
+    [rows, scope, matchArea]
+  );
+  const allAreas = useMemo(() => [...new Set(rows.map((r) => r.area).filter(Boolean))].sort(natural.compare), [rows]);
   const done = useMemo(() => (typeof window === "undefined" ? {} : loadDone()), [status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function onPick(list: FileList | null) {
@@ -177,6 +182,17 @@ export function VillaImagesBulk({ initial }: { initial: VillaImgRow[] }) {
 
   const doneKey = (g: Group) => `${g.productId}|${g.key}|${g.files.length}`;
   const todo = groups.filter((g) => g.productId && !(skipDone && done[doneKey(g)]));
+
+  // Xoá căn trên web ngay tại đây (căn đã bỏ / không cần)
+  async function removeVilla(r: VillaImgRow) {
+    if (!confirm(`Xoá vĩnh viễn căn "${r.name}"${r.code ? ` (${r.code})` : ""} · ${r.area} khỏi web?`)) return;
+    const res = await fetch(`/api/admin/products/${r.id}`, { method: "DELETE" });
+    if (!res.ok) return void toast.error(`Không xoá được: ${(await res.json().catch(() => ({}))).error ?? res.status}`);
+    setRows((rs) => rs.filter((x) => x.id !== r.id));
+    // thư mục đang ghép với căn này → về "chưa ghép" (có thể tick Tạo căn mới)
+    setGroups((gs) => gs.map((g) => (g.productId === r.id ? { ...g, productId: "", auto: false, create: false } : g)));
+    toast.success(`Đã xoá "${r.name}"`);
+  }
 
   // Thư mục chưa có căn → tạo căn mới (tên = tên thư mục, nội dung = file Word/txt, giá để trống) rồi up ảnh luôn
   const toCreate = groups.filter((g) => !g.productId && g.create);
@@ -351,6 +367,20 @@ export function VillaImagesBulk({ initial }: { initial: VillaImgRow[] }) {
           <label className="flex items-center gap-1.5 text-[12.5px] font-bold text-ink">
             <input type="checkbox" checked={strict} onChange={(e) => setStrict(e.target.checked)} className="accent-teal" disabled={running} /> Chỉ ghép khi tên trùng
           </label>
+          <select
+            value={matchArea}
+            disabled={running}
+            onChange={(e) => setMatchArea(e.target.value)}
+            className="h-9 rounded-xl border border-border bg-white px-2 text-[12.5px] font-bold text-ink"
+            title="Chỉ ghép / tìm căn trong khu vực này — chọn trước khi chọn thư mục"
+          >
+            <option value="">Khu vực: tất cả</option>
+            {allAreas.map((a) => (
+              <option key={a} value={a}>
+                Khu vực: {a}
+              </option>
+            ))}
+          </select>
           {(["villa", "all"] as const).map((s) => (
             <button key={s} onClick={() => setScope(s)} className={cn("rounded-xl px-3 py-2 text-[12.5px] font-bold", scope === s ? "bg-ink text-white" : "border border-border text-ink-muted")}>
               {s === "villa" ? "Chỉ Villa" : "Villa + Homestay + mọi loại"}
@@ -410,7 +440,12 @@ export function VillaImagesBulk({ initial }: { initial: VillaImgRow[] }) {
             </div>
             <ul className="max-h-48 space-y-0.5 overflow-y-auto text-[12.5px] text-ink">
               {noImg.map((r) => (
-                <li key={r.id}>• {r.name} {r.code && <span className="text-ink-muted">· {r.code}</span>}</li>
+                <li key={r.id} className="group flex items-center gap-1">
+                  <span className="min-w-0 flex-1">• {r.name} {r.code && <span className="text-ink-muted">· {r.code}</span>}</span>
+                  <button onClick={() => removeVilla(r)} disabled={running} title="Xoá căn này trên web" className="shrink-0 rounded p-0.5 text-ink-muted hover:bg-danger-light hover:text-danger">
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </li>
               ))}
               {!noImg.length && <li className="text-ink-muted">Không có.</li>}
             </ul>
@@ -442,20 +477,22 @@ export function VillaImagesBulk({ initial }: { initial: VillaImgRow[] }) {
                     </td>
                     <td>{g.files.length}</td>
                     <td className="py-1">
-                      <select
+                      <VillaPicker
                         value={g.productId}
+                        options={pool}
                         disabled={running}
-                        onChange={(e) => setGroups((gs) => gs.map((x, i) => (i === gi ? { ...x, productId: e.target.value, auto: false } : x)))}
-                        className={cn("h-8 max-w-[300px] rounded-lg border px-2 text-[12.5px]", g.productId ? "border-border" : "border-amber-400 font-bold text-amber-800")}
-                      >
-                        <option value="">— Chưa ghép (bỏ qua) —</option>
-                        {pool.map((r) => (
-                          <option key={r.id} value={r.id}>
-                            {r.name}
-                            {r.code ? ` · ${r.code}` : ""} · {r.area}
-                          </option>
-                        ))}
-                      </select>
+                        preferArea={g.area || areaFromFolder(g.parent)}
+                        onChange={(id) => setGroups((gs) => gs.map((x, i) => (i === gi ? { ...x, productId: id, auto: false } : x)))}
+                      />
+                      {row && !running && (
+                        <button
+                          onClick={() => removeVilla(row)}
+                          title="Xoá căn này trên web (căn đã bỏ / không cần)"
+                          className="ml-1 inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-danger-light hover:text-danger"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
                       {g.productId && g.auto && <span className="ml-1 text-[10.5px] text-ink-muted">trùng tên</span>}
                       {!g.productId && (
                         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px]">
@@ -547,6 +584,93 @@ export function VillaImagesBulk({ initial }: { initial: VillaImgRow[] }) {
           {groups.some((g) => !g.productId) && (
             <span className="text-[12px] font-semibold text-amber-800">{groups.filter((g) => !g.productId).length} thư mục chưa ghép được — chọn căn ở cột “Ghép với căn” hoặc để bỏ qua.</span>
           )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Ô chọn căn có TÌM KIẾM (gõ tên / mã / khu vực, không dấu). Căn cùng khu vực với thư mục xếp lên đầu. */
+function VillaPicker({
+  value,
+  options,
+  onChange,
+  disabled,
+  preferArea,
+}: {
+  value: string;
+  options: VillaImgRow[];
+  onChange: (id: string) => void;
+  disabled?: boolean;
+  preferArea?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const [onlyArea, setOnlyArea] = useState(true);
+  const cur = options.find((r) => r.id === value);
+  const label = cur ? `${cur.name}${cur.code ? ` · ${cur.code}` : ""} · ${cur.area}` : "";
+  const list = useMemo(() => {
+    const words = plain(q).split(" ").filter(Boolean);
+    // khu vực của thư mục không có căn nào trên web (VD web ghi "Hà Nội") → không lọc
+    const pa0 = plain(preferArea ?? "");
+    const pa = pa0 && options.some((r) => plain(r.area) === pa0) ? pa0 : "";
+    return options
+      .filter((r) => {
+        if (onlyArea && pa && plain(r.area) !== pa) return false;
+        const hay = plain(`${r.name} ${r.code} ${r.area}`);
+        return words.every((w) => hay.includes(w));
+      })
+      .sort((a, b) => Number(pa && plain(b.area) === pa) - Number(pa && plain(a.area) === pa) || natural.compare(a.name, b.name))
+      .slice(0, 60);
+  }, [options, q, preferArea, onlyArea]);
+  return (
+    <div className="relative inline-block w-[300px] max-w-full align-middle">
+      <input
+        value={open ? q : label}
+        placeholder={open ? "Gõ tên / mã căn…" : "— Chưa ghép (bỏ qua) —"}
+        disabled={disabled}
+        onFocus={() => {
+          setQ("");
+          setOpen(true);
+        }}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        onChange={(e) => setQ(e.target.value)}
+        className={cn("h-8 w-full rounded-lg border px-2 text-[12.5px]", value ? "border-border" : "border-amber-400 font-bold text-amber-800 placeholder:text-amber-800")}
+      />
+      {open && (
+        <div className="absolute left-0 top-9 z-30 max-h-72 w-[420px] max-w-[85vw] overflow-y-auto rounded-xl border border-border bg-white py-1 text-[12.5px] shadow-float">
+          {preferArea && options.some((r) => plain(r.area) === plain(preferArea)) && (
+            <div className="flex gap-1 border-b border-border px-2 pb-1.5 pt-0.5">
+              {[true, false].map((v) => (
+                <button
+                  key={String(v)}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => setOnlyArea(v)}
+                  className={cn("rounded-full px-2.5 py-0.5 text-[11.5px] font-bold", onlyArea === v ? "bg-teal text-white" : "bg-paper-dim text-ink-muted")}
+                >
+                  {v ? `Chỉ ${preferArea}` : "Mọi khu vực"}
+                </button>
+              ))}
+            </div>
+          )}
+          <button onMouseDown={(e) => e.preventDefault()} onClick={() => (onChange(""), setOpen(false))} className="block w-full px-3 py-1.5 text-left font-bold text-amber-800 hover:bg-paper-dim">
+            — Chưa ghép (bỏ qua) —
+          </button>
+          {list.map((r) => (
+            <button
+              key={r.id}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => (onChange(r.id), setOpen(false))}
+              className={cn("block w-full px-3 py-1.5 text-left hover:bg-teal-light", r.id === value && "bg-teal-light font-bold")}
+            >
+              {r.name}
+              <span className="text-ink-muted">
+                {r.code ? ` · ${r.code}` : ""} · {r.area}
+                {r.images.length ? ` · ${r.images.length} ảnh` : " · chưa có ảnh"}
+              </span>
+            </button>
+          ))}
+          {!list.length && <p className="px-3 py-2 text-ink-muted">Không thấy căn nào.</p>}
         </div>
       )}
     </div>
