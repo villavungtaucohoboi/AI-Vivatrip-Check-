@@ -19,6 +19,7 @@ import { DiscountValueInput } from "@/components/admin/discount-value-input";
 import { HotelRateEditor } from "@/components/admin/hotel-rate-editor";
 import { cn } from "@/lib/utils";
 import { uploadProductImages } from "@/lib/bulk-upload";
+import { StarPicker } from "@/components/admin/star-picker";
 import { PRODUCT_TYPE_LABEL, type HotelRate, type Product, type ProductImage as ProductImageRow } from "@/lib/types";
 
 interface ExistingImage {
@@ -99,6 +100,7 @@ export function ProductForm({
     bbq: product?.bbq ?? false,
     pickleball: product?.pickleball ?? false,
     near_lake: product?.near_lake ?? false,
+    star: product?.star ?? null,
     note: product?.note ?? "",
     google_maps_url: product?.google_maps_url ?? "",
   });
@@ -295,6 +297,16 @@ export function ProductForm({
               placeholder="Địa chỉ chi tiết"
             />
           </div>
+        </div>
+      </Card>
+
+      <Card className="p-4 sm:p-5 space-y-2">
+        <h2 className="font-display text-base text-ink">Hạng sao</h2>
+        <div className="flex flex-wrap items-center gap-3">
+          <StarPicker value={form.star} onChange={(v) => set("star", v)} />
+          <span className="text-sm text-ink-muted">
+            {form.star ? `${form.star} sao` : "Chưa chấm"} · căn sao cao hơn được xếp lên trước khi tìm
+          </span>
         </div>
       </Card>
 
