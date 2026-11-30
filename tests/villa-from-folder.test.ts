@@ -43,3 +43,8 @@ test("hồ bơi không phải gần hồ", () => {
   assert.equal(guessFromContent("Villa có hồ bơi riêng, hỗ trợ BBQ").near_lake, false);
   assert.equal(guessFromContent("view hồ Đồng Đò").near_lake, true);
 });
+
+test("số phòng ngủ: ưu tiên 'tổng', không thì số lớn nhất", () => {
+  assert.equal(guessFromContent("Villa chia 2 căn, mỗi căn gồm 2 phòng ngủ. Tổng 4 phòng ngủ - 5 giường").bedrooms, 4);
+  assert.equal(guessFromContent("tầng 1: 1 phòng ngủ, cả villa 6 phòng ngủ").bedrooms, 6);
+});

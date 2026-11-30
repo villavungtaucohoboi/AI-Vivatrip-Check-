@@ -58,7 +58,13 @@ export function guessFromContent(text: string): ContentGuess {
   const range = /(\d{1,3})\s*-\s*(\d{1,3})\s*(?:khach|nguoi)/.exec(t);
   const singles = [...t.matchAll(/(\d{1,3})\s*(?:khach|nguoi)/g)].map((m) => Number(m[1])).filter((n) => n >= 4 && n <= 200);
   return {
-    bedrooms: num(/(\d{1,2})\s*(?:phong ngu|pn\b|phong\b)/),
+    // "tổng 4 phòng ngủ" ưu tiên; không có thì lấy số lớn nhất ("2 căn, mỗi căn 2 phòng ngủ… tổng 4 phòng ngủ")
+    bedrooms:
+      num(/tong(?: cong)?\s*:?\s*(\d{1,2})\s*(?:phong ngu|pn\b)/) ??
+      (() => {
+        const all = [...t.matchAll(/(\d{1,2})\s*(?:phong ngu|pn\b)/g)].map((m) => Number(m[1])).filter((n) => n > 0 && n <= 40);
+        return all.length ? Math.max(...all) : null;
+      })(),
     standard_guests: range ? Number(range[1]) : singles.length ? Math.max(...singles) : null,
     max_guests: range ? Number(range[2]) : null,
     pool: /be boi|ho boi|pool/.test(t),
