@@ -107,7 +107,9 @@ export async function crmItem(cat: CrmCat, id: string): Promise<CrmItem | null> 
     const all = await liteTours();
     const lite = all.find((x) => x.id === t.id);
     const link = lite ? `https://${(process.env.QUOTE_HOST || "baogia.vivatrip.vn").replace(/^https?:\/\//, "")}/lt/${slugFor(lite, all)}` : undefined;
-    return { id, cat, name: t.name, images: (t.images ?? []).filter(Boolean), text: parts.join("\n\n"), link };
+    // "7N6Đ" → "7 ngày 6 đêm": CRM có bộ lọc "tự bỏ dòng có giá" hiểu "6Đ" là 6 đồng → mất dòng tên tour
+    const text = parts.join("\n\n").replace(/\b(\d{1,2})N(\d{1,2})Đ(?![\p{L}\d])/gu, "$1 ngày $2 đêm");
+    return { id, cat, name: t.name, images: (t.images ?? []).filter(Boolean), text, link };
   }
   return null;
 }
