@@ -1,12 +1,14 @@
 import "server-only";
 import { createPublicClient } from "@/lib/supabase/public-client";
-import { getAllProducts } from "@/lib/catalog";
+import { getAllProducts, getAllRates } from "@/lib/catalog";
 import { fetchCruises } from "@/lib/cruise-data";
 import { fetchTours } from "@/lib/tour-data";
-import { cruiseQuoteText, CRUISE_CATEGORY_LABEL } from "@/lib/cruise-types";
-import { dayText, dm, flagOf, HOTLINE, isFull, todayVN, tourHead, upcoming } from "@/lib/tour-utils";
+import { cruiseQuoteText, CRUISE_CATEGORY_LABEL, priceAfterPercent } from "@/lib/cruise-types";
+import { dayText, dm, flagOf, HOTLINE, isFull, kk, left, todayVN, tourHead, upcoming, vnd, WD, weekday } from "@/lib/tour-utils";
+import { calculateDiscount, getDiscountForTier, TIER_LABEL } from "@/lib/pricing";
+import { getPeriods, priceColumns, slotPrice } from "@/lib/resort-pricing";
 import { groupKeyOf } from "@/lib/hotel-group";
-import { PRODUCT_TYPE_LABEL, type Product } from "@/lib/types";
+import { PRODUCT_TYPE_LABEL, type PriceTier, type Product } from "@/lib/types";
 
 // ---------------------------------------------------------------------------
 // DANH MỤC GỬI KHÁCH CHO CRM VIVATRIP (Tin nhắn khách → 🏠 Sản phẩm)
@@ -15,7 +17,7 @@ import { PRODUCT_TYPE_LABEL, type Product } from "@/lib/types";
 // ---------------------------------------------------------------------------
 export type CrmCat = "villa" | "resort" | "cruise" | "tour";
 export const CRM_CATS: CrmCat[] = ["villa", "resort", "cruise", "tour"];
-export interface CrmCatalogItem { id: string; name: string; loc: string; sub: string; thumb: string | null }
+export interface CrmCatalogItem { id: string; name: string; loc: string; sub: string; thumb: string | null; /** du thuyền: day | night (lọc Trong ngày / Qua đêm) */ grp?: string }
 export interface CrmItem { id: string; cat: CrmCat; name: string; images: string[]; text: string }
 
 const TTL = 60_000;
@@ -62,6 +64,7 @@ async function loadCatalog(cat: CrmCat): Promise<CrmCatalogItem[]> {
       loc: "",
       sub: join(c.duration_label ?? CRUISE_CATEGORY_LABEL[c.category], c.star ? `${c.star}⭐` : "", c.cabin_count ? `${c.cabin_count} cabin` : ""),
       thumb: c.images[0]?.url ?? null,
+      grp: c.category,
     }));
   } else {
     const { tours, error } = await fetchTours(createPublicClient(), { lite: true, fromDate: todayVN() });
@@ -101,4 +104,96 @@ export async function crmItem(cat: CrmCat, id: string): Promise<CrmItem | null> 
     return { id, cat, name: t.name, images: (t.images ?? []).filter(Boolean), text: parts.join("\n\n") };
   }
   return null;
+}
+
+// ---------------------------------------------------------------------------
+// BẢNG GIÁ CHỈ ĐỂ SALE XEM trong CRM (không gửi khách). Giá BÁN (đã trừ chiết khấu) — KHÔNG có giá mua / đối tác.
+// ---------------------------------------------------------------------------
+export interface CrmPriceTable { title?: string; head: string[]; rows: string[][] }
+export interface CrmPrice { name: string; tables: CrmPriceTable[]; notes: string[] }
+export type CrmPriceCat = "product" | "cruise" | "tour";
+
+const TIERS: { tier: PriceTier; col: "price_weekday" | "price_friday_sunday" | "price_saturday_holiday" }[] = [
+  { tier: "weekday", col: "price_weekday" },
+  { tier: "friday_sunday", col: "price_friday_sunday" },
+  { tier: "saturday_holiday", col: "price_saturday_holiday" },
+];
+
+export async function crmPrice(cat: CrmPriceCat, id: string): Promise<CrmPrice | null> {
+  if (cat === "product") {
+    const p = (await getAllProducts()).find((x) => x.id === id);
+    if (!p) return null;
+    const notes: string[] = [];
+    if (p.type === "villa") {
+      const rows: string[][] = [];
+      let anyDisc = false;
+      for (const { tier, col } of TIERS) {
+        const base = p[col] as number | null;
+        if (base == null) continue;
+        const d = getDiscountForTier(p, tier);
+        const fin = calculateDiscount(base, d.type, d.value).finalPrice;
+        if (fin !== base) anyDisc = true;
+        rows.push([TIER_LABEL[tier], vnd(base), vnd(fin)]);
+      }
+      if (!rows.length && p.price) rows.push(["Giá / đêm", vnd(p.price), vnd(p.price)]);
+      const tables = rows.length ? [{ head: anyDisc ? ["Ngày", "Giá gốc", "Giá bán"] : ["Ngày", "Giá / đêm"], rows: anyDisc ? rows : rows.map((r) => [r[0], r[2]]) }] : [];
+      if (p.standard_guests || p.max_guests) notes.push(`👥 Tiêu chuẩn ${p.standard_guests ?? "?"} khách${p.max_guests ? ` · tối đa ${p.max_guests}` : ""}`);
+      if (p.extra_guest_fee) notes.push(`➕ Phụ thu khách thêm: ${vnd(p.extra_guest_fee)}/người`);
+      return { name: p.product_name, tables, notes };
+    }
+    // Khách sạn / resort / homestay: hạng phòng × giai đoạn (giá đã trừ % ưu đãi)
+    const rates = (await getAllRates()).filter((r) => r.product_id === id).sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+    const cols = priceColumns(p, rates);
+    const tables: CrmPriceTable[] = [];
+    if (rates.length && cols.length) {
+      tables.push({
+        head: ["Hạng phòng", ...cols.map((c) => (c.sub ? `${c.title} · ${c.sub}` : c.title))],
+        rows: rates.map((r) => [
+          [r.room_type, r.rate_plan].filter(Boolean).join(" · ") + (r.breakfast ? " 🍳" : ""),
+          ...cols.map((c) => kk(slotPrice(r, p, c.periodKey, c.weekend).final)),
+        ]),
+      });
+      for (const per of getPeriods(p)) {
+        if (!cols.some((c) => c.periodKey === per.key)) continue;
+        const rg = per.holiday ? "theo lịch ngày lễ" : per.ranges.map((x) => `${x.from.slice(-5).split("-").reverse().join("/")}–${x.to.slice(-5).split("-").reverse().join("/")}`).join(", ");
+        if (rg) notes.push(`📅 ${per.name}: ${rg}`);
+      }
+    } else if (p.price) {
+      tables.push({ head: ["", "Giá"], rows: [["Giá phòng từ", vnd(p.price)]] });
+    }
+    if (rates.some((r) => r.breakfast)) notes.push("🍳 = gồm ăn sáng");
+    if (p.perks) notes.push(`🎁 ${p.perks}`);
+    if (p.surcharge_note) notes.push(`➕ ${p.surcharge_note}`);
+    return { name: p.product_name, tables, notes };
+  }
+  const sb = createPublicClient();
+  if (cat === "cruise") {
+    const [c] = await fetchCruises(sb, { ids: [id], onlyActive: true });
+    if (!c) return null;
+    const pct = c.discount_percent;
+    const money = (n: number) => { const v = priceAfterPercent(n, pct); return v === 0 ? "Miễn phí" : vnd(v); };
+    const tables: CrmPriceTable[] = [];
+    if (c.cabins.length) tables.push({ title: "Giá / khách theo hạng cabin", head: pct > 0 ? ["Hạng cabin", "Giá gốc", `Giá bán (−${pct}%)`] : ["Hạng cabin", "Giá / khách"], rows: c.cabins.map((x) => (pct > 0 ? [x.name, vnd(x.price), money(x.price)] : [x.name, money(x.price)])) });
+    else tables.push({ head: pct > 0 ? ["", "Giá gốc", `Giá bán (−${pct}%)`] : ["", "Giá"], rows: [pct > 0 ? ["Người lớn", vnd(c.price_adult), money(c.price_adult)] : ["Người lớn", money(c.price_adult)]] });
+    const kids = c.child_prices.length ? c.child_prices.map((x) => [`Trẻ em ${x.age_label}`, money(x.price)]) : c.price_child ? [["Trẻ em", money(c.price_child)]] : [];
+    if (kids.length) tables.push({ title: "Trẻ em", head: ["Độ tuổi", "Giá"], rows: kids });
+    const notes = [c.duration_label ?? CRUISE_CATEGORY_LABEL[c.category], c.note ?? ""].filter(Boolean).map((x) => "ℹ️ " + x);
+    return { name: c.name, tables, notes };
+  }
+  const { tours } = await fetchTours(sb, { ids: [id], fromDate: todayVN() });
+  const t = tours[0];
+  if (!t) return null;
+  const ups = upcoming(t.departures, todayVN()).slice(0, 30);
+  const tables: CrmPriceTable[] = ups.length
+    ? [{ title: "Giá / khách theo ngày khởi hành", head: ["Khởi hành", "Người lớn", "Trẻ em", "Em bé", "Còn chỗ"], rows: ups.map((d) => {
+        const l = left(d);
+        return [`${dm(d.depart_date)} ${WD[weekday(d.depart_date)]}${d.tag ? ` · ${d.tag}` : ""}`, kk(d.adult), kk(d.child), kk(d.infant), isFull(d) ? "HẾT" : l == null ? "—" : String(l)];
+      }) }]
+    : [];
+  const notes: string[] = [];
+  if (t.single_usd) notes.push(`➕ Phụ thu phòng đơn: ${t.single_usd} USD/đêm`);
+  if (t.tips_usd) notes.push(`💵 Tip HDV: ${t.tips_usd} USD/khách`);
+  if (t.visa_discount) notes.push(`🎟 Khách đã có visa: −${vnd(t.visa_discount)}`);
+  if (!ups.length) notes.push("Chưa có ngày khởi hành sắp tới");
+  return { name: t.name, tables, notes };
 }
