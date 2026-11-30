@@ -206,6 +206,51 @@ export function buildMatchReason(
   return parts.slice(0, 3).join(" • ") || "Phù hợp với tiêu chí tìm kiếm";
 }
 
+/** Nấc lệch tương đối: ≤15% coi như ngang nhau, rồi ≤30%, ≤50%, còn lại. */
+function band(rel: number): number {
+  if (rel <= 0.15) return 0;
+  if (rel <= 0.3) return 1;
+  if (rel <= 0.5) return 2;
+  return 3;
+}
+
+/** Khoá sắp xếp (số nhỏ đứng trước) — xem chú thích trong rankProducts. */
+function sortKey(p: Product & { _rankingPrice: number | null }, filters: SearchFilters): number[] {
+  // 0. Gõ đúng tên căn
+  let nameKey = 0;
+  if (filters.name) {
+    const productName = normalize(p.product_name);
+    nameKey = productName.includes(normalize(filters.name)) ? 0 : 1;
+  }
+
+  // 1. Giá
+  let priceKey = 0;
+  const price = p._rankingPrice;
+  if (filters.budget) {
+    priceKey = price == null ? 4 : band(Math.abs(price - filters.budget) / filters.budget);
+  } else if (filters.priceFrom != null || filters.priceTo != null) {
+    const from = filters.priceFrom ?? 0;
+    const to = filters.priceTo ?? Infinity;
+    if (price == null) priceKey = 4;
+    else if (price >= from && price <= to) priceKey = 0;
+    else {
+      const bound = price < from ? from : to;
+      priceKey = band(Math.abs(price - bound) / (bound || 1)) + 1;
+    }
+  }
+
+  // 2. Khách tiêu chuẩn
+  let guestKey = 0;
+  if (filters.guests) {
+    guestKey = p.standard_guests == null ? 3 : Math.min(band(Math.abs(p.standard_guests - filters.guests) / filters.guests), 3);
+  }
+
+  // 3. Sao (5★ trước, chưa chấm sau cùng)
+  const starKey = -(p.star ?? 0);
+
+  return [nameKey, priceKey, guestKey, starKey];
+}
+
 export function rankProducts(products: Product[], filters: SearchFilters, holidays: Holiday[]): RankedProduct[] {
   const eligible = applyHardFilters(products, filters);
 
@@ -220,10 +265,13 @@ export function rankProducts(products: Product[], filters: SearchFilters, holida
       };
     })
     .sort((a, b) => {
-      // Căn được chấm sao cao luôn đứng trước (5★ → 1★ → chưa chấm),
-      // cùng hạng sao thì xếp theo mức độ phù hợp với tìm kiếm.
-      const starDiff = (b.star ?? 0) - (a.star ?? 0);
-      if (starDiff !== 0) return starDiff;
+      // Thứ tự ưu tiên: (0) gõ đúng tên căn → (1) giá sát ngân sách →
+      // (2) khách tiêu chuẩn sát nhu cầu → (3) hạng sao → (4) điểm phù hợp chi tiết.
+      // Giá/khách so theo "nấc" để các căn xêm xêm nhau được coi như ngang hàng,
+      // khi đó căn nhiều sao hơn lên trước. Không có tiêu chí giá/khách thì sao quyết định.
+      const ka = sortKey(a, filters);
+      const kb = sortKey(b, filters);
+      for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i];
       if (b._score !== a._score) return b._score - a._score;
       return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
     });
