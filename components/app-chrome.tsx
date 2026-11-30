@@ -12,7 +12,7 @@ import { UsageAlert } from "@/components/usage-alert";
  */
 export function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "";
-  if (pathname.startsWith("/bg/") || pathname.startsWith("/lich-trinh/")) return <>{children}</>;
+  if (pathname.startsWith("/bg/") || pathname.startsWith("/lich-trinh/") || pathname === "/lt" || pathname.startsWith("/lt/")) return <>{children}</>; // trang gửi khách: không menu nội bộ
   return (
     <>
       <div className="contents print:hidden">
