@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { decideRoute } from "@/lib/route-guard";
 
 const QH = "baogia.vivatrip.vn";
-const at = (host: string, pathname: string, o: { sale?: boolean; admin?: boolean; search?: string } = {}) =>
-  decideRoute({ host, pathname, search: o.search ?? "", sale: !!o.sale, admin: !!o.admin }, QH);
+const at = (host: string, pathname: string, o: { sale?: boolean; admin?: boolean; search?: string; lt?: boolean } = {}) =>
+  decideRoute({ host, pathname, search: o.search ?? "", sale: !!o.sale, admin: !!o.admin, lt: !!o.lt }, QH);
 
 test("tên miền báo giá chỉ mở /bg và tài nguyên tĩnh", () => {
   assert.deepEqual(at(QH, "/bg/ABC23456"), { action: "next" });
@@ -13,7 +13,6 @@ test("tên miền báo giá chỉ mở /bg và tài nguyên tĩnh", () => {
   for (const p of ["/search", "/api/search", "/admin/products", "/bao-gia", "/api/quotes", "/tours", "/bgx"]) {
     assert.deepEqual(at(QH, p, { sale: true, admin: true }), { action: "notfound" }, p);
   }
-  assert.deepEqual(at(QH, "/"), { action: "redirect", to: "https://vivatrip.vn" });
 });
 
 test("so tên miền không phân biệt hoa thường, bỏ cổng", () => {
@@ -49,4 +48,24 @@ test("safeNext chỉ nhận đường dẫn nội bộ", async () => {
   for (const bad of ["//evil.com", "/\\evil.com", "/\\/evil.com", "https://evil.com", "javascript:alert(1)", "", null]) {
     assert.equal(safeNext(bad as string | null), "/bao-gia", String(bad));
   }
+});
+
+test("lịch trình tour cho khách: link 1 tour mở tự do, danh sách cần mật khẩu", async () => {
+  const { ltNext } = await import("@/lib/route-guard");
+  for (const H of [QH, "vivatripcheck.vercel.app"]) {
+    assert.deepEqual(at(H, "/lt/dubai-6n5d"), { action: "next" }, H);
+    assert.deepEqual(at(H, "/lt/dubai-6n5d/pdf"), { action: "next" }, H);
+    assert.deepEqual(at(H, "/lt/login"), { action: "next" }, H);
+    assert.deepEqual(at(H, "/lt"), { action: "redirect", to: "/lt/login?next=%2Flt" }, H);
+    assert.deepEqual(at(H, "/lt/"), { action: "redirect", to: "/lt/login?next=%2Flt" }, H);
+    assert.deepEqual(at(H, "/lt", { lt: true }), { action: "next" }, H);
+    assert.deepEqual(at(H, "/lt", { sale: true, admin: true }), { action: "redirect", to: "/lt/login?next=%2Flt" }, H);
+  }
+  assert.deepEqual(at(QH, "/"), { action: "redirect", to: "/lt/login?next=%2Flt" });
+  assert.deepEqual(at(QH, "/", { lt: true }), { action: "redirect", to: "/lt" });
+  assert.deepEqual(at(QH, "/api/lt/login"), { action: "next" });
+  assert.deepEqual(at(QH, "/ltx"), { action: "notfound" });
+  assert.deepEqual(at(QH, "/lich-trinh/abc"), { action: "notfound" });
+  assert.equal(ltNext("/lt/dubai-6n5d"), "/lt/dubai-6n5d");
+  for (const bad of ["//evil.com", "https://x", "/bao-gia", "/lt/../admin", null]) assert.equal(ltNext(bad as string | null), "/lt", String(bad));
 });

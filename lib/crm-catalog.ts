@@ -4,10 +4,12 @@ import { getAllProducts, getAllRates } from "@/lib/catalog";
 import { fetchCruises } from "@/lib/cruise-data";
 import { fetchTours } from "@/lib/tour-data";
 import { cruiseQuoteText, CRUISE_CATEGORY_LABEL, priceAfterPercent } from "@/lib/cruise-types";
-import { dayText, dm, flagOf, HOTLINE, isFull, kk, left, todayVN, tourHead, upcoming, vnd, WD, weekday } from "@/lib/tour-utils";
+import { dm, flagOf, HOTLINE, isFull, kk, left, todayVN, tourHead, upcoming, vnd, WD, weekday } from "@/lib/tour-utils";
 import { calculateDiscount, getDiscountForTier, TIER_LABEL } from "@/lib/pricing";
 import { getPeriods, priceColumns, slotPrice } from "@/lib/resort-pricing";
 import { groupKeyOf } from "@/lib/hotel-group";
+import { attractionsOf } from "@/lib/tour-pdf-layout";
+import { liteTours, slugFor } from "@/lib/tour-slug";
 import { PRODUCT_TYPE_LABEL, type PriceTier, type Product } from "@/lib/types";
 
 // ---------------------------------------------------------------------------
@@ -18,7 +20,7 @@ import { PRODUCT_TYPE_LABEL, type PriceTier, type Product } from "@/lib/types";
 export type CrmCat = "villa" | "resort" | "cruise" | "tour";
 export const CRM_CATS: CrmCat[] = ["villa", "resort", "cruise", "tour"];
 export interface CrmCatalogItem { id: string; name: string; loc: string; sub: string; thumb: string | null; /** du thuyền: day | night (lọc Trong ngày / Qua đêm) */ grp?: string }
-export interface CrmItem { id: string; cat: CrmCat; name: string; images: string[]; text: string }
+export interface CrmItem { id: string; cat: CrmCat; name: string; images: string[]; text: string; /** tour: link lịch trình gửi khách (baogia.vivatrip.vn/lt/…) */ link?: string }
 
 const TTL = 60_000;
 const memo = new Map<CrmCat, { at: number; items: CrmCatalogItem[] }>();
@@ -94,14 +96,18 @@ export async function crmItem(cat: CrmCat, id: string): Promise<CrmItem | null> 
     const { tours } = await fetchTours(sb, { ids: [id], fromDate: todayVN() });
     const t = tours[0];
     if (!t) return null;
+    // GỬI KHÁCH = ảnh + TÓM TẮT ƯU ĐIỂM (không giá); lịch trình từng ngày nằm ở link /lt/<tên> (sale tick "gửi kèm" trong CRM)
     const ups = upcoming(t.departures, todayVN()).filter((d) => !isFull(d));
     const parts = [tourHead(t)];
-    if (t.highlights?.length) parts.push("✨ ĐIỂM NHẤN\n" + t.highlights.map((h) => "✅ " + h).join("\n"));
+    if (t.highlights?.length) parts.push("✨ ĐIỂM NHẤN CHUYẾN ĐI\n" + t.highlights.map((h) => "✅ " + h).join("\n"));
+    const spots = attractionsOf(t.itinerary ?? [], t.from_city, 8);
+    if (spots.length) parts.push("📍 Tham quan: " + spots.join(" · "));
     if (ups.length) parts.push("📅 Khởi hành: " + ups.slice(0, 10).map((d) => dm(d.depart_date)).join(", ") + (ups.length > 10 ? "…" : ""));
-    if (t.itinerary?.length) parts.push("🗓️ LỊCH TRÌNH\n\n" + t.itinerary.map(dayText).join("\n\n"));
-    if (t.includes?.length) parts.push("✔️ BAO GỒM\n" + t.includes.map((x) => "• " + x).join("\n"));
     parts.push(`☎️ ${HOTLINE}`);
-    return { id, cat, name: t.name, images: (t.images ?? []).filter(Boolean), text: parts.join("\n\n") };
+    const all = await liteTours();
+    const lite = all.find((x) => x.id === t.id);
+    const link = lite ? `https://${(process.env.QUOTE_HOST || "baogia.vivatrip.vn").replace(/^https?:\/\//, "")}/lt/${slugFor(lite, all)}` : undefined;
+    return { id, cat, name: t.name, images: (t.images ?? []).filter(Boolean), text: parts.join("\n\n"), link };
   }
   return null;
 }

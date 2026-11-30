@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_COOKIE_NAME } from "@/lib/admin-auth";
 import { decideRoute } from "@/lib/route-guard";
-import { SALE_COOKIE, isSaleTokenValid } from "@/lib/sale-auth";
+import { LT_COOKIE, LT_MESSAGE, SALE_COOKIE, isSaleTokenValid } from "@/lib/sale-auth";
 
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -11,8 +11,10 @@ export async function middleware(request: NextRequest) {
   // 1) Tên miền báo giá cho khách + khu soạn báo giá (mật khẩu chung cho sale)
   const needsSaleCheck = pathname.startsWith("/bao-gia") || pathname.startsWith("/api/quotes");
   const isSale = needsSaleCheck ? await isSaleTokenValid(request.cookies.get(SALE_COOKIE)?.value, process.env.SALE_PASSWORD) : false;
+  const ltIdx = pathname === "/" || pathname === "/lt" || pathname === "/lt/";
+  const isLt = ltIdx ? await isSaleTokenValid(request.cookies.get(LT_COOKIE)?.value, process.env.LT_PASSWORD, LT_MESSAGE) : false;
   const decision = decideRoute(
-    { host: request.headers.get("host") ?? "", pathname, search, sale: isSale, admin: isAdmin },
+    { host: request.headers.get("host") ?? "", pathname, search, sale: isSale, admin: isAdmin, lt: isLt },
     process.env.QUOTE_HOST || "baogia.vivatrip.vn"
   );
   if (decision.action === "notfound") return new NextResponse("Không tìm thấy trang", { status: 404 });
