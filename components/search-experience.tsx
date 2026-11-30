@@ -193,6 +193,25 @@ export function SearchExperience({
     runSearch({ query, filters: {}, offset: 0, append: false });
   }
 
+  // Admin chấm sao ngay trên thẻ villa (lưu luôn, không cần vào trang sửa)
+  async function rateStar(p: { id: string; product_name: string; star?: number | null }, star: number | null) {
+    const prev = p.star ?? null;
+    const patchStar = (v: number | null) =>
+      setResults((list) => list.map((x) => (x.id === p.id ? { ...x, star: v } : x)));
+    patchStar(star);
+    try {
+      const res = await fetch(`/api/admin/products/${p.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ star }),
+      });
+      if (!res.ok) throw new Error();
+    } catch {
+      patchStar(prev);
+      setError(`Không lưu được sao cho "${p.product_name}" (cần đăng nhập Admin).`);
+    }
+  }
+
   function handleLoadMore() {
     runSearch({ query, filters, offset: results.length, append: true, browse: !hasSearched });
   }
@@ -371,6 +390,7 @@ export function SearchExperience({
                     reason={product._reason}
                     requestedGuests={resolvedFilters.guests}
                     highlightTiers={resolvedFilters.dayTiers}
+                    onRateStar={isAdmin ? (v) => rateStar(product, v) : undefined}
                   />
                 ))}
               </div>
@@ -390,7 +410,12 @@ export function SearchExperience({
               <p className="mb-2.5 text-[13px] text-ink-muted">
                 Đang hiển thị {results.length} / {total} {hasSearched ? "sản phẩm phù hợp nhất" : "căn"}
               </p>
-              <ProductGrid products={rest} requestedGuests={resolvedFilters.guests} highlightTiers={resolvedFilters.dayTiers} />
+              <ProductGrid
+                products={rest}
+                requestedGuests={resolvedFilters.guests}
+                highlightTiers={resolvedFilters.dayTiers}
+                onRateStar={isAdmin ? rateStar : undefined}
+              />
             </div>
           )}
 

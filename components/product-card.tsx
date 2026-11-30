@@ -3,6 +3,7 @@ import { BedDouble, MapPin, Users, Waves, Music2, Flame, Home, Droplet, Dumbbell
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ProductImage } from "@/components/product-image";
+import { StarPicker } from "@/components/admin/star-picker";
 import { formatVND } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { calculateDiscount, formatDateVN, formatDiscount, getDiscountForTier, TIER_LABEL_SHORT } from "@/lib/pricing";
@@ -154,8 +155,11 @@ export function ProductCard({
   reason,
   requestedGuests,
   highlightTiers,
+  onRateStar,
 }: {
   product: Product & { _pricing?: DatePricingContext; _reason?: string };
+  /** Chỉ truyền khi đang đăng nhập Admin: hiện 5 sao bấm được để chấm ngay trên thẻ */
+  onRateStar?: (star: number | null) => void;
   /** Khung giá khách hỏi (VD "cuối tuần") — tô đỏ dòng tương ứng */
   highlightTiers?: PriceTier[];
   /** VD: "Phù hợp nhất" — chỉ nên truyền cho kết quả #1 của một tìm kiếm có nội dung */
@@ -201,7 +205,18 @@ export function ProductCard({
             <h3 className="font-bold text-[13px] lg:text-[16px] leading-snug text-ink line-clamp-1">
               {product.product_name}
             </h3>
-            {product.star ? (
+            {onRateStar ? (
+              <div
+                className="-ml-0.5"
+                onClick={(e) => {
+                  // Không mở trang chi tiết khi bấm chấm sao
+                  e.preventDefault();
+                  e.stopPropagation();
+                }}
+              >
+                <StarPicker size="sm" value={product.star} onChange={onRateStar} />
+              </div>
+            ) : product.star ? (
               <p className="text-[11px] lg:text-[13px] font-bold leading-none text-amber-500" aria-label={`${product.star} sao`}>
                 {"★".repeat(product.star)}
               </p>
