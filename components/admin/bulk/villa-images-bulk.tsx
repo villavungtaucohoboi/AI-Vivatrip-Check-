@@ -18,10 +18,12 @@ export interface VillaImgRow {
 
 type Status = { kind: "idle" | "work" | "done" | "error"; text?: string; done?: number };
 interface Group {
-  folder: string;
+  key: string; // đường dẫn thư mục (duy nhất)
+  folder: string; // tên thư mục căn
   files: File[];
   productId: string; // "" = chưa ghép
   auto: boolean;
+  suggest: string; // gợi ý căn gần giống (khi tên không trùng hẳn)
 }
 
 const LARGE = 1280; // ảnh xem / gửi khách (~120-180KB)
@@ -40,7 +42,14 @@ const plain = (s: string) =>
 const slug = (s: string) => plain(s).replace(/\s+/g, "-").slice(0, 60) || "can";
 const natural = new Intl.Collator("vi", { numeric: true, sensitivity: "base" });
 
-/** Ghép tên thư mục với căn: trùng mã → trùng tên → chứa nhau → trùng nhiều chữ nhất. */
+/** Ghép CHẶT: tên thư mục trùng đúng mã căn hoặc đúng tên căn (bỏ dấu, hoa/thường, ký tự đặc biệt). */
+function matchExact(folder: string, rows: VillaImgRow[]): string {
+  const f = plain(folder);
+  const fc = f.replace(/\s/g, "");
+  return (rows.find((r) => r.code && plain(r.code).replace(/\s/g, "") === fc) ?? rows.find((r) => plain(r.name) === f))?.id ?? "";
+}
+
+/** Ghép tên thư mục với căn: trùng mã → trùng tên → chứa nhau → trùng nhiều chữ nhất (chỉ dùng làm GỢI Ý khi bật ghép chặt). */
 function matchFolder(folder: string, rows: VillaImgRow[]): string {
   const f = plain(folder);
   const fc = f.replace(/\s/g, "");
@@ -82,7 +91,8 @@ function saveDone(d: Record<string, number>) {
 
 export function VillaImagesBulk({ initial }: { initial: VillaImgRow[] }) {
   const [rows, setRows] = useState(initial);
-  const [scope, setScope] = useState<"villa" | "all">("villa");
+  const [scope, setScope] = useState<"villa" | "all">("all");
+  const [strict, setStrict] = useState(true);
   const [groups, setGroups] = useState<Group[]>([]);
   const [mode, setMode] = useState<"replace" | "append">("replace");
   const [skipDone, setSkipDone] = useState(true);
@@ -95,26 +105,58 @@ export function VillaImagesBulk({ initial }: { initial: VillaImgRow[] }) {
 
   function onPick(list: FileList | null) {
     if (!list?.length) return;
-    const map = new Map<string, File[]>();
+    const match = (name: string) => (strict ? matchExact(name, pool) : matchFolder(name, pool));
+    // Mỗi ảnh: tìm cấp thư mục nào trùng tên căn (thư mục lớn → khu vực → căn đều được); không cấp nào trùng thì lấy thư mục con cấp 1
+    const map = new Map<string, { folder: string; files: File[]; id: string }>();
     for (const f of Array.from(list)) {
       if (!/^image\//.test(f.type) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name)) continue;
       const parts = (f.webkitRelativePath || f.name).split("/");
-      const folder = parts.length >= 3 ? parts[1] : parts[0];
-      map.set(folder, [...(map.get(folder) ?? []), f]);
+      let d = -1;
+      let id = "";
+      for (let i = 1; i <= parts.length - 2 && !id; i++) {
+        id = match(parts[i]);
+        if (id) d = i;
+      }
+      if (d < 0) d = parts.length >= 3 ? 1 : 0;
+      const key = parts.slice(0, d + 1).join("/");
+      const g = map.get(key) ?? { folder: parts[d], files: [], id };
+      g.files.push(f);
+      map.set(key, g);
     }
     const gs: Group[] = [...map.entries()]
-      .map(([folder, files]) => {
-        const id = matchFolder(folder, pool);
-        return { folder, files: files.sort((a, b) => natural.compare(a.webkitRelativePath || a.name, b.webkitRelativePath || b.name)), productId: id, auto: !!id };
-      })
-      .sort((a, b) => natural.compare(a.folder, b.folder));
+      .map(([key, g]) => ({
+        key,
+        folder: g.folder,
+        files: g.files.sort((a, b) => natural.compare(a.webkitRelativePath || a.name, b.webkitRelativePath || b.name)),
+        productId: g.id,
+        auto: !!g.id,
+        suggest: g.id ? "" : matchFolder(g.folder, pool),
+      }))
+      .sort((a, b) => natural.compare(a.key, b.key));
     setGroups(gs);
     setStatus({});
     const ok = gs.filter((g) => g.productId).length;
-    toast.success(`${gs.length} thư mục · ${gs.reduce((a, g) => a + g.files.length, 0)} ảnh · tự ghép được ${ok} căn`);
+    toast.success(`${gs.length} thư mục · ${gs.reduce((a, g) => a + g.files.length, 0)} ảnh · trùng tên ${ok} căn`);
   }
 
-  const doneKey = (g: Group) => `${g.productId}|${g.folder}|${g.files.length}`;
+  // Báo cáo: thư mục không có căn trên web + căn trên web chưa có ảnh (lọc theo khu vực của các căn đã ghép)
+  const matchedIds = new Set(groups.map((g) => g.productId).filter(Boolean));
+  const unmatched = groups.filter((g) => !g.productId);
+  const areas = [...new Set(pool.map((r) => r.area).filter(Boolean))].sort(natural.compare);
+  const autoAreas = [...new Set(pool.filter((r) => matchedIds.has(r.id)).map((r) => r.area))];
+  const [area, setArea] = useState<string | null>(null);
+  const areaEff = area ?? (autoAreas.length === 1 ? autoAreas[0] : "");
+  const noImg = pool.filter((r) => !r.images.length && !matchedIds.has(r.id) && (!areaEff || r.area === areaEff));
+  const copyList = async (title: string, lines: string[]) => {
+    try {
+      await navigator.clipboard.writeText(`${title} (${lines.length}):\n` + lines.join("\n"));
+      toast.success("Đã copy danh sách");
+    } catch {
+      toast.error("Trình duyệt chặn copy");
+    }
+  };
+
+  const doneKey = (g: Group) => `${g.productId}|${g.key}|${g.files.length}`;
   const todo = groups.filter((g) => g.productId && !(skipDone && done[doneKey(g)]));
 
   async function run() {
@@ -127,7 +169,7 @@ export function VillaImagesBulk({ initial }: { initial: VillaImgRow[] }) {
     for (const g of todo) {
       if (cancel.current) break;
       const row = rows.find((r) => r.id === g.productId)!;
-      const set = (s: Status) => setStatus((p) => ({ ...p, [g.folder]: s }));
+      const set = (s: Status) => setStatus((p) => ({ ...p, [g.key]: s }));
       set({ kind: "work", done: 0, text: "Đang nén & up…" });
       try {
         const stamp = Date.now().toString(36);
@@ -213,9 +255,12 @@ export function VillaImagesBulk({ initial }: { initial: VillaImgRow[] }) {
               onChange={(e) => onPick(e.target.files)}
             />
           </label>
+          <label className="flex items-center gap-1.5 text-[12.5px] font-bold text-ink">
+            <input type="checkbox" checked={strict} onChange={(e) => setStrict(e.target.checked)} className="accent-teal" disabled={running} /> Chỉ ghép khi tên trùng
+          </label>
           {(["villa", "all"] as const).map((s) => (
             <button key={s} onClick={() => setScope(s)} className={cn("rounded-xl px-3 py-2 text-[12.5px] font-bold", scope === s ? "bg-ink text-white" : "border border-border text-ink-muted")}>
-              {s === "villa" ? "Ghép với Villa" : "Ghép với mọi sản phẩm"}
+              {s === "villa" ? "Chỉ Villa" : "Villa + Homestay + mọi loại"}
             </button>
           ))}
         </div>
@@ -236,6 +281,51 @@ export function VillaImagesBulk({ initial }: { initial: VillaImgRow[] }) {
       </div>
 
       {groups.length > 0 && (
+        <div className="grid gap-3 md:grid-cols-2">
+          <div className="rounded-2xl border border-amber-300 bg-amber-50/60 p-3">
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <p className="text-[13px] font-extrabold text-amber-900">Thư mục KHÔNG có căn trên web ({unmatched.length}) — sẽ không up</p>
+              {unmatched.length > 0 && (
+                <button onClick={() => copyList("Thư mục ảnh chưa có căn trên web", unmatched.map((g) => `${g.folder} (${g.files.length} ảnh)`))} className="text-[12px] font-bold text-teal-dark underline">
+                  Copy
+                </button>
+              )}
+            </div>
+            <ul className="max-h-48 space-y-0.5 overflow-y-auto text-[12.5px] text-ink">
+              {unmatched.map((g) => (
+                <li key={g.key}>• {g.folder} <span className="text-ink-muted">({g.files.length} ảnh)</span></li>
+              ))}
+              {!unmatched.length && <li className="text-ink-muted">Không có — mọi thư mục đều trùng tên căn.</li>}
+            </ul>
+          </div>
+          <div className="rounded-2xl border border-hot/40 bg-hot-light/40 p-3">
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[13px] font-extrabold text-hot">Căn trên web CHƯA CÓ ẢNH, cũng không có thư mục ({noImg.length})</p>
+              <div className="flex items-center gap-2">
+                <select value={areaEff} onChange={(e) => setArea(e.target.value)} className="h-7 rounded-lg border border-border bg-white px-1.5 text-[12px]">
+                  <option value="">Mọi khu vực</option>
+                  {areas.map((a) => (
+                    <option key={a} value={a}>{a}</option>
+                  ))}
+                </select>
+                {noImg.length > 0 && (
+                  <button onClick={() => copyList(`Căn chưa có ảnh${areaEff ? ` · ${areaEff}` : ""}`, noImg.map((r) => `${r.name}${r.code ? ` (${r.code})` : ""}`))} className="text-[12px] font-bold text-teal-dark underline">
+                    Copy
+                  </button>
+                )}
+              </div>
+            </div>
+            <ul className="max-h-48 space-y-0.5 overflow-y-auto text-[12.5px] text-ink">
+              {noImg.map((r) => (
+                <li key={r.id}>• {r.name} {r.code && <span className="text-ink-muted">· {r.code}</span>}</li>
+              ))}
+              {!noImg.length && <li className="text-ink-muted">Không có.</li>}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      {groups.length > 0 && (
         <div className="overflow-x-auto rounded-2xl border border-border bg-white">
           <table className="w-full min-w-[720px] text-[13px]">
             <thead className="bg-paper-dim text-left text-[11px] uppercase text-ink-muted">
@@ -249,12 +339,14 @@ export function VillaImagesBulk({ initial }: { initial: VillaImgRow[] }) {
             </thead>
             <tbody>
               {groups.map((g, gi) => {
-                const st = status[g.folder];
+                const st = status[g.key];
                 const row = rows.find((r) => r.id === g.productId);
                 const wasDone = g.productId && done[doneKey(g)];
                 return (
-                  <tr key={g.folder} className={cn("border-t border-border/60", !g.productId && "bg-amber-50/60")}>
-                    <td className="px-3 py-1.5 font-semibold text-ink">{g.folder}</td>
+                  <tr key={g.key} className={cn("border-t border-border/60", !g.productId && "bg-amber-50/60")}>
+                    <td className="px-3 py-1.5 font-semibold text-ink" title={g.key}>
+                      {g.folder}
+                    </td>
                     <td>{g.files.length}</td>
                     <td className="py-1">
                       <select
@@ -271,7 +363,16 @@ export function VillaImagesBulk({ initial }: { initial: VillaImgRow[] }) {
                           </option>
                         ))}
                       </select>
-                      {g.productId && g.auto && <span className="ml-1 text-[10.5px] text-ink-muted">tự ghép</span>}
+                      {g.productId && g.auto && <span className="ml-1 text-[10.5px] text-ink-muted">trùng tên</span>}
+                      {!g.productId && g.suggest && !running && (
+                        <button
+                          onClick={() => setGroups((gs) => gs.map((x, i) => (i === gi ? { ...x, productId: x.suggest, auto: false } : x)))}
+                          className="ml-1.5 text-[11px] font-bold text-teal-dark underline"
+                          title="Tên gần giống — bấm để ghép (kiểm tra kỹ trước khi up)"
+                        >
+                          Gợi ý: {rows.find((r) => r.id === g.suggest)?.name}
+                        </button>
+                      )}
                     </td>
                     <td className="text-ink-muted">{row ? `${row.images.length} ảnh` : "—"}</td>
                     <td className="pr-3">
