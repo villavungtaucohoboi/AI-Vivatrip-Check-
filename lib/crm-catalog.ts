@@ -4,22 +4,22 @@ import { getAllProducts, getAllRates } from "@/lib/catalog";
 import { fetchCruises } from "@/lib/cruise-data";
 import { fetchTours } from "@/lib/tour-data";
 import { cruiseQuoteText, CRUISE_CATEGORY_LABEL, priceAfterPercent } from "@/lib/cruise-types";
-import { dm, flagOf, HOTLINE, isFull, kk, left, todayVN, tourHead, upcoming, vnd, WD, weekday } from "@/lib/tour-utils";
+import { dm, flagOf, HOTLINE, isFull, kk, left, minFrom, todayVN, tourHead, upcoming, vnd, WD, weekday } from "@/lib/tour-utils";
 import { calculateDiscount, getDiscountForTier, TIER_LABEL } from "@/lib/pricing";
-import { getPeriods, priceColumns, slotPrice } from "@/lib/resort-pricing";
+import { getPeriods, minRatePrice, priceColumns, slotPrice } from "@/lib/resort-pricing";
 import { groupKeyOf } from "@/lib/hotel-group";
 import { attractionsOf } from "@/lib/tour-pdf-layout";
 import { liteTours, slugFor } from "@/lib/tour-slug";
-import { PRODUCT_TYPE_LABEL, type PriceTier, type Product } from "@/lib/types";
+import { PRODUCT_TYPE_LABEL, type HotelRate, type PriceTier, type Product } from "@/lib/types";
 
 // ---------------------------------------------------------------------------
 // DANH MỤC GỬI KHÁCH CHO CRM VIVATRIP (Tin nhắn khách → 🏠 Sản phẩm)
 // 4 loại: villa · resort (khách sạn + resort + homestay) · cruise (du thuyền) · tour (tour nước ngoài).
-// Chỉ trả thông tin ĐÃ CÔNG KHAI trên các trang /products, /cruises, /tours — KHÔNG có giá, KHÔNG có đối tác / giá mua.
+// Chỉ trả thông tin ĐÃ CÔNG KHAI trên các trang /products, /cruises, /tours: giá BÁN thấp nhất (để sale xem / sắp xếp, CRM không gửi khách) — KHÔNG có đối tác / giá mua.
 // ---------------------------------------------------------------------------
 export type CrmCat = "villa" | "resort" | "cruise" | "tour";
 export const CRM_CATS: CrmCat[] = ["villa", "resort", "cruise", "tour"];
-export interface CrmCatalogItem { id: string; name: string; loc: string; sub: string; thumb: string | null; /** du thuyền: day | night (lọc Trong ngày / Qua đêm) */ grp?: string }
+export interface CrmCatalogItem { id: string; name: string; loc: string; sub: string; thumb: string | null; /** du thuyền: day | night (lọc Trong ngày / Qua đêm) */ grp?: string; /** giá bán thấp nhất (đ) — CHỈ để sale xem / sắp xếp trong CRM, không gửi khách */ price?: number | null; /** tour: ngày khởi hành còn chỗ "18/12, 25/12…" */ dates?: string }
 export interface CrmItem { id: string; cat: CrmCat; name: string; images: string[]; text: string; /** tour: link lịch trình gửi khách (baogia.vivatrip.vn/lt/…) */ link?: string }
 
 const TTL = 60_000;
@@ -41,6 +41,16 @@ export async function crmCatalog(cat: CrmCat): Promise<CrmCatalogItem[]> {
 async function loadCatalog(cat: CrmCat): Promise<CrmCatalogItem[]> {
   let items: CrmCatalogItem[] = [];
   if (cat === "villa" || cat === "resort") {
+    const rateBy = new Map<string, HotelRate[]>();
+    if (cat === "resort") for (const r of await getAllRates()) rateBy.set(r.product_id, [...(rateBy.get(r.product_id) ?? []), r]);
+    const sellFrom = (p: Product): number | null => {
+      if (p.type === "villa") {
+        const v = TIERS.map(({ tier, col }) => { const b = p[col] as number | null; if (b == null) return null; const d = getDiscountForTier(p, tier); return calculateDiscount(b, d.type, d.value).finalPrice; }).filter((x): x is number => x != null && x > 0);
+        return v.length ? Math.min(...v) : p.price || null;
+      }
+      const v = (rateBy.get(p.id) ?? []).map((r) => minRatePrice(r, p)).filter((x): x is number => x != null && x > 0);
+      return v.length ? Math.min(...v) : p.price || null;
+    };
     const all = (await getAllProducts()).filter((p) => (cat === "villa" ? p.type === "villa" : p.type !== "villa"));
     // Resort / khách sạn: cùng 1 khách sạn ở nhiều đối tác → gộp 1 dòng (giống ô tìm nhanh /api/products/names), mở bên rẻ nhất
     const price = (p: Product) => (p.price_weekday ?? p.price ?? 1e12) as number;
@@ -56,6 +66,7 @@ async function loadCatalog(cat: CrmCat): Promise<CrmCatalogItem[]> {
           ? join(p.bedrooms ? `${p.bedrooms}PN` : "", p.max_guests ? `${p.max_guests} khách` : p.standard_guests ? `${p.standard_guests} khách` : "", p.pool && "hồ bơi", p.near_beach && "sát biển")
           : join(PRODUCT_TYPE_LABEL[p.type], p.star ? `${p.star}⭐` : ""),
         thumb: p.thumbnail_url ?? list.find((x) => x.thumbnail_url)?.thumbnail_url ?? null,
+        price: sellFrom(p),
       };
     });
   } else if (cat === "cruise") {
@@ -67,6 +78,7 @@ async function loadCatalog(cat: CrmCat): Promise<CrmCatalogItem[]> {
       sub: join(c.duration_label ?? CRUISE_CATEGORY_LABEL[c.category], c.star ? `${c.star}⭐` : "", c.cabin_count ? `${c.cabin_count} cabin` : ""),
       thumb: c.images[0]?.url ?? null,
       grp: c.category,
+      price: (() => { const v = [c.price_adult, ...c.cabins.map((x) => x.price)].filter((x) => x > 0).map((x) => priceAfterPercent(x, c.discount_percent)); return v.length ? Math.min(...v) : null; })(),
     }));
   } else {
     const { tours, error } = await fetchTours(createPublicClient(), { lite: true, fromDate: todayVN() });
@@ -77,6 +89,8 @@ async function loadCatalog(cat: CrmCat): Promise<CrmCatalogItem[]> {
       loc: join(t.country, t.route_text),
       sub: join(t.days ? `${t.days}N${t.nights ?? t.days - 1}Đ` : "", t.from_city ? `từ ${t.from_city}` : "", t.airline),
       thumb: t.cover_url || t.images?.[0] || null,
+      price: minFrom(t.departures, todayVN()),
+      dates: (() => { const u = upcoming(t.departures, todayVN()).filter((d) => !isFull(d)); return u.slice(0, 8).map((d) => dm(d.depart_date)).join(", ") + (u.length > 8 ? "…" : ""); })(),
     }));
   }
   items.sort((a, b) => coll.compare(a.name, b.name));
