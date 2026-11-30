@@ -32,3 +32,14 @@ test("duplicateGroups gom căn trùng tên (bỏ dấu, chữ villa)", () => {
   assert.equal(g.length, 1);
   assert.equal(g[0].length, 2);
 });
+
+test("guessFromContent bỏ số khách nhỏ (phụ thu 1 khách)", () => {
+  const g = guessFromContent("Villa 4 phòng ngủ cho 16 khách. Phụ thu 1 khách 200k");
+  assert.equal(g.standard_guests, 16);
+  assert.equal(g.max_guests, null);
+});
+
+test("hồ bơi không phải gần hồ", () => {
+  assert.equal(guessFromContent("Villa có hồ bơi riêng, hỗ trợ BBQ").near_lake, false);
+  assert.equal(guessFromContent("view hồ Đồng Đò").near_lake, true);
+});

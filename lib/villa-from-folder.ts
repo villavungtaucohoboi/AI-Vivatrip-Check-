@@ -54,17 +54,19 @@ export function guessFromContent(text: string): ContentGuess {
     const m = re.exec(t);
     return m ? Number(m[1]) : null;
   };
-  const guests = [...t.matchAll(/(\d{1,3})\s*(?:-\s*\d{1,3}\s*)?(?:khach|nguoi)/g)].map((m) => Number(m[1])).filter((n) => n > 0 && n <= 200);
-  const maxG = [...t.matchAll(/(?:\d{1,3}\s*-\s*)(\d{1,3})\s*(?:khach|nguoi)/g)].map((m) => Number(m[1])).filter((n) => n > 0 && n <= 200);
+  // "20-30 khách" → tiêu chuẩn 20, tối đa 30; chỉ số lẻ → lấy số lớn nhất ≥ 4 (bỏ "phụ thu 1 khách"…)
+  const range = /(\d{1,3})\s*-\s*(\d{1,3})\s*(?:khach|nguoi)/.exec(t);
+  const singles = [...t.matchAll(/(\d{1,3})\s*(?:khach|nguoi)/g)].map((m) => Number(m[1])).filter((n) => n >= 4 && n <= 200);
   return {
     bedrooms: num(/(\d{1,2})\s*(?:phong ngu|pn\b|phong\b)/),
-    standard_guests: guests.length ? Math.min(...guests) : null,
-    max_guests: maxG.length ? Math.max(...maxG) : guests.length > 1 ? Math.max(...guests) : null,
+    standard_guests: range ? Number(range[1]) : singles.length ? Math.max(...singles) : null,
+    max_guests: range ? Number(range[2]) : null,
     pool: /be boi|ho boi|pool/.test(t),
     karaoke: /karaoke/.test(t),
     bbq: /bbq|nuong/.test(t),
     pickleball: /pickleball/.test(t),
-    near_lake: /\bho\b|view ho|ven ho/.test(t),
+    // "hồ bơi", "hỗ trợ" không tính là gần hồ
+    near_lake: /(view|ven|canh|ben|sat|nhin ra|huong|mat) ho\b(?! boi)|\bho (dong do|ham lon|ke ca|da|suoi|xa)\b/.test(t),
   };
 }
 
