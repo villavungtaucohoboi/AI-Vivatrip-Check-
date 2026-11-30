@@ -173,7 +173,7 @@ export async function crmPrice(cat: CrmPriceCat, id: string): Promise<CrmPrice |
     const pct = c.discount_percent;
     const money = (n: number) => { const v = priceAfterPercent(n, pct); return v === 0 ? "Miễn phí" : vnd(v); };
     const tables: CrmPriceTable[] = [];
-    if (c.cabins.length) tables.push({ title: "Giá / khách theo hạng cabin", head: pct > 0 ? ["Hạng cabin", "Giá gốc", `Giá bán (−${pct}%)`] : ["Hạng cabin", "Giá / khách"], rows: c.cabins.map((x) => (pct > 0 ? [x.name, vnd(x.price), money(x.price)] : [x.name, money(x.price)])) });
+    if (c.cabins.length) tables.push({ title: "Giá theo hạng cabin", head: pct > 0 ? ["Hạng cabin", "Giá gốc", `Giá bán (−${pct}%)`] : ["Hạng cabin", "Giá"], rows: c.cabins.map((x) => (pct > 0 ? [x.name, vnd(x.price), money(x.price)] : [x.name, money(x.price)])) });
     else tables.push({ head: pct > 0 ? ["", "Giá gốc", `Giá bán (−${pct}%)`] : ["", "Giá"], rows: [pct > 0 ? ["Người lớn", vnd(c.price_adult), money(c.price_adult)] : ["Người lớn", money(c.price_adult)]] });
     const kids = c.child_prices.length ? c.child_prices.map((x) => [`Trẻ em ${x.age_label}`, money(x.price)]) : c.price_child ? [["Trẻ em", money(c.price_child)]] : [];
     if (kids.length) tables.push({ title: "Trẻ em", head: ["Độ tuổi", "Giá"], rows: kids });
