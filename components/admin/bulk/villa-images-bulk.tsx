@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { r2Put, shrinkImage } from "@/lib/r2-upload";
 import { R2_PUBLIC_URL } from "@/lib/img-url";
 import { cn } from "@/lib/utils";
+import { docxToText } from "@/lib/docx-text";
+import { areaFromFolder, cleanVillaName, guessFromContent, makeVillaCode } from "@/lib/villa-from-folder";
 
 export interface VillaImgRow {
   id: string;
@@ -24,6 +26,10 @@ interface Group {
   productId: string; // "" = chưa ghép
   auto: boolean;
   suggest: string; // gợi ý căn gần giống (khi tên không trùng hẳn)
+  docs: File[]; // file nội dung (.docx/.txt) trong thư mục
+  parent: string; // tên thư mục cha (đoán khu vực)
+  create: boolean; // chưa có trên web → tạo căn mới
+  area: string;
 }
 
 const LARGE = 1280; // ảnh xem / gửi khách (~120-180KB)
@@ -107,9 +113,12 @@ export function VillaImagesBulk({ initial }: { initial: VillaImgRow[] }) {
     if (!list?.length) return;
     const match = (name: string) => (strict ? matchExact(name, pool) : matchFolder(name, pool));
     // Mỗi ảnh: tìm cấp thư mục nào trùng tên căn (thư mục lớn → khu vực → căn đều được); không cấp nào trùng thì lấy thư mục con cấp 1
-    const map = new Map<string, { folder: string; files: File[]; id: string }>();
-    for (const f of Array.from(list)) {
-      if (!/^image\//.test(f.type) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name)) continue;
+    const map = new Map<string, { folder: string; files: File[]; id: string; docs: File[]; parent: string }>();
+    const all = Array.from(list);
+    const isImg = (f: File) => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name);
+    const isDoc = (f: File) => /\.(docx|txt)$/i.test(f.name) && !f.name.startsWith("~$");
+    for (const f of all) {
+      if (!isImg(f)) continue;
       const parts = (f.webkitRelativePath || f.name).split("/");
       let d = -1;
       let id = "";
@@ -119,9 +128,15 @@ export function VillaImagesBulk({ initial }: { initial: VillaImgRow[] }) {
       }
       if (d < 0) d = parts.length >= 3 ? 1 : 0;
       const key = parts.slice(0, d + 1).join("/");
-      const g = map.get(key) ?? { folder: parts[d], files: [], id };
+      const g = map.get(key) ?? { folder: parts[d], files: [], id, docs: [], parent: d >= 1 ? parts[d - 1] : "" };
       g.files.push(f);
       map.set(key, g);
+    }
+    // file nội dung (Word/txt) nằm trong thư mục căn
+    for (const f of all) {
+      if (!isDoc(f)) continue;
+      const path = f.webkitRelativePath || f.name;
+      for (const [key, g] of map) if (path.startsWith(key + "/")) g.docs.push(f);
     }
     const gs: Group[] = [...map.entries()]
       .map(([key, g]) => ({
@@ -131,6 +146,10 @@ export function VillaImagesBulk({ initial }: { initial: VillaImgRow[] }) {
         productId: g.id,
         auto: !!g.id,
         suggest: g.id ? "" : matchFolder(g.folder, pool),
+        docs: g.docs,
+        parent: g.parent,
+        create: !g.id,
+        area: areaFromFolder(g.parent),
       }))
       .sort((a, b) => natural.compare(a.key, b.key));
     setGroups(gs);
@@ -159,7 +178,81 @@ export function VillaImagesBulk({ initial }: { initial: VillaImgRow[] }) {
   const doneKey = (g: Group) => `${g.productId}|${g.key}|${g.files.length}`;
   const todo = groups.filter((g) => g.productId && !(skipDone && done[doneKey(g)]));
 
-  async function run() {
+  // Thư mục chưa có căn → tạo căn mới (tên = tên thư mục, nội dung = file Word/txt, giá để trống) rồi up ảnh luôn
+  const toCreate = groups.filter((g) => !g.productId && g.create);
+  async function createAndUpload() {
+    const missingArea = toCreate.filter((g) => !g.area.trim());
+    if (missingArea.length) return void toast.error(`${missingArea.length} căn chưa có khu vực — điền ở cột “Khu vực”.`);
+    if (!confirm(`Tạo ${toCreate.length} căn villa MỚI (giá để trống, nhập sau) rồi up ảnh?`)) return;
+    setRunning(true);
+    const taken = new Set(rows.map((r) => r.code.toLowerCase()).filter(Boolean));
+    const created: VillaImgRow[] = [];
+    const next = [...groups];
+    for (const g of toCreate) {
+      const set = (s: Status) => setStatus((p) => ({ ...p, [g.key]: s }));
+      set({ kind: "work", text: "Đang tạo căn…" });
+      try {
+        let note = "";
+        for (const d of g.docs) {
+          const t = /\.txt$/i.test(d.name) ? await d.text() : await docxToText(await d.arrayBuffer());
+          if (t.trim()) note += (note ? "\n\n" : "") + t.trim();
+        }
+        const name = cleanVillaName(g.folder);
+        const guess = guessFromContent(`${name}\n${note}`);
+        const input = {
+          product_code: makeVillaCode(name, taken),
+          product_name: name,
+          type: "villa",
+          area: g.area.trim(),
+          bedrooms: guess.bedrooms,
+          standard_guests: guess.standard_guests,
+          max_guests: guess.max_guests,
+          price: null,
+          price_weekday: null,
+          price_friday_sunday: null,
+          price_saturday_holiday: null,
+          discount_scheme: "uniform",
+          discount_type: "percent",
+          discount_value: 0,
+          discount_weekday_type: "percent",
+          discount_weekday_value: 0,
+          discount_friday_sunday_type: "percent",
+          discount_friday_sunday_value: 0,
+          discount_saturday_holiday_type: "percent",
+          discount_saturday_holiday_value: 0,
+          pool: guess.pool,
+          near_beach: false,
+          sea_view: false,
+          karaoke: guess.karaoke,
+          bbq: guess.bbq,
+          pickleball: guess.pickleball,
+          near_lake: guess.near_lake,
+          note: note.slice(0, 20000) || null,
+        };
+        const res = await fetch("/api/admin/products", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ input }) });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(j.error || "Không tạo được căn");
+        const row: VillaImgRow = { id: j.id, code: input.product_code, name, area: input.area, type: "villa", images: [] };
+        created.push(row);
+        const i = next.findIndex((x) => x.key === g.key);
+        next[i] = { ...g, productId: j.id, auto: false, create: false };
+        set({ kind: "idle", text: "Đã tạo — chờ up ảnh" });
+      } catch (e) {
+        set({ kind: "error", text: e instanceof Error ? e.message : "Lỗi tạo căn" });
+      }
+    }
+    const allRows = [...rows, ...created];
+    setRows(allRows);
+    setGroups(next);
+    setRunning(false);
+    toast.success(`Đã tạo ${created.length} căn mới — bắt đầu up ảnh`);
+    const ids = new Set(created.map((r) => r.id));
+    await run(next.filter((g) => ids.has(g.productId)), allRows);
+  }
+
+  async function run(list: Group[] = todo, rowList: VillaImgRow[] = rows) {
+    const todo = list;
+    const rows = rowList;
     if (!todo.length) return void toast.message("Không có thư mục nào cần up.");
     cancel.current = false;
     setRunning(true);
@@ -284,7 +377,7 @@ export function VillaImagesBulk({ initial }: { initial: VillaImgRow[] }) {
         <div className="grid gap-3 md:grid-cols-2">
           <div className="rounded-2xl border border-amber-300 bg-amber-50/60 p-3">
             <div className="mb-1.5 flex items-center justify-between gap-2">
-              <p className="text-[13px] font-extrabold text-amber-900">Thư mục KHÔNG có căn trên web ({unmatched.length}) — sẽ không up</p>
+              <p className="text-[13px] font-extrabold text-amber-900">Thư mục KHÔNG có căn trên web ({unmatched.length}) — tick “Tạo căn mới” để tạo + up</p>
               {unmatched.length > 0 && (
                 <button onClick={() => copyList("Thư mục ảnh chưa có căn trên web", unmatched.map((g) => `${g.folder} (${g.files.length} ảnh)`))} className="text-[12px] font-bold text-teal-dark underline">
                   Copy
@@ -364,6 +457,34 @@ export function VillaImagesBulk({ initial }: { initial: VillaImgRow[] }) {
                         ))}
                       </select>
                       {g.productId && g.auto && <span className="ml-1 text-[10.5px] text-ink-muted">trùng tên</span>}
+                      {!g.productId && (
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px]">
+                          <label className="flex items-center gap-1 font-bold text-teal-dark">
+                            <input
+                              type="checkbox"
+                              checked={g.create}
+                              disabled={running}
+                              onChange={(e) => setGroups((gs) => gs.map((x, i) => (i === gi ? { ...x, create: e.target.checked } : x)))}
+                              className="accent-teal"
+                            />
+                            Tạo căn mới
+                          </label>
+                          {g.create && (
+                            <>
+                              <input
+                                value={g.area}
+                                disabled={running}
+                                placeholder="Khu vực"
+                                onChange={(e) => setGroups((gs) => gs.map((x, i) => (i === gi ? { ...x, area: e.target.value } : x)))}
+                                className={cn("h-7 w-28 rounded-md border px-1.5", g.area.trim() ? "border-border" : "border-hot")}
+                              />
+                              <span className={g.docs.length ? "text-emerald-700" : "text-ink-muted"}>
+                                {g.docs.length ? `📄 ${g.docs.length} file nội dung` : "không có file nội dung"}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      )}
                       {!g.productId && g.suggest && !running && (
                         <button
                           onClick={() => setGroups((gs) => gs.map((x, i) => (i === gi ? { ...x, productId: x.suggest, auto: false } : x)))}
@@ -408,7 +529,7 @@ export function VillaImagesBulk({ initial }: { initial: VillaImgRow[] }) {
               <Square className="h-4 w-4" /> Dừng
             </button>
           ) : (
-            <button onClick={run} disabled={!todo.length} className="flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-teal to-sand px-5 text-[14px] font-bold text-white disabled:opacity-50">
+            <button onClick={() => run()} disabled={!todo.length} className="flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-teal to-sand px-5 text-[14px] font-bold text-white disabled:opacity-50">
               <Upload className="h-4 w-4" /> Up {todo.length} căn ({todo.reduce((a, g) => a + g.files.length, 0)} ảnh)
             </button>
           )}
@@ -417,6 +538,11 @@ export function VillaImagesBulk({ initial }: { initial: VillaImgRow[] }) {
               {stats.done}/{stats.files} ảnh · {(stats.bytes / 1048576).toFixed(0)} MB
               {eta != null ? ` · còn khoảng ${eta} phút` : ""}
             </span>
+          )}
+          {!running && toCreate.length > 0 && (
+            <button onClick={createAndUpload} className="flex h-11 items-center gap-2 rounded-xl bg-ink px-5 text-[14px] font-bold text-white">
+              <Upload className="h-4 w-4" /> Tạo {toCreate.length} căn mới + up ảnh
+            </button>
           )}
           {groups.some((g) => !g.productId) && (
             <span className="text-[12px] font-semibold text-amber-800">{groups.filter((g) => !g.productId).length} thư mục chưa ghép được — chọn căn ở cột “Ghép với căn” hoặc để bỏ qua.</span>

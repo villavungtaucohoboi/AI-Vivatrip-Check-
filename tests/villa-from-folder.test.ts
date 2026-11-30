@@ -1,0 +1,34 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { areaFromFolder, cleanVillaName, duplicateGroups, guessFromContent, makeVillaCode } from "@/lib/villa-from-folder";
+
+test("areaFromFolder lấy khu vực từ thư mục cha", () => {
+  assert.equal(areaFromFolder("VILLA SÓC SƠN"), "Sóc Sơn");
+  assert.equal(areaFromFolder("CĐ VILLA - HOMESTAY HÒA BÌNH"), "Hòa Bình");
+  assert.equal(areaFromFolder("CĐ VILLA - HOMESTAY HN"), "");
+});
+
+test("cleanVillaName bỏ số thứ tự đầu", () => {
+  assert.equal(cleanVillaName("01. Salsa  View Hồ"), "Salsa View Hồ");
+  assert.equal(cleanVillaName("Nam Viên"), "Nam Viên");
+});
+
+test("guessFromContent đoán phòng/khách/tiện ích", () => {
+  const g = guessFromContent("Villa 5 phòng ngủ, phù hợp 20-30 khách, có bể bơi, karaoke, BBQ, sân pickleball, view hồ Đồng Đò");
+  assert.equal(g.bedrooms, 5);
+  assert.equal(g.standard_guests, 20);
+  assert.equal(g.max_guests, 30);
+  assert.deepEqual([g.pool, g.karaoke, g.bbq, g.pickleball, g.near_lake], [true, true, true, true, true]);
+});
+
+test("makeVillaCode không trùng", () => {
+  const taken = new Set(["hn-salsa"]);
+  assert.equal(makeVillaCode("Salsa", taken), "HN-SALSA-2");
+  assert.equal(makeVillaCode("Đồi Thông", taken), "HN-DOI-THONG");
+});
+
+test("duplicateGroups gom căn trùng tên (bỏ dấu, chữ villa)", () => {
+  const g = duplicateGroups([{ product_name: "Villa Salsa" }, { product_name: "salsa" }, { product_name: "Nam Viên" }]);
+  assert.equal(g.length, 1);
+  assert.equal(g[0].length, 2);
+});

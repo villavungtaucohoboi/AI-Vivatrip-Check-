@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ChevronUp, LayoutGrid, List, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Copy, LayoutGrid, List, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { duplicateGroups } from "@/lib/villa-from-folder";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,9 @@ export function AdminProductTable({ initialProducts }: { initialProducts: Produc
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [target, setTarget] = useState<Product | null>(null);
-  const [viewMode, setViewMode] = useState<"grouped" | "flat">("grouped");
+  const [viewMode, setViewMode] = useState<"grouped" | "flat" | "dup">("grouped");
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [deleting, setDeleting] = useState(false);
   const [openAreas, setOpenAreas] = useState<Set<string>>(new Set());
 
   const filtered = useMemo(() => {
@@ -56,6 +59,26 @@ export function AdminProductTable({ initialProducts }: { initialProducts: Produc
   }, [filtered]);
 
   const paged = filtered.slice(0, page * PAGE_SIZE);
+  const dups = useMemo(() => duplicateGroups(filtered), [filtered]);
+
+  // Xoá nhiều căn đã tick (màn "Căn trùng tên")
+  async function deletePicked() {
+    const list = products.filter((p) => picked.has(p.id));
+    if (!list.length) return;
+    if (!confirm(`Xoá vĩnh viễn ${list.length} căn?\n\n${list.map((p) => `• ${p.product_name} (${p.product_code} · ${p.area})`).join("\n")}`)) return;
+    setDeleting(true);
+    const gone: string[] = [];
+    for (const p of list) {
+      const res = await fetch(`/api/admin/products/${p.id}`, { method: "DELETE" });
+      if (res.ok) gone.push(p.id);
+      else toast.error(`Không xoá được "${p.product_name}"`);
+    }
+    setProducts((prev) => prev.filter((p) => !gone.includes(p.id)));
+    setPicked(new Set());
+    setDeleting(false);
+    toast.success(`Đã xoá ${gone.length} căn`);
+    router.refresh();
+  }
 
   function toggleArea(area: string) {
     setOpenAreas((prev) => {
@@ -165,6 +188,16 @@ export function AdminProductTable({ initialProducts }: { initialProducts: Produc
             <List className="h-3.5 w-3.5" />
             Tất cả
           </button>
+          <button
+            onClick={() => setViewMode("dup")}
+            className={cn(
+              "flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-medium",
+              viewMode === "dup" ? "bg-teal text-white" : "text-ink-muted hover:bg-paper-dim"
+            )}
+          >
+            <Copy className="h-3.5 w-3.5" />
+            Căn trùng tên
+          </button>
         </div>
       </div>
 
@@ -181,7 +214,52 @@ export function AdminProductTable({ initialProducts }: { initialProducts: Produc
         </div>
       )}
 
-      {filtered.length === 0 ? (
+      {viewMode === "dup" ? (
+        <div className="space-y-3">
+          <div className="sticky top-16 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-white/95 p-3 backdrop-blur">
+            <p className="text-[13px] text-ink-muted">
+              <b className="text-ink">{dups.length}</b> nhóm trùng tên · tick các căn muốn xoá (giữ lại căn đủ ảnh, đúng giá).
+            </p>
+            <button
+              onClick={deletePicked}
+              disabled={!picked.size || deleting}
+              className="ml-auto flex h-9 items-center gap-1.5 rounded-xl bg-danger px-3.5 text-[13px] font-bold text-white disabled:opacity-40"
+            >
+              <Trash2 className="h-4 w-4" /> {deleting ? "Đang xoá…" : `Xoá ${picked.size} căn đã chọn`}
+            </button>
+          </div>
+          {!dups.length && <EmptyState title="Không có căn trùng tên" description="Mỗi căn đều có tên riêng." />}
+          {dups.map((g) => (
+            <div key={g[0].id} className="overflow-hidden rounded-2xl border border-border bg-white">
+              <p className="border-b border-border bg-paper-dim px-4 py-2 text-[13px] font-bold text-ink">
+                {g[0].product_name} <span className="font-normal text-ink-muted">· {g.length} căn</span>
+              </p>
+              <div className="divide-y divide-border">
+                {g.map((p) => (
+                  <label key={p.id} className={cn("flex cursor-pointer items-center gap-2 pl-4", picked.has(p.id) && "bg-danger-light/60")}>
+                    <input
+                      type="checkbox"
+                      checked={picked.has(p.id)}
+                      onChange={(e) =>
+                        setPicked((prev) => {
+                          const next = new Set(prev);
+                          e.target.checked ? next.add(p.id) : next.delete(p.id);
+                          return next;
+                        })
+                      }
+                      className="h-4 w-4 accent-danger"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <ProductRow p={p} />
+                      <p className="-mt-2 pb-2 pl-[60px] text-[11px] text-ink-muted">Khu vực: {p.area}</p>
+                    </div>
+                  </label>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : filtered.length === 0 ? (
         <EmptyState title="Không tìm thấy sản phẩm" description="Thử từ khóa khác." />
       ) : viewMode === "grouped" ? (
         <div className="space-y-2.5">
