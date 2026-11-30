@@ -115,7 +115,7 @@ export function SearchExperience({
   });
 
   const runSearch = useCallback(
-    async (opts: { query: string; filters: SearchFilters; offset: number; append: boolean }) => {
+    async (opts: { query: string; filters: SearchFilters; offset: number; append: boolean; browse?: boolean }) => {
       opts.append ? setLoadingMore(true) : setLoading(true);
       setError(null);
 
@@ -144,7 +144,8 @@ export function SearchExperience({
         setResults(nextResults);
         setTotal(data.total);
         setLastQuery(opts.query);
-        setHasSearched(true);
+        // browse = danh sách mặc định ở trang chủ (chưa tìm gì): không tính là đã tìm
+        if (!opts.browse) setHasSearched(true);
         setSuggestedRegions(nextSuggested);
         setResolvedFilters(data.parsedFilters);
         persist({
@@ -153,7 +154,7 @@ export function SearchExperience({
           results: nextResults,
           total: data.total,
           lastQuery: opts.query,
-          hasSearched: true,
+          hasSearched: !opts.browse,
           suggestedRegions: nextSuggested,
           scrollY: 0,
         });
@@ -193,8 +194,16 @@ export function SearchExperience({
   }
 
   function handleLoadMore() {
-    runSearch({ query, filters, offset: results.length, append: true });
+    runSearch({ query, filters, offset: results.length, append: true, browse: !hasSearched });
   }
+
+  // Trang chủ: chưa tìm gì thì hiện sẵn toàn bộ villa, xếp từ 5★ trở xuống.
+  useEffect(() => {
+    if (!saved?.hasSearched && !(saved?.results?.length)) {
+      runSearch({ query: "", filters: {}, offset: 0, append: false, browse: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function handleExpandRegion(region: string) {
     const nextFilters = { ...filters, expandRegions: [...(filters.expandRegions ?? []), region] };
@@ -375,8 +384,11 @@ export function SearchExperience({
                   {regionLabel ? `Các căn khác tại ${regionLabel}` : "Các sản phẩm khác"}
                 </p>
               )}
+              {!hasSearched && (
+                <p className="mb-1 text-[13.5px] font-bold text-ink">Villa nổi bật · xếp theo hạng sao</p>
+              )}
               <p className="mb-2.5 text-[13px] text-ink-muted">
-                Đang hiển thị {results.length} / {total} sản phẩm phù hợp nhất
+                Đang hiển thị {results.length} / {total} {hasSearched ? "sản phẩm phù hợp nhất" : "căn"}
               </p>
               <ProductGrid products={rest} requestedGuests={resolvedFilters.guests} highlightTiers={resolvedFilters.dayTiers} />
             </div>

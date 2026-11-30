@@ -220,6 +220,10 @@ export function rankProducts(products: Product[], filters: SearchFilters, holida
       };
     })
     .sort((a, b) => {
+      // Căn được chấm sao cao luôn đứng trước (5★ → 1★ → chưa chấm),
+      // cùng hạng sao thì xếp theo mức độ phù hợp với tìm kiếm.
+      const starDiff = (b.star ?? 0) - (a.star ?? 0);
+      if (starDiff !== 0) return starDiff;
       if (b._score !== a._score) return b._score - a._score;
       return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
     });

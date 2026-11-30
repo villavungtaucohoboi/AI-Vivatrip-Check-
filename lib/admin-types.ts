@@ -33,6 +33,8 @@ export interface ProductInput {
   bbq: boolean;
   pickleball: boolean;
   near_lake: boolean;
+  /** Hạng sao (1–5) do Admin chấm — villa dùng để xếp thứ tự hiển thị. */
+  star?: number | null;
   note?: string | null;
   google_maps_url?: string | null;
 }

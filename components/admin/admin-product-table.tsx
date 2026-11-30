@@ -12,6 +12,7 @@ import { ProductImage } from "@/components/product-image";
 import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/table";
 import { EmptyState } from "@/components/empty-state";
 import { DeleteDialog } from "@/components/admin/delete-dialog";
+import { StarPicker } from "@/components/admin/star-picker";
 import { formatVND } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { normalizeAreaName } from "@/lib/normalize-area";
@@ -33,6 +34,20 @@ export function AdminProductTable({ initialProducts }: { initialProducts: Produc
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState(false);
   const [openAreas, setOpenAreas] = useState<Set<string>>(new Set());
+
+  async function rateStar(p: Product, star: number | null) {
+    const prev = p.star ?? null;
+    setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, star } : x)));
+    const res = await fetch(`/api/admin/products/${p.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ star }),
+    });
+    if (!res.ok) {
+      setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, star: prev } : x)));
+      toast.error(`Không lưu được sao cho "${p.product_name}"`);
+    }
+  }
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -127,6 +142,9 @@ export function AdminProductTable({ initialProducts }: { initialProducts: Produc
             {p.product_code} · {PRODUCT_TYPE_LABEL[p.type]}
             {p.max_guests != null && ` · ${p.max_guests} khách`}
           </p>
+          <div className="mt-0.5">
+            <StarPicker size="sm" value={p.star} onChange={(v) => rateStar(p, v)} />
+          </div>
           <p className="mt-0.5 hidden text-[11px] text-ink-muted sm:block">
             Cập nhật: {formatDate(p.updated_at)}
           </p>
@@ -306,6 +324,7 @@ export function AdminProductTable({ initialProducts }: { initialProducts: Produc
                   <TH>Tên sản phẩm</TH>
                   <TH>Khu vực</TH>
                   <TH>Loại</TH>
+                  <TH>Hạng sao</TH>
                   <TH>Sức chứa</TH>
                   <TH>Giá</TH>
                   <TH>Cập nhật lần cuối</TH>
@@ -324,6 +343,9 @@ export function AdminProductTable({ initialProducts }: { initialProducts: Produc
                     <TD className="max-w-[220px] truncate font-medium">{p.product_name}</TD>
                     <TD>{p.area}</TD>
                     <TD>{PRODUCT_TYPE_LABEL[p.type]}</TD>
+                    <TD>
+                      <StarPicker size="sm" value={p.star} onChange={(v) => rateStar(p, v)} />
+                    </TD>
                     <TD>{p.max_guests != null ? `${p.max_guests} khách` : "—"}</TD>
                     <TD className="tabular-price font-medium text-teal-dark">{formatVND(p.price)}</TD>
                     <TD className="text-xs text-ink-muted">{formatDate(p.updated_at)}</TD>

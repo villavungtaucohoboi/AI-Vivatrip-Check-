@@ -201,6 +201,11 @@ export function ProductCard({
             <h3 className="font-bold text-[13px] lg:text-[16px] leading-snug text-ink line-clamp-1">
               {product.product_name}
             </h3>
+            {product.star ? (
+              <p className="text-[11px] lg:text-[13px] font-bold leading-none text-amber-500" aria-label={`${product.star} sao`}>
+                {"★".repeat(product.star)}
+              </p>
+            ) : null}
             <p className="mt-0.5 flex items-center gap-1 text-[11px] lg:text-[13px] font-medium text-teal">
               <MapPin className="h-3 w-3 lg:h-3.5 lg:w-3.5 shrink-0" />
               <span className="truncate">
