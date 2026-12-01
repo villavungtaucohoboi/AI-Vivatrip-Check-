@@ -8,6 +8,7 @@ import { dm, flagOf, HOTLINE, isFull, kk, left, minFrom, todayVN, tourHead, upco
 import { calculateDiscount, getDiscountForTier, TIER_LABEL } from "@/lib/pricing";
 import { getPeriods, minRatePrice, priceColumns, slotPrice } from "@/lib/resort-pricing";
 import { groupKeyOf } from "@/lib/hotel-group";
+import { resortQuoteText } from "@/lib/resort-text";
 import { attractionsOf } from "@/lib/tour-pdf-layout";
 import { liteTours, slugFor } from "@/lib/tour-slug";
 import { PRODUCT_TYPE_LABEL, type HotelRate, type PriceTier, type Product } from "@/lib/types";
@@ -101,6 +102,15 @@ async function loadCatalog(cat: CrmCat): Promise<CrmCatalogItem[]> {
 /** Du thuyền / tour: ảnh + nội dung gửi khách (KHÔNG giá). Villa / resort: CRM dùng trang /products/<id> như cũ. */
 export async function crmItem(cat: CrmCat, id: string): Promise<CrmItem | null> {
   const sb = createPublicClient();
+  if (cat === "resort") {
+    // 1/12: khách sạn / resort / homestay — ĐÚNG đoạn "mô tả gửi khách" (không giá) như nút copy trên web Check (resortQuoteText, có phần mô tả)
+    const p = (await getAllProducts()).find((x) => x.id === id && x.type !== "villa");
+    if (!p) return null;
+    const rates = (await getAllRates()).filter((r) => r.product_id === id);
+    const { data: imgs } = await sb.from("product_images").select("image_url, sort_order").eq("product_id", id).order("sort_order");
+    const images = [...new Set([...(imgs ?? []).map((x) => x.image_url as string), p.thumbnail_url ?? ""].filter(Boolean))];
+    return { id, cat, name: p.product_name, images, text: resortQuoteText(p, rates) };
+  }
   if (cat === "cruise") {
     const [c] = await fetchCruises(sb, { ids: [id], onlyActive: true });
     if (!c) return null;
