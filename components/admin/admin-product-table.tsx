@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronUp, Copy, LayoutGrid, List, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { duplicateGroups } from "@/lib/villa-from-folder";
+import { bundleByHotel, sourceLabel } from "@/lib/hotel-group";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -34,6 +35,7 @@ export function AdminProductTable({ initialProducts }: { initialProducts: Produc
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState(false);
   const [openAreas, setOpenAreas] = useState<Set<string>>(new Set());
+  const [openHotels, setOpenHotels] = useState<Set<string>>(new Set());
 
   async function rateStar(p: Product, star: number | null) {
     const prev = p.star ?? null;
@@ -140,6 +142,7 @@ export function AdminProductTable({ initialProducts }: { initialProducts: Produc
           <p className="truncate text-sm font-medium text-ink">{p.product_name}</p>
           <p className="truncate text-xs text-ink-muted">
             {p.product_code} · {PRODUCT_TYPE_LABEL[p.type]}
+            {p.type !== "villa" && p.type !== "homestay" && p.price_source ? ` · ${sourceLabel(p.price_source)}` : ""}
             {p.max_guests != null && ` · ${p.max_guests} khách`}
           </p>
           <div className="mt-0.5">
@@ -166,6 +169,41 @@ export function AdminProductTable({ initialProducts }: { initialProducts: Produc
             <Trash2 className="h-4 w-4" />
           </button>
         </div>
+      </div>
+    );
+  }
+
+  /** 1 khách sạn nhiều đối tác = 1 dòng (dòng có ảnh làm chính); bấm "N đối tác" để xem / sửa giá từng đối tác */
+  function HotelBundle({ list }: { list: Product[] }) {
+    if (list.length === 1) return <ProductRow p={list[0]} />;
+    const main = list.find((p) => p.thumbnail_url) ?? list[0];
+    const key = main.id;
+    const open = openHotels.has(key);
+    const prices = list.map((p) => p.price).filter((x): x is number => x != null);
+    return (
+      <div>
+        <ProductRow p={main} />
+        <button
+          onClick={() =>
+            setOpenHotels((prev) => {
+              const next = new Set(prev);
+              next.has(key) ? next.delete(key) : next.add(key);
+              return next;
+            })
+          }
+          className="-mt-1 flex w-full items-center gap-1.5 px-3 pb-2.5 pl-[72px] text-left text-[12px] font-bold text-teal-dark"
+        >
+          {open ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+          {list.length} đối tác
+          {prices.length ? <span className="font-normal text-ink-muted">· giá từ {formatVND(Math.min(...prices))}</span> : null}
+        </button>
+        {open && (
+          <div className="mx-3 mb-3 divide-y divide-border rounded-xl border border-border bg-paper/60">
+            {list.map((p) => (
+              <ProductRow key={p.id} p={p} />
+            ))}
+          </div>
+        )}
       </div>
     );
   }
@@ -292,7 +330,7 @@ export function AdminProductTable({ initialProducts }: { initialProducts: Produc
                   <div className="flex items-center gap-2.5">
                     <span className="text-[15px] font-bold text-ink">{area}</span>
                     <span className="rounded-full bg-paper-dim px-2.5 py-0.5 text-xs text-ink-muted">
-                      {items.length} sản phẩm
+                      {bundleByHotel(items).length} sản phẩm
                     </span>
                   </div>
                   {isOpen ? (
@@ -303,8 +341,8 @@ export function AdminProductTable({ initialProducts }: { initialProducts: Produc
                 </button>
                 {isOpen && (
                   <div className="divide-y divide-border border-t border-border">
-                    {items.map((p) => (
-                      <ProductRow key={p.id} p={p} />
+                    {bundleByHotel(items).map((list) => (
+                      <HotelBundle key={list[0].id} list={list} />
                     ))}
                   </div>
                 )}
@@ -340,7 +378,12 @@ export function AdminProductTable({ initialProducts }: { initialProducts: Produc
                       </div>
                     </TD>
                     <TD className="font-mono text-xs">{p.product_code}</TD>
-                    <TD className="max-w-[220px] truncate font-medium">{p.product_name}</TD>
+                    <TD className="max-w-[220px] truncate font-medium">
+                      {p.product_name}
+                      {p.type !== "villa" && p.type !== "homestay" && p.price_source ? (
+                        <span className="block truncate text-[11px] font-normal text-ink-muted">{sourceLabel(p.price_source)}</span>
+                      ) : null}
+                    </TD>
                     <TD>{p.area}</TD>
                     <TD>{PRODUCT_TYPE_LABEL[p.type]}</TD>
                     <TD>
@@ -375,8 +418,8 @@ export function AdminProductTable({ initialProducts }: { initialProducts: Produc
 
           {/* Mobile: danh sách card */}
           <div className="divide-y divide-border rounded-2xl border border-border bg-white md:hidden">
-            {paged.map((p) => (
-              <ProductRow key={p.id} p={p} />
+            {bundleByHotel(paged).map((list) => (
+              <HotelBundle key={list[0].id} list={list} />
             ))}
           </div>
 

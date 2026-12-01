@@ -77,7 +77,7 @@ export default async function ProductDetailPage({
 
   const backHref = isVilla ? "/search" : "/search-resort";
 
-  const gallery: ProductImage[] = images?.length
+  let gallery: ProductImage[] = images?.length
     ? images
     : product.thumbnail_url
     ? [{ id: "thumb", product_id: id, image_url: product.thumbnail_url, sort_order: 0 }]
@@ -105,6 +105,14 @@ export default async function ProductDetailPage({
     if (sib.length) {
       const { data: sibRates } = await supabase.from("hotel_rates").select("*").in("product_id", sib.map((p) => p.id));
       partners = sib.map((p) => ({ product: p, rates: ((sibRates ?? []) as HotelRate[]).filter((r) => r.product_id === p.id) }));
+      // Dòng đối tác này chưa có ảnh → dùng ảnh của đối tác khác cùng khách sạn (1 khách sạn = 1 bộ ảnh, không chép ảnh)
+      if (!images?.length) {
+        const { data: sibImgs } = await supabase.from("product_images").select("*").in("product_id", sib.map((p) => p.id)).order("sort_order");
+        const byP = new Map<string, ProductImage[]>();
+        for (const im of (sibImgs ?? []) as ProductImage[]) byP.set(im.product_id, [...(byP.get(im.product_id) ?? []), im]);
+        const best = [...byP.values()].sort((a, b) => b.length - a.length)[0];
+        if (best?.length) gallery = best;
+      }
     }
   }
 

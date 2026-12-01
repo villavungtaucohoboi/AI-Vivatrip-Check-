@@ -24,3 +24,21 @@ export function sourceKey(s: string | null | undefined): string {
 export function sourceLabel(s: string | null | undefined): string {
   return (s ?? "").split("·")[0].trim() || "Chưa ghi đối tác";
 }
+
+/**
+ * Trang Quản lý: gom các dòng CÙNG 1 khách sạn/resort (nhiều đối tác) thành 1 nhóm, giữ thứ tự xuất hiện.
+ * Villa/homestay luôn đứng riêng. Trong nhóm: dòng giá rẻ nhất đứng đầu.
+ */
+export function bundleByHotel<T extends Pick<Product, "id" | "type" | "product_name" | "area" | "price"> & { group_key?: string | null }>(items: T[]): T[][] {
+  const order: string[] = [];
+  const by = new Map<string, T[]>();
+  for (const p of items) {
+    const k = p.type === "hotel" || p.type === "resort" ? `h|${groupKeyOf(p)}|${hotelKey(p.area ?? "")}` : `p|${p.id}`;
+    if (!by.has(k)) {
+      by.set(k, []);
+      order.push(k);
+    }
+    by.get(k)!.push(p);
+  }
+  return order.map((k) => [...by.get(k)!].sort((a, b) => (a.price ?? 1e12) - (b.price ?? 1e12)));
+}

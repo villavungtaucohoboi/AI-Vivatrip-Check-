@@ -48,3 +48,13 @@ test("số phòng ngủ: ưu tiên 'tổng', không thì số lớn nhất", () 
   assert.equal(guessFromContent("Villa chia 2 căn, mỗi căn gồm 2 phòng ngủ. Tổng 4 phòng ngủ - 5 giường").bedrooms, 4);
   assert.equal(guessFromContent("tầng 1: 1 phòng ngủ, cả villa 6 phòng ngủ").bedrooms, 6);
 });
+
+test("bundleByHotel gom khách sạn nhiều đối tác, rẻ nhất lên đầu; villa đứng riêng", async () => {
+  const { bundleByHotel } = await import("@/lib/hotel-group");
+  const g = bundleByHotel([
+    { id: "1", type: "resort", product_name: "The Empyrean Cam Ranh Beach Resort", area: "Cam Ranh", price: 1600000 },
+    { id: "2", type: "villa", product_name: "Salsa", area: "Sóc Sơn", price: null },
+    { id: "3", type: "resort", product_name: "The Empyrean Cam Ranh Beach Resort", area: "Cam Ranh", price: 1300000 },
+  ]);
+  assert.deepEqual(g.map((x) => x.map((p) => p.id)), [["3", "1"], ["2"]]);
+});
