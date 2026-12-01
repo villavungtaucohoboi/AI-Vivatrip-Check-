@@ -1,4 +1,4 @@
-// File PDF lịch trình cho khách (không giá) — in lại trang /lt/<tên> bằng Chromium. CDN nhớ 6 giờ → lần sau tải ngay.
+// File PDF lịch trình cho khách (có giá các ngày khởi hành) — in lại trang /lt/<tên> bằng Chromium. CDN nhớ 30 phút (giá có thể đổi).
 import chromium from "@sparticuz/chromium";
 import puppeteer from "puppeteer-core";
 import { findBySlug } from "@/lib/tour-slug";
@@ -26,7 +26,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
       headers: {
         "Content-Type": "application/pdf",
         "Content-Disposition": `inline; filename="${pdfFileName(hit.name)}.pdf"`,
-        "Cache-Control": "public, max-age=0, s-maxage=21600, stale-while-revalidate=86400",
+        "Cache-Control": "public, max-age=0, s-maxage=1800, stale-while-revalidate=3600",
       },
     });
   } finally {

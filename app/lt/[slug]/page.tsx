@@ -6,10 +6,10 @@ import { QuoteToolbar } from "@/components/quote/quote-toolbar";
 import { TourPdf } from "@/components/tours/tour-pdf";
 import { attractionsOf, cleanTourName, pdfFileName } from "@/lib/tour-pdf-layout";
 import { findBySlug, loadTourFull, slugBase } from "@/lib/tour-slug";
-import { flagOf } from "@/lib/tour-utils";
+import { flagOf, isFull } from "@/lib/tour-utils";
 
 // LỊCH TRÌNH TOUR GỬI KHÁCH — baogia.vivatrip.vn/lt/dubai-6n5d. Ai có link cũng xem được (không cần mật khẩu).
-// KHÔNG hiện giá, không có nút nội bộ của sale. Nút "Tải PDF" tải file dựng sẵn (/lt/<tên>/pdf).
+// Có giá các ngày khởi hành còn chỗ (tối đa 16 ngày; ngày trùng giá gộp 1 ô). Không có nút nội bộ của sale. Nút "Tải PDF" tải file dựng sẵn (/lt/<tên>/pdf).
 export const dynamic = "force-dynamic";
 const HOTLINE = "0942988699";
 
@@ -48,12 +48,16 @@ export default async function LtTourPage({ params }: { params: Promise<{ slug: s
   }
   const t = r.tour;
   if (!t) notFound();
+  // Chỉ đưa giá bán cho khách — bỏ com, số chỗ, đã bán (trang công khai).
+  const departures = t.departures
+    .filter((d) => !isFull(d))
+    .slice(0, 16)
+    .map((d) => ({ ...d, com: null, seats: null, sold: null }));
   return (
     <main className="min-h-dvh bg-paper pb-8 print:bg-white print:pb-0">
       <QuoteToolbar salePhone={HOTLINE} fileName={pdfFileName(t.name)} pdfHref={`/lt/${slug}/pdf`} />
       <div className="sm:px-4 print:px-0">
-        {/* departures rỗng → không có khung giá / "Chỉ từ …đ" */}
-        <TourPdf tour={t} departures={[]} />
+        <TourPdf tour={t} departures={departures} />
       </div>
     </main>
   );

@@ -80,6 +80,21 @@ export function TourPdf({
     t.from_city ? `Khởi hành ${t.from_city}` : "",
     t.airline ? `Bay ${t.airline.split(/[,(]/)[0].trim()}` : "",
   ].filter(Boolean);
+  // Các ngày cùng giá (người lớn/trẻ em/em bé/giá gạch/nhãn) gộp thành 1 ô, liệt kê ngày.
+  const priceGroups: TourDeparture[][] = [];
+  {
+    const byKey = new Map<string, TourDeparture[]>();
+    for (const d of departures) {
+      const key = [d.adult, d.old_adult ?? "", d.child ?? "", d.infant ?? "", d.tag ?? ""].join("|");
+      const g = byKey.get(key);
+      if (g) g.push(d);
+      else {
+        const ng = [d];
+        byKey.set(key, ng);
+        priceGroups.push(ng);
+      }
+    }
+  }
   const minDep = departures.reduce<TourDeparture | null>(
     (m, d) => (!m || d.adult < m.adult ? d : m),
     null,
@@ -293,23 +308,37 @@ export function TourPdf({
           <div
             className={cn(
               "grid gap-2 bg-sand-light/50 p-3",
-              departures.length === 1
+              priceGroups.length === 1
                 ? "grid-cols-1"
                 : "grid-cols-2 sm:grid-cols-3 print:grid-cols-3",
             )}
           >
-            {departures.map((d) => (
+            {priceGroups.map((g) => {
+              const d = g[0];
+              return (
               <div
                 key={d.depart_date}
-                className="quote-row rounded-xl border border-border bg-white p-3"
+                className={cn(
+                  "quote-row rounded-xl border border-border bg-white p-3",
+                  g.length > 1 && priceGroups.length > 1 && "col-span-2 sm:col-span-3 print:col-span-3",
+                )}
               >
-                <div className="flex items-center justify-between gap-1">
-                  <p className="font-display text-[15px] font-bold text-ink">
-                    {dmy(d.depart_date)}{" "}
-                    <span className="text-[11px] font-semibold text-ink-muted">
-                      {WDL[weekday(d.depart_date)]}
-                    </span>
-                  </p>
+                <div className="flex items-start justify-between gap-1">
+                  {g.length === 1 ? (
+                    <p className="font-display text-[15px] font-bold text-ink">
+                      {dmy(d.depart_date)}{" "}
+                      <span className="text-[11px] font-semibold text-ink-muted">
+                        {WDL[weekday(d.depart_date)]}
+                      </span>
+                    </p>
+                  ) : (
+                    <p className="text-[13px] font-bold leading-snug text-ink">
+                      <span className="mr-1 text-[11px] font-semibold text-ink-muted">
+                        {g.length} ngày cùng giá:
+                      </span>
+                      {g.map((x) => `${dmy(x.depart_date).slice(0, 5)} (${WDL[weekday(x.depart_date)]})`).join(" · ")}
+                    </p>
+                  )}
                   {d.tag && (
                     <span className="rounded bg-sand px-1.5 text-[10px] font-extrabold text-white">
                       {d.tag}
@@ -319,7 +348,7 @@ export function TourPdf({
                 <div
                   className={cn(
                     "mt-1.5 grid gap-x-3 gap-y-1 text-[12px]",
-                    departures.length === 1 &&
+                    (departures.length === 1 || g.length > 1) &&
                       "sm:grid-cols-3 print:grid-cols-3",
                   )}
                 >
@@ -348,7 +377,8 @@ export function TourPdf({
                   </p>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
           <p className="bg-sand-light/50 px-4 pb-3 text-[11px] text-ink-muted">
             Giá tính theo khách, áp dụng tại thời điểm gửi và có thể thay đổi
