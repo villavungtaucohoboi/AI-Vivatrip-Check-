@@ -20,7 +20,7 @@ import { PRODUCT_TYPE_LABEL, type HotelRate, type PriceTier, type Product } from
 // ---------------------------------------------------------------------------
 export type CrmCat = "villa" | "resort" | "cruise" | "tour";
 export const CRM_CATS: CrmCat[] = ["villa", "resort", "cruise", "tour"];
-export interface CrmCatalogItem { id: string; name: string; loc: string; sub: string; thumb: string | null; /** du thuyền: day | night (lọc Trong ngày / Qua đêm) */ grp?: string; /** giá bán thấp nhất (đ) — CHỈ để sale xem / sắp xếp trong CRM, không gửi khách */ price?: number | null; /** tour: ngày khởi hành còn chỗ "18/12, 25/12…" */ dates?: string }
+export interface CrmCatalogItem { id: string; name: string; loc: string; sub: string; thumb: string | null; /** du thuyền: day | night (lọc Trong ngày / Qua đêm) */ grp?: string; /** giá bán thấp nhất (đ) — CHỈ để sale xem / sắp xếp trong CRM, không gửi khách */ price?: number | null; /** tour: ngày khởi hành còn chỗ "18/12, 25/12…" */ dates?: string; /** tour: các tháng có ngày khởi hành còn chỗ "2026-12" */ months?: string[] }
 export interface CrmItem { id: string; cat: CrmCat; name: string; images: string[]; text: string; /** tour: link lịch trình gửi khách (baogia.vivatrip.vn/lt/…) */ link?: string }
 
 const TTL = 60_000;
@@ -92,6 +92,7 @@ async function loadCatalog(cat: CrmCat): Promise<CrmCatalogItem[]> {
       thumb: t.cover_url || t.images?.[0] || null,
       price: minFrom(t.departures, todayVN()),
       dates: (() => { const u = upcoming(t.departures, todayVN()).filter((d) => !isFull(d)); return u.slice(0, 8).map((d) => dm(d.depart_date)).join(", ") + (u.length > 8 ? "…" : ""); })(),
+      months: [...new Set(upcoming(t.departures, todayVN()).filter((d) => !isFull(d)).map((d) => d.depart_date.slice(0, 7)))], // CRM lọc theo tháng khởi hành (đủ, không cắt)
     }));
   }
   items.sort((a, b) => coll.compare(a.name, b.name));
