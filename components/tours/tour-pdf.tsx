@@ -240,12 +240,12 @@ export function TourPdf({
                     .filter(Boolean)
                     .slice(0, 1)
                     .map((x, j) => (
-                      <p key={j} className="mt-1.5 pl-[54px] text-[13px]">
+                      <p key={j} className="mt-1.5 text-[13px] sm:pl-[54px] print:pl-[54px]">
                         • {x}
                       </p>
                     ))}
                 </div>
-                <div className="mt-0.5 space-y-0.5 pl-[54px] text-[13px]">
+                <div className="mt-0.5 space-y-0.5 text-[13px] sm:pl-[54px] print:pl-[54px]">
                   {d.items
                     .filter(Boolean)
                     .slice(1)
@@ -258,7 +258,7 @@ export function TourPdf({
                     </p>
                   )}
                 </div>
-                <div className="pl-[54px]">
+                <div className="sm:pl-[54px] print:pl-[54px]">
                   <PhotoRow imgs={placed.byDay[i] ?? []} />
                 </div>
               </li>
@@ -293,7 +293,7 @@ export function TourPdf({
                 </p>
               )}
             </div>
-            <p className="text-right text-[12px] font-semibold leading-snug text-white/95">
+            <p className="text-left text-[12px] font-semibold leading-snug text-white/95 sm:text-right">
               {departures.length === 1
                 ? "Khởi hành"
                 : `${departures.length} ngày khởi hành`}
@@ -310,7 +310,7 @@ export function TourPdf({
               "grid gap-2 bg-sand-light/50 p-3",
               priceGroups.length === 1
                 ? "grid-cols-1"
-                : "grid-cols-2 sm:grid-cols-3 print:grid-cols-3",
+                : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3",
             )}
           >
             {priceGroups.map((g) => {
@@ -320,27 +320,39 @@ export function TourPdf({
                 key={d.depart_date}
                 className={cn(
                   "quote-row rounded-xl border border-border bg-white p-3",
-                  g.length > 1 && priceGroups.length > 1 && "col-span-2 sm:col-span-3 print:col-span-3",
+                  g.length > 1 && priceGroups.length > 1 && "sm:col-span-2 lg:col-span-3 print:col-span-3",
                 )}
               >
                 <div className="flex items-start justify-between gap-1">
                   {g.length === 1 ? (
-                    <p className="font-display text-[15px] font-bold text-ink">
+                    <p className="whitespace-nowrap font-display text-[15px] font-bold text-ink">
                       {dmy(d.depart_date)}{" "}
                       <span className="text-[11px] font-semibold text-ink-muted">
                         {WDL[weekday(d.depart_date)]}
                       </span>
                     </p>
                   ) : (
-                    <p className="text-[13px] font-bold leading-snug text-ink">
-                      <span className="mr-1 text-[11px] font-semibold text-ink-muted">
-                        {g.length} ngày cùng giá:
-                      </span>
-                      {g.map((x) => `${dmy(x.depart_date).slice(0, 5)} (${WDL[weekday(x.depart_date)]})`).join(" · ")}
-                    </p>
+                    <div>
+                      <p className="text-[11px] font-semibold text-ink-muted">
+                        {g.length} ngày khởi hành cùng giá
+                      </p>
+                      <div className="mt-1 flex flex-wrap gap-1.5">
+                        {g.map((x) => (
+                          <span
+                            key={x.depart_date}
+                            className="whitespace-nowrap rounded-lg bg-sand-light px-2 py-0.5 text-[13px] font-bold text-ink"
+                          >
+                            {dmy(x.depart_date).slice(0, 5)}{" "}
+                            <span className="text-[10.5px] font-semibold text-ink-muted">
+                              {WDL[weekday(x.depart_date)]}
+                            </span>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
                   )}
                   {d.tag && (
-                    <span className="rounded bg-sand px-1.5 text-[10px] font-extrabold text-white">
+                    <span className="shrink-0 whitespace-nowrap rounded bg-sand px-1.5 text-[10px] font-extrabold text-white">
                       {d.tag}
                     </span>
                   )}
