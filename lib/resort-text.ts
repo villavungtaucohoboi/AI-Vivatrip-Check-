@@ -19,30 +19,40 @@ export function roomMeta(r: Pick<HotelRate, "area_m2" | "bed" | "capacity" | "br
   ].filter(Boolean);
 }
 
-/** Mô tả gửi khách — KHÔNG có giá, KHÔNG có hợp đồng. */
+/** "💰 Giá bao gồm": lấy từ bảng giá đối tác (quyền lợi / bao gồm) + ăn sáng / gói ăn của các hạng phòng */
+export function priceIncludes(product: Pick<Product, "perks">, rates: Pick<HotelRate, "breakfast" | "rate_plan">[]): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const add = (s: string) => {
+    const t = s.replace(/^[\s•✅▸*\-–]+/, "").trim();
+    const k = t.toLowerCase();
+    if (t && !seen.has(k)) {
+      seen.add(k);
+      out.push(t);
+    }
+  };
+  for (const l of (product.perks ?? "").split("\n")) add(l);
+  const plans = [...new Set(rates.map((r) => r.rate_plan?.trim()).filter((x): x is string => !!x))];
+  if (!out.some((l) => /an sang|ăn sáng|breakfast/i.test(l))) {
+    if (rates.length && rates.every((r) => r.breakfast)) add("Ăn sáng");
+    else if (plans.length === 1 && /ăn|an |bữa|breakfast/i.test(plans[0])) add(plans[0]);
+  }
+  return out.slice(0, 6);
+}
+
+/** Mô tả gửi khách (NGẮN) — KHÔNG có giá: tên + hạng sao, vị trí, nội dung (⭐ Điểm nổi bật / 🎉 Tiện ích), 💰 Giá bao gồm. */
 export function resortQuoteText(product: Product, rates: HotelRate[]): string {
   const lines: string[] = [];
   lines.push(`🏨 ${product.product_name.toUpperCase()}${product.star ? ` ${"⭐".repeat(product.star)}` : ""}`);
-  lines.push(`📍 ${product.address || (product.sub_region ? `${product.sub_region}, ${product.area}` : product.area)}`);
-  const am = AMENITY_TEXT.filter((a) => product[a.key]).map((a) => a.label);
-  if (am.length || product.perks?.trim()) {
-    lines.push("", "🌟 TIỆN ÍCH & QUYỀN LỢI");
-    am.forEach((a) => lines.push(`✅ ${a}`));
-    if (product.perks?.trim()) lines.push(...product.perks.trim().split("\n").filter((l) => !am.some((a) => l.includes(a))));
+  lines.push(`📍 ${product.sub_region ? `${product.sub_region}, ${product.area}` : product.area}`);
+  const note = product.note?.trim();
+  if (note) lines.push("", note);
+  else {
+    const am = AMENITY_TEXT.filter((a) => product[a.key]).map((a) => a.label);
+    if (am.length) lines.push("", "🎉 Tiện ích", ...am.map((a) => `• ${a}`));
   }
-  const seenRoom = new Set<string>();
-  const rooms = rates.filter((r) => {
-    if (!r.room_type || r.room_type === "Giá chung" || seenRoom.has(r.room_type)) return false;
-    seenRoom.add(r.room_type);
-    return true;
-  });
-  if (rooms.length) {
-    lines.push("", "🛏️ HẠNG PHÒNG");
-    for (const r of rooms) {
-      const meta = roomMeta(r);
-      lines.push(`▸ ${r.room_type}${meta.length ? ` – ${meta.join(", ")}` : ""}`);
-    }
-  }
+  const inc = priceIncludes(product, rates);
+  if (inc.length) lines.push("", "💰 Giá bao gồm", ...inc.map((l) => `• ${l}`));
   lines.push("", "☎️ VivaTrip · Hotline 0942.988.699", "💬 Inbox để được báo giá theo ngày nhé!");
   return lines.join("\n");
 }
@@ -68,6 +78,8 @@ export function resortPriceQuoteText(
     lines.push(`▸ ${r.room.room_type}${r.room.rate_plan ? ` – ${r.room.rate_plan}` : ""}${meta.length ? ` (${meta.join(", ")})` : ""}`);
     lines.push(`   ${vnd(r.avg)}/đêm${nights > 1 && r.total != null ? ` · ${nights} đêm: ${vnd(r.total)}` : ""}`);
   }
+  const inc = priceIncludes(product, rows.map((r) => r.room));
+  if (inc.length) lines.push("", "💰 Giá bao gồm", ...inc.map((l) => `• ${l}`));
   if (product.surcharge_note?.trim()) lines.push("", "➕ PHỤ THU", product.surcharge_note.trim());
   lines.push("", "Giá có thể thay đổi theo tình trạng phòng tại thời điểm đặt.", "☎️ VivaTrip · Hotline 0942.988.699");
   return lines.join("\n");
