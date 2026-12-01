@@ -29,7 +29,7 @@ export function sourceLabel(s: string | null | undefined): string {
  * Trang Quản lý: gom các dòng CÙNG 1 khách sạn/resort (nhiều đối tác) thành 1 nhóm, giữ thứ tự xuất hiện.
  * Villa/homestay luôn đứng riêng. Trong nhóm: dòng giá rẻ nhất đứng đầu.
  */
-export function bundleByHotel<T extends Pick<Product, "id" | "type" | "product_name" | "area" | "price"> & { group_key?: string | null }>(items: T[]): T[][] {
+export function bundleByHotel<T extends { id: string; type: string; product_name: string; area: string | null; price: number | null; group_key?: string | null }>(items: T[]): T[][] {
   const order: string[] = [];
   const by = new Map<string, T[]>();
   for (const p of items) {

@@ -13,6 +13,8 @@ export interface AuditInput {
   price: number | null;
   images: number;
   updated_at?: string;
+  /** Số đối tác cùng khách sạn đã gộp vào dòng này (khách sạn/resort) */
+  partners?: number;
 }
 
 export type Issue = "no_image" | "few_images" | "no_note" | "short_note" | "no_price";

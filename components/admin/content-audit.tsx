@@ -41,6 +41,7 @@ export function ContentAudit({ rows }: { rows: AuditRow[] }) {
       "Tên": r.product_name,
       "Mã": r.product_code,
       "Loại": typeLabel(r.type),
+      "Số đối tác": r.partners ?? 1,
       "Khu vực": r.area,
       "Số ảnh": r.images,
       "Độ dài nội dung": r.noteLen,
@@ -65,7 +66,7 @@ export function ContentAudit({ rows }: { rows: AuditRow[] }) {
         <div>
           <h1 className="font-display text-2xl text-ink">Kiểm tra thiếu ảnh & nội dung</h1>
           <p className="text-sm text-ink-muted">
-            {rows.length} sản phẩm · <Link href="/admin/products" className="text-teal-dark underline">Quản lý sản phẩm</Link>
+            {rows.length} sản phẩm (khách sạn nhiều đối tác tính 1) · <Link href="/admin/products" className="text-teal-dark underline">Quản lý sản phẩm</Link>
           </p>
         </div>
         <button onClick={exportExcel} disabled={!list.length} className="flex h-10 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-[13.5px] font-bold text-white disabled:opacity-50">
@@ -125,7 +126,10 @@ export function ContentAudit({ rows }: { rows: AuditRow[] }) {
               <tr key={r.id} className="border-t border-border/60">
                 <td className="px-3 py-1.5">
                   <p className="font-semibold text-ink">{r.product_name}</p>
-                  <p className="text-[11px] text-ink-muted">{r.product_code}</p>
+                  <p className="text-[11px] text-ink-muted">
+                    {r.product_code}
+                    {r.partners && r.partners > 1 ? <span className="ml-1 font-bold text-teal-dark">· {r.partners} đối tác</span> : null}
+                  </p>
                 </td>
                 <td className="text-ink-muted">{typeLabel(r.type)}</td>
                 <td className="text-ink-muted">{r.area}</td>
