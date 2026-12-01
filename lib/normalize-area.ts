@@ -9,6 +9,7 @@ export function normalizeAreaName(input: string): string {
     .trim()
     .replace(/\s+/g, " ")
     .split(" ")
-    .map((word) => (word ? word.charAt(0).toUpperCase() + word.slice(1).toLowerCase() : word))
+    // Chữ viết tắt có dấu chấm (TP.HCM, tp.hcm) → viết HOA cả từ; còn lại viết hoa chữ đầu
+    .map((word) => (!word ? word : word.includes(".") ? word.toUpperCase() : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()))
     .join(" ");
 }
