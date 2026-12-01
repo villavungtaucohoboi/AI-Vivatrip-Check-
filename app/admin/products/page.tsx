@@ -22,6 +22,12 @@ export default async function AdminProductsPage() {
             <p className="text-sm text-ink-muted">{products?.length ?? 0} sản phẩm trong kho</p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Link href="/admin/products/kiem-tra">
+              <Button variant="outline">
+                <Table2 className="h-4 w-4" />
+                Kiểm tra thiếu ảnh & nội dung
+              </Button>
+            </Link>
             <Link href="/admin/holidays">
               <Button variant="outline">
                 <CalendarDays className="h-4 w-4" />
