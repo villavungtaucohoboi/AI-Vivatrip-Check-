@@ -11,7 +11,6 @@ import { groupKeyOf } from "@/lib/hotel-group";
 import { resortQuoteText } from "@/lib/resort-text";
 import { attractionsOf } from "@/lib/tour-pdf-layout";
 import { liteTours, slugFor } from "@/lib/tour-slug";
-import { fetchAll } from "@/lib/fetch-all";
 import { transportOf } from "@/lib/tour-transport";
 import { PRODUCT_TYPE_LABEL, type HotelRate, type PriceTier, type Product } from "@/lib/types";
 
@@ -22,7 +21,7 @@ import { PRODUCT_TYPE_LABEL, type HotelRate, type PriceTier, type Product } from
 // ---------------------------------------------------------------------------
 export type CrmCat = "villa" | "resort" | "cruise" | "tour";
 export const CRM_CATS: CrmCat[] = ["villa", "resort", "cruise", "tour"];
-export interface CrmCatalogItem { id: string; name: string; loc: string; sub: string; thumb: string | null; /** du thuyền: day | night (lọc Trong ngày / Qua đêm) */ grp?: string; /** giá bán thấp nhất (đ) — CHỈ để sale xem / sắp xếp trong CRM, không gửi khách */ price?: number | null; /** tour: ngày khởi hành còn chỗ "18/12, 25/12…" */ dates?: string; /** tour: các tháng có ngày khởi hành còn chỗ "2026-12" */ months?: string[]; /** tour: phương tiện chính — plane | bus | train (đoán từ hãng bay, tên, tuyến, lịch trình ngày 1) */ tr?: string[] }
+export interface CrmCatalogItem { id: string; name: string; loc: string; sub: string; thumb: string | null; /** du thuyền: day | night (lọc Trong ngày / Qua đêm) */ grp?: string; /** giá bán thấp nhất (đ) — CHỈ để sale xem / sắp xếp trong CRM, không gửi khách */ price?: number | null; /** tour: ngày khởi hành còn chỗ "18/12, 25/12…" */ dates?: string; /** tour: các tháng có ngày khởi hành còn chỗ "2026-12" */ months?: string[]; /** tour Trung Quốc đi ô tô / cửa khẩu: ["bus"] (còn lại [] = bay) */ tr?: string[] }
 export interface CrmItem { id: string; cat: CrmCat; name: string; images: string[]; text: string; /** tour: link lịch trình gửi khách (baogia.vivatrip.vn/lt/…) */ link?: string }
 
 const TTL = 60_000;
@@ -84,13 +83,8 @@ async function loadCatalog(cat: CrmCat): Promise<CrmCatalogItem[]> {
       price: (() => { const v = [c.price_adult, ...c.cabins.map((x) => x.price)].filter((x) => x > 0).map((x) => priceAfterPercent(x, c.discount_percent)); return v.length ? Math.min(...v) : null; })(),
     }));
   } else {
-    const sb2 = createPublicClient();
-    const [{ tours, error }, day1] = await Promise.all([
-      fetchTours(sb2, { lite: true, fromDate: todayVN() }),
-      fetchAll<{ id: string; d1: unknown }>((a, b) => sb2.from("tours").select("id, d1:itinerary->0").eq("hidden", false).order("id").range(a, b)).catch(() => []),
-    ]);
+    const { tours, error } = await fetchTours(createPublicClient(), { lite: true, fromDate: todayVN() });
     if (error) throw new Error(error);
-    const D1 = new Map(day1.map((x) => [x.id, JSON.stringify(x.d1 ?? "")]));
     items = tours.map((t) => ({
       id: t.id,
       name: `${flagOf(t)} ${t.name}`,
@@ -99,7 +93,7 @@ async function loadCatalog(cat: CrmCat): Promise<CrmCatalogItem[]> {
       thumb: t.cover_url || t.images?.[0] || null,
       price: minFrom(t.departures, todayVN()),
       dates: (() => { const u = upcoming(t.departures, todayVN()).filter((d) => !isFull(d)); return u.slice(0, 8).map((d) => dm(d.depart_date)).join(", ") + (u.length > 8 ? "…" : ""); })(),
-      tr: transportOf(t, D1.get(t.id) ?? ""),
+      tr: transportOf(t),
       months: [...new Set(upcoming(t.departures, todayVN()).filter((d) => !isFull(d)).map((d) => d.depart_date.slice(0, 7)))], // CRM lọc theo tháng khởi hành (đủ, không cắt)
     }));
   }
