@@ -8,6 +8,7 @@ import { NoteView } from "@/components/note-view";
 import { ResortRatesTable } from "@/components/resort/resort-rates-table";
 import { PhotoShareButtons } from "@/components/resort/photo-share-buttons";
 import { Collapsible } from "@/components/resort/resort-result-card";
+import { PromoBox } from "@/components/resort/promo-box";
 import { resortPriceQuoteText, resortQuoteText } from "@/lib/resort-text";
 import { quoteStay } from "@/lib/resort-pricing";
 import Link from "next/link";
@@ -39,6 +40,7 @@ export function ResortDetailPanel({
 
   return (
     <div className="space-y-3">
+      <PromoBox text={product.promotions} />
       <div className="rounded-card border border-border bg-white p-3 shadow-card sm:p-4">
         <h2 className="font-display text-[17px] font-bold text-ink">Bảng giá hạng phòng</h2>
         <div className="mb-3 mt-2 grid grid-cols-2 gap-2 sm:max-w-sm">

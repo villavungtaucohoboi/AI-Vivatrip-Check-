@@ -40,6 +40,12 @@ export function priceIncludes(product: Pick<Product, "perks">, rates: Pick<Hotel
   return out.slice(0, 6);
 }
 
+/** "🎁 Ưu đãi" (nếu resort đang có chương trình) */
+function pushPromo(lines: string[], product: Pick<Product, "promotions">) {
+  const promo = (product.promotions ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+  if (promo.length) lines.push("", "🎁 ƯU ĐÃI", ...promo);
+}
+
 /** Mô tả gửi khách (NGẮN) — KHÔNG có giá: tên + hạng sao, vị trí, nội dung (⭐ Điểm nổi bật / 🎉 Tiện ích), 💰 Giá bao gồm. */
 export function resortQuoteText(product: Product, rates: HotelRate[]): string {
   const lines: string[] = [];
@@ -53,6 +59,7 @@ export function resortQuoteText(product: Product, rates: HotelRate[]): string {
   }
   const inc = priceIncludes(product, rates);
   if (inc.length) lines.push("", "💰 Giá bao gồm", ...inc.map((l) => `• ${l}`));
+  pushPromo(lines, product);
   lines.push("", "☎️ VivaTrip · Hotline 0942.988.699", "💬 Inbox để được báo giá theo ngày nhé!");
   return lines.join("\n");
 }
@@ -80,6 +87,7 @@ export function resortPriceQuoteText(
   }
   const inc = priceIncludes(product, rows.map((r) => r.room));
   if (inc.length) lines.push("", "💰 Giá bao gồm", ...inc.map((l) => `• ${l}`));
+  pushPromo(lines, product);
   if (product.surcharge_note?.trim()) lines.push("", "➕ PHỤ THU", product.surcharge_note.trim());
   lines.push("", "Giá có thể thay đổi theo tình trạng phòng tại thời điểm đặt.", "☎️ VivaTrip · Hotline 0942.988.699");
   return lines.join("\n");

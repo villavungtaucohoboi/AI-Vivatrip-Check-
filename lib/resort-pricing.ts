@@ -10,7 +10,7 @@ import type { Holiday, HotelRate, PeriodPrice, Product, RatePeriod } from "@/lib
  *  - nằm trong khoảng ngày của giai đoạn nào → giai đoạn đó
  *    (trùng nhiều giai đoạn → lấy giai đoạn khai SAU, VD Đỉnh điểm đè Cao điểm)
  *  - không khớp khoảng nào → giai đoạn ĐẦU TIÊN (thường là giá thường)
- *  - đêm thuộc "cuối tuần" của resort (mặc định T6, T7) + có giá cuối tuần → giá cuối tuần
+ *  - đêm thuộc "cuối tuần" của giai đoạn (nếu khai riêng) hoặc của resort (mặc định T6, T7) + có giá cuối tuần → giá cuối tuần
  *
  * Dữ liệu cũ (5 cột giá thấp/cao điểm) vẫn đọc được: tự quy đổi thành 3 giai đoạn.
  */
@@ -69,9 +69,12 @@ export interface NightSlot {
 export function nightSlot(date: Date, p: PricingProduct, holidays: Holiday[]): NightSlot {
   const periods = getPeriods(p);
   const d = iso(date);
-  const weekend = (p.weekend_nights?.length ? p.weekend_nights : [5, 6]).includes(date.getDay());
+  // cuối tuần: giai đoạn có khai riêng (VD thấp điểm chỉ T7, cao điểm T6–T7) → theo giai đoạn; không thì theo resort
+  const isWeekend = (per: RatePeriod) =>
+    (per.weekend_nights?.length ? per.weekend_nights : p.weekend_nights?.length ? p.weekend_nights : [5, 6]).includes(date.getDay());
   const holidayPeriod = periods.find((x) => x.holiday);
-  if (holidayPeriod && holidays.some((h) => h.holiday_date === d)) return { date: d, period: holidayPeriod, weekend, inContract: true };
+  if (holidayPeriod && holidays.some((h) => h.holiday_date === d))
+    return { date: d, period: holidayPeriod, weekend: isWeekend(holidayPeriod), inContract: true };
   let match: RatePeriod | null = null;
   for (const per of periods) if (!per.holiday && per.ranges.some((r) => inRange(d, r))) match = per;
   const hasFullDates = periods.some((x) => x.ranges.some((r) => r.from.length === 10));
@@ -79,7 +82,7 @@ export function nightSlot(date: Date, p: PricingProduct, holidays: Holiday[]): N
   return {
     date: d,
     period: match ?? first,
-    weekend,
+    weekend: isWeekend(match ?? first),
     // Hợp đồng ghi ngày cụ thể mà ngày khách đi không thuộc khoảng nào → cảnh báo
     inContract: !!match || !hasFullDates || periods[0].ranges.length === 0,
   };
@@ -126,7 +129,11 @@ export function priceColumns(p: PricingProduct, rates: HotelRate[]): PriceColumn
     const ranges = per.holiday ? "Theo lịch ngày lễ" : per.ranges.map(fmtRange).join(" · ");
     if (anyWe) {
       cols.push({ key: `${per.key}|wd`, periodKey: per.key, weekend: false, title: per.name, sub: "Ngày thường", ranges });
-      cols.push({ key: `${per.key}|we`, periodKey: per.key, weekend: true, title: per.name, sub: "Cuối tuần", ranges });
+      const days = (per.weekend_nights?.length ? per.weekend_nights : p.weekend_nights?.length ? p.weekend_nights : [5, 6])
+        .slice()
+        .sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
+        .map((d) => (d === 0 ? "CN" : `T${d + 1}`));
+      cols.push({ key: `${per.key}|we`, periodKey: per.key, weekend: true, title: per.name, sub: `Cuối tuần (${days.join(", ")})`, ranges });
     } else {
       cols.push({ key: `${per.key}|wd`, periodKey: per.key, weekend: false, title: per.name, sub: "", ranges });
     }

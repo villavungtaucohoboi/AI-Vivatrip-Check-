@@ -38,6 +38,8 @@ interface Period {
   rangesText: string;
   weekendSplit: boolean;
   holiday: boolean;
+  /** Cuối tuần riêng của giai đoạn (null = theo cài đặt chung) */
+  weekend: number[] | null;
 }
 interface Room {
   key: string;
@@ -68,6 +70,7 @@ interface Block {
     price_source: string;
     group_key: string;
     perks: string;
+    promotions: string;
     amenities: Record<string, boolean>;
   };
   periods: Period[];
@@ -111,9 +114,10 @@ function fromProduct(p: Product, rates: HotelRate[]): Block {
       price_source: p.price_source ?? "",
       group_key: p.group_key ?? "",
       perks: p.perks ?? "",
+      promotions: p.promotions ?? "",
       amenities: Object.fromEntries(AMENITIES.map((a) => [a.k, !!p[a.k]])),
     },
-    periods: keep.map((x) => ({ key: x.key, name: x.name, rangesText: rangesToText(x.ranges), weekendSplit: anyWe.has(x.key), holiday: !!x.holiday })),
+    periods: keep.map((x) => ({ key: x.key, name: x.name, rangesText: rangesToText(x.ranges), weekendSplit: anyWe.has(x.key), holiday: !!x.holiday, weekend: x.weekend_nights?.length ? x.weekend_nights : null })),
     weekend: p.weekend_nights?.length ? p.weekend_nights : [5, 6],
     surcharge: p.surcharge_note ?? "",
     contract: p.contract_summary ?? "",
@@ -137,8 +141,8 @@ function fromProduct(p: Product, rates: HotelRate[]): Block {
 function emptyBlock(type: ResortType = "resort"): Block {
   return {
     key: nk("new"),
-    info: { product_code: "", product_name: "", type, area: "", address: "", star: null, image_link: "", price_source: "", group_key: "", perks: "", amenities: {} },
-    periods: [{ key: "p1", name: "Giá chung", rangesText: "", weekendSplit: false, holiday: false }],
+    info: { product_code: "", product_name: "", type, area: "", address: "", star: null, image_link: "", price_source: "", group_key: "", perks: "", promotions: "", amenities: {} },
+    periods: [{ key: "p1", name: "Giá chung", rangesText: "", weekendSplit: false, holiday: false, weekend: null }],
     weekend: [5, 6],
     surcharge: "",
     contract: "",
@@ -203,6 +207,7 @@ function applyAI(b: Block, ai: AIRes): Block {
       rangesText: rangesToText(p.ranges),
       weekendSplit: p.weekend_split || rooms.some((r) => r.prices[p.key]?.we != null),
       holiday: p.holiday,
+      weekend: b.periods.find((x) => x.key === p.key)?.weekend ?? null,
     })),
     weekend: ai.weekend_nights?.length ? ai.weekend_nights : b.weekend,
     surcharge: ai.surcharge_note || b.surcharge,
@@ -283,7 +288,7 @@ export function ResortPricingSheet({
         id: b.id,
         clientKey: b.key,
         info: b.info,
-        periods: b.periods.map((p) => ({ key: p.key, name: p.name, ranges: parseRanges(p.rangesText), holiday: p.holiday })),
+        periods: b.periods.map((p) => ({ key: p.key, name: p.name, ranges: parseRanges(p.rangesText), holiday: p.holiday, weekend_nights: p.weekendSplit ? p.weekend : null })),
         weekend_nights: b.weekend,
         surcharge_note: b.surcharge,
         contract_summary: b.contract,
@@ -517,6 +522,15 @@ export function ResortPricingSheet({
                         );
                       })}
                     </div>
+                    <Field label="🎁 Ưu đãi đang chạy (gửi khách được — ghi rõ thời gian đặt / ở)">
+                      <textarea
+                        value={b.info.promotions}
+                        onChange={(e) => upd(b.key, (x) => ({ ...x, info: { ...x.info, promotions: e.target.value } }))}
+                        rows={3}
+                        placeholder={"Đặt 10/09/2026–31/03/2027, ở 16/10/2026–31/03/2027 (trừ Lễ Tết)\n• Ở 1 đêm: giảm 15%\n• Ở 3 đêm: ở 3 trả 2"}
+                        className={cn(inp, "h-auto py-2")}
+                      />
+                    </Field>
                     <Field label="Quyền lợi / tiện ích bao gồm (gửi khách được)">
                       <textarea
                         value={b.info.perks}
@@ -581,6 +595,39 @@ export function ResortPricingSheet({
                               Áp cho ngày lễ (lịch chung)
                             </label>
                           </div>
+                          {p.weekendSplit && (
+                            <div className="mt-1 flex flex-wrap items-center gap-1 text-[11px] text-ink-muted">
+                              <span>Cuối tuần của giai đoạn này:</span>
+                              {DAYS.map(({ d, l }) => {
+                                const cur = p.weekend ?? b.weekend;
+                                const on = cur.includes(d);
+                                return (
+                                  <button
+                                    key={d}
+                                    type="button"
+                                    onClick={() =>
+                                      upd(b.key, (x) => ({
+                                        ...x,
+                                        periods: x.periods.map((y) => {
+                                          if (y.key !== p.key) return y;
+                                          const next = on ? cur.filter((z) => z !== d) : [...cur, d];
+                                          const same = next.length === x.weekend.length && next.every((z) => x.weekend.includes(z));
+                                          return { ...y, weekend: same || !next.length ? null : next };
+                                        }),
+                                      }))
+                                    }
+                                    className={cn(
+                                      "h-6 w-8 rounded-md text-[10.5px] font-bold",
+                                      on ? (p.weekend ? "bg-sand-dark text-white" : "bg-teal/70 text-white") : "border border-border bg-white text-ink-muted"
+                                    )}
+                                  >
+                                    {l}
+                                  </button>
+                                );
+                              })}
+                              {p.weekend && <span className="font-semibold text-sand-dark">(riêng)</span>}
+                            </div>
+                          )}
                         </div>
                       ))}
                       <button
@@ -588,7 +635,7 @@ export function ResortPricingSheet({
                         onClick={() =>
                           upd(b.key, (x) => ({
                             ...x,
-                            periods: [...x.periods, { key: nk("p"), name: `Giai đoạn ${x.periods.length + 1}`, rangesText: "", weekendSplit: false, holiday: false }],
+                            periods: [...x.periods, { key: nk("p"), name: `Giai đoạn ${x.periods.length + 1}`, rangesText: "", weekendSplit: false, holiday: false, weekend: null }],
                           }))
                         }
                         className="flex items-center gap-1 rounded-lg border border-dashed border-border px-3 py-1.5 text-[12px] font-bold text-ink-muted hover:bg-paper-dim"

@@ -30,9 +30,10 @@ export interface ResortIn {
     price_source?: string | null;
     group_key?: string | null;
     perks?: string | null;
+    promotions?: string | null;
     amenities?: Record<string, boolean>;
   };
-  periods: { key: string; name: string; ranges: { from: string; to: string }[]; holiday?: boolean }[];
+  periods: { key: string; name: string; ranges: { from: string; to: string }[]; holiday?: boolean; weekend_nights?: number[] | null }[];
   weekend_nights: number[];
   surcharge_note?: string | null;
   contract_summary?: string | null;
@@ -44,7 +45,7 @@ export const n = (v: unknown) => (v == null || v === "" || !Number.isFinite(Numb
 const AMENITY_KEYS = ["pool", "near_beach", "sea_view", "near_lake", "karaoke", "bbq", "pickleball"];
 export const slug = (s: string) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").replace(/[^a-zA-Z0-9]+/g, "").toUpperCase().slice(0, 10) || "RS";
-const colErr = (m: string) => (/column|schema cache|check constraint/i.test(m) ? "Chưa chạy SQL 0026 → 0031 trên Supabase." : m);
+const colErr = (m: string) => (/column|schema cache|check constraint/i.test(m) ? "Chưa chạy SQL 0026 → 0037 trên Supabase." : m);
 
 
 /** Trả về id resort (tạo mới nếu chưa có id). Lỗi → throw Error tiếng Việt. */
@@ -64,11 +65,13 @@ export async function saveResort(supabase: SupabaseClient, r: ResortIn, opts: { 
     ...(info.price_source !== undefined ? { price_source: info.price_source?.trim() || null } : {}),
     ...(info.group_key !== undefined ? { group_key: info.group_key?.trim() || null } : {}),
     perks: info.perks?.trim() || null,
+    ...(info.promotions !== undefined ? { promotions: info.promotions?.trim() || null } : {}),
     rate_periods: r.periods.map((p) => ({
       key: p.key,
       name: p.name.trim() || "Giai đoạn",
       ranges: p.ranges.filter((x) => /^(\d{4}-)?\d{2}-\d{2}$/.test(x.from) && /^(\d{4}-)?\d{2}-\d{2}$/.test(x.to)),
       ...(p.holiday ? { holiday: true } : {}),
+      ...(p.weekend_nights?.length ? { weekend_nights: p.weekend_nights.filter((d) => d >= 0 && d <= 6) } : {}),
     })),
     weekend_nights: (r.weekend_nights ?? [5, 6]).filter((d) => d >= 0 && d <= 6),
     surcharge_note: r.surcharge_note?.trim() || null,

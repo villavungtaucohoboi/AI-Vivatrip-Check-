@@ -73,6 +73,8 @@ export interface Product {
   rate_periods?: RatePeriod[] | null;
   star?: number | null;
   perks?: string | null;
+  /** Ưu đãi / khuyến mãi đang chạy (gửi khách được), mỗi dòng 1 ý — migration 0037 */
+  promotions?: string | null;
   /** Giá mua của ai (nhà cung cấp / nguồn giá) — chỉ Sale xem */
   price_source?: string | null;
   /** Nhóm khách sạn để gộp nhiều đối tác (trống = theo tên) */
@@ -87,6 +89,8 @@ export interface RatePeriod {
   ranges: { from: string; to: string }[];
   /** true = giai đoạn này áp dụng cho các ngày trong lịch ngày lễ chung của app */
   holiday?: boolean;
+  /** Đêm tính giá cuối tuần RIÊNG của giai đoạn này (0=CN … 6=T7). Trống = theo cài đặt chung của resort. */
+  weekend_nights?: number[];
 }
 export interface PeriodPrice {
   wd: number | null; // giá ngày thường (hoặc giá cả tuần nếu không chia cuối tuần)

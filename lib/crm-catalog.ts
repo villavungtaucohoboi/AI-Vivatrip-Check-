@@ -197,6 +197,7 @@ export async function crmPrice(cat: CrmPriceCat, id: string): Promise<CrmPrice |
       tables.push({ head: ["", "Giá"], rows: [["Giá phòng từ", vnd(p.price)]] });
     }
     if (rates.some((r) => r.breakfast)) notes.push("🍳 = gồm ăn sáng");
+    if (p.promotions) notes.push(`🔥 Ưu đãi: ${p.promotions}`);
     if (p.perks) notes.push(`🎁 ${p.perks}`);
     if (p.surcharge_note) notes.push(`➕ ${p.surcharge_note}`);
     return { name: p.product_name, tables, notes };

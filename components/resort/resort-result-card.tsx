@@ -7,6 +7,7 @@ import { ProductImage } from "@/components/product-image";
 import { NoteView } from "@/components/note-view";
 import { ResortRatesTable } from "@/components/resort/resort-rates-table";
 import { PhotoShareButtons } from "@/components/resort/photo-share-buttons";
+import { PromoBox } from "@/components/resort/promo-box";
 import { resortQuoteText } from "@/lib/resort-text";
 import { PRODUCT_TYPE_LABEL, type Holiday, type HotelRate, type Product } from "@/lib/types";
 
@@ -120,6 +121,7 @@ export function ResortResultCard({
           </div>
         )}
 
+        <PromoBox text={product.promotions} compact />
         <ResortRatesTable product={product} rates={rates} holidays={holidays} checkin={checkin} checkout={checkout} bestRateId={bestRateId} />
 
         {product.surcharge_note && (
