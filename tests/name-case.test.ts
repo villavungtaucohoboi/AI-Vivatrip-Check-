@@ -26,3 +26,27 @@ test("giữ chữ viết tắt, số, tên viết hoa xen kẽ", () => {
   assert.equal(t("Villa BBQ   view hồ"), "Villa BBQ View Hồ");
   assert.equal(t("12 DIC - MÊ ĐL"), "12 DIC - Mê ĐL");
 });
+
+test("viết tắt thương hiệu, từ nối, bi-a, voco", () => {
+  assert.equal(t("JW Marriott Cam Ranh Bay Resort & Spa"), "JW Marriott Cam Ranh Bay Resort & Spa");
+  assert.equal(t("AVS Hotel Phú Quốc"), "AVS Hotel Phú Quốc");
+  assert.equal(t("DC Aroma - View Hồ"), "DC Aroma - View Hồ");
+  assert.equal(t("MT Ba Vì"), "MT Ba Vì");
+  assert.equal(t("ncb 1"), "NCB 1");
+  assert.equal(t("HMT HOUSE"), "HMT House");
+  assert.equal(t("OLALA Villa - Sân Pick"), "Olala Villa - Sân Pick");
+  assert.equal(t("Four Points by Sheraton Đà Nẵng"), "Four Points by Sheraton Đà Nẵng");
+  assert.equal(t("Fleur de Lys Hotel Quy Nhơn"), "Fleur de Lys Hotel Quy Nhơn");
+  assert.equal(t("L'Azure Resort and Spa Phú Quốc"), "L'Azure Resort and Spa Phú Quốc");
+  assert.equal(t("la merci"), "La Merci");
+  assert.equal(t("Tiger Villa - Sân vườn - Bi-a"), "Tiger Villa - Sân Vườn - Bi-a");
+  assert.equal(t("voco Quảng Bình Resort"), "voco Quảng Bình Resort");
+  assert.equal(t("hồ xuân hương - tường vi"), "Hồ Xuân Hương - Tường Vi");
+  assert.equal(t("A8-22 Xanh villas"), "A8-22 Xanh Villas");
+});
+
+test("không hạ chữ đã viết hoa sẵn", () => {
+  assert.equal(t("Mường Thanh Grand Xa La"), "Mường Thanh Grand Xa La");
+  assert.equal(t("Villatel A-B"), "Villatel A-B");
+  assert.equal(t("maison de nuage"), "Maison de Nuage");
+});
