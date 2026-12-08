@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { createServiceClient as createClient } from "@/lib/supabase/service"; // ghi bằng khoá máy chủ (RLS chặn ghi công khai)
 import type { ImportRow } from "@/lib/types";
+import { titleCaseName } from "@/lib/name-case";
 import { normalizeAreaName } from "@/lib/normalize-area";
 import { isAdminSession } from "@/lib/admin-auth";
 
@@ -17,7 +18,7 @@ export async function POST(req: NextRequest) {
 
   const payload = rows.map((r) => ({
     product_code: r.product_code,
-    product_name: r.product_name,
+    product_name: titleCaseName(r.product_name),
     type: r.type,
     area: normalizeAreaName(r.area),
     sub_region: r.sub_region?.trim() ? normalizeAreaName(r.sub_region) : null,

@@ -3,6 +3,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { createServiceClient as createClient } from "@/lib/supabase/service"; // ghi bằng khoá máy chủ (RLS chặn ghi công khai)
 import { mapError, type ProductInput } from "@/lib/admin-types";
 import { normalizeAreaName } from "@/lib/normalize-area";
+import { titleCaseName } from "@/lib/name-case";
 
 export async function POST(req: NextRequest) {
   const body: { input: ProductInput; id?: string } = await req.json();
@@ -13,6 +14,7 @@ export async function POST(req: NextRequest) {
   // Hotel: giữ nguyên giá trị admin nhập tay (giá phòng thấp nhất).
   const payload: ProductInput = {
     ...(input.type === "hotel" ? input : { ...input, price: input.price_weekday ?? null }),
+    product_name: titleCaseName(input.product_name),
     area: normalizeAreaName(input.area),
     sub_region: input.sub_region?.trim() ? normalizeAreaName(input.sub_region) : null,
   };

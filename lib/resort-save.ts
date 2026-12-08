@@ -1,3 +1,4 @@
+import { titleCaseName } from "@/lib/name-case";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 // Lưu 1 resort / khách sạn / homestay (thông tin + giai đoạn + hạng phòng).
@@ -56,7 +57,7 @@ export async function saveResort(supabase: SupabaseClient, r: ResortIn, opts: { 
   if (!["resort", "hotel", "homestay"].includes(info.type)) throw new Error("Loại không hợp lệ.");
 
   const fields: Record<string, unknown> = {
-    product_name: info.product_name.trim(),
+    product_name: titleCaseName(info.product_name),
     type: info.type,
     area: info.area.trim(),
     address: info.address?.trim() || null,
