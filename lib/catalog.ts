@@ -55,6 +55,10 @@ async function loadCatalog(signature: string, count: number): Promise<Catalog> {
   return { signature, products };
 }
 
+/** Villa / homestay chưa có ảnh nào (chưa có ảnh bìa) → ẩn với Sale cho tới khi Admin up ảnh. */
+export const isHiddenNoPhoto = (p: Pick<Product, "type" | "thumbnail_url">) =>
+  (p.type === "villa" || p.type === "homestay") && !p.thumbnail_url?.trim();
+
 export async function getAllProducts(): Promise<Product[]> {
   const now = Date.now();
   if (catalog && now - lastCheckAt < CHECK_EVERY_MS) return catalog.products;

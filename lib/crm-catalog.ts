@@ -1,6 +1,6 @@
 import "server-only";
 import { createPublicClient } from "@/lib/supabase/public-client";
-import { getAllProducts, getAllRates } from "@/lib/catalog";
+import { getAllProducts, getAllRates, isHiddenNoPhoto } from "@/lib/catalog";
 import { fetchCruises } from "@/lib/cruise-data";
 import { fetchTours } from "@/lib/tour-data";
 import { cruiseQuoteText, CRUISE_CATEGORY_LABEL, priceAfterPercent } from "@/lib/cruise-types";
@@ -53,7 +53,7 @@ async function loadCatalog(cat: CrmCat): Promise<CrmCatalogItem[]> {
       const v = (rateBy.get(p.id) ?? []).map((r) => minRatePrice(r, p)).filter((x): x is number => x != null && x > 0);
       return v.length ? Math.min(...v) : p.price || null;
     };
-    const all = (await getAllProducts()).filter((p) => (cat === "villa" ? p.type === "villa" : p.type !== "villa"));
+    const all = (await getAllProducts()).filter((p) => !isHiddenNoPhoto(p) && (cat === "villa" ? p.type === "villa" : p.type !== "villa"));
     // Resort / khách sạn: cùng 1 khách sạn ở nhiều đối tác → gộp 1 dòng (giống ô tìm nhanh /api/products/names), mở bên rẻ nhất
     const price = (p: Product) => (p.price_weekday ?? p.price ?? 1e12) as number;
     const groups = new Map<string, Product[]>();
