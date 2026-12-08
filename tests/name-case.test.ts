@@ -50,3 +50,10 @@ test("không hạ chữ đã viết hoa sẵn", () => {
   assert.equal(t("Villatel A-B"), "Villatel A-B");
   assert.equal(t("maison de nuage"), "Maison de Nuage");
 });
+
+test("checkNote: diện tích 12.000m² không bị coi là giá", async () => {
+  const { checkNote } = await import("@/lib/note-check");
+  const src = "Villa 5 phòng ngủ, khuôn viên 12.000m², giá 3.500.000đ/đêm";
+  const sum = "⭐ TỔNG QUAN\n🛏️ 5 phòng ngủ · 📐 ~12.000m²\n💳 DỊCH VỤ TÍNH PHÍ\n💵 Giá 3.500.000đ/đêm";
+  assert.ok(!checkNote(src, sum).issues.some((i) => /12\.?000/.test(i.text)), JSON.stringify(checkNote(src, sum)));
+});

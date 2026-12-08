@@ -45,7 +45,8 @@ function prices(t: string): number[] {
     const v = [...moneyValues(m[0])][0];
     if (v && v >= 10000) out.push(v);
   }
-  for (const m of t.matchAll(/(?<![\d.,])\d{1,3}(?:[.,]\d{3}){1,3}(?![\d.,])/g)) {
+  // bỏ diện tích / khoảng cách ("12.000m²", "1.000 m2", "2.500km") — không phải tiền
+  for (const m of t.matchAll(/(?<![\d.,])\d{1,3}(?:[.,]\d{3}){1,3}(?![\d.,])(?!\s*(?:m2|m²|㎡|km|m(?![a-z])))/g)) {
     const v = Number(m[0].replace(/[.,]/g, ""));
     if (v >= 10000) out.push(v);
   }
