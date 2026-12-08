@@ -281,6 +281,14 @@ export default async function ProductDetailPage({
           <NoteView text={product.note} />
         </Card>
       )}
+      {product.contract_summary?.trim() && (
+        <Card className="mt-3 border-amber-200 bg-amber-50 p-4 sm:p-5">
+          <p className="mb-1.5 flex items-center gap-1.5 text-[13px] font-extrabold text-amber-900">
+            <span className="rounded bg-amber-600 px-1.5 py-0.5 text-[9.5px] text-white">CHỈ SALE</span> Ghi chú nội bộ — không gửi khách
+          </p>
+          <NoteView text={product.contract_summary} />
+        </Card>
+      )}
 
       <div className="mt-4 grid grid-cols-1 gap-2.5 sm:flex sm:flex-wrap">
         {gallery.length > 0 && <DownloadImagesButton images={gallery} productName={product.product_name} />}

@@ -36,6 +36,8 @@ export interface ProductInput {
   /** Hạng sao (1–5) do Admin chấm — villa dùng để xếp thứ tự hiển thị. */
   star?: number | null;
   note?: string | null;
+  /** Ghi chú nội bộ CHỈ Sale xem (giá thu về, CK, lưu ý làm việc với chủ nhà) — KHÔNG nằm trong nội dung gửi khách */
+  contract_summary?: string | null;
   google_maps_url?: string | null;
 }
 

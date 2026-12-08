@@ -102,6 +102,7 @@ export function ProductForm({
     near_lake: product?.near_lake ?? false,
     star: product?.star ?? null,
     note: product?.note ?? "",
+    contract_summary: product?.contract_summary ?? "",
     google_maps_url: product?.google_maps_url ?? "",
   });
 
@@ -596,6 +597,16 @@ export function ProductForm({
             onChange={(e) => set("note", e.target.value)}
             rows={8}
             placeholder="Dán nguyên bài giới thiệu căn (từ chủ nhà, Facebook, Zalo...) rồi bấm “Rút gọn ý chính”."
+          />
+        </div>
+        <div>
+          <Label htmlFor="contract_summary">Ghi chú nội bộ — CHỈ Sale xem (giá thu về, CK, lưu ý với chủ nhà)</Label>
+          <Textarea
+            id="contract_summary"
+            value={form.contract_summary ?? ""}
+            onChange={(e) => set("contract_summary", e.target.value)}
+            rows={3}
+            placeholder="Không nằm trong nội dung Copy gửi khách."
           />
         </div>
         <div>
