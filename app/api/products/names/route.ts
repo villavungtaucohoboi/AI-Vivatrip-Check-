@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAllProducts } from "@/lib/catalog";
+import { getAllProducts, isHiddenNoPhoto } from "@/lib/catalog";
 import { normalize } from "@/lib/ranking";
 import { groupKeyOf, sourceLabel } from "@/lib/hotel-group";
 
@@ -13,6 +13,7 @@ export async function GET(req: NextRequest) {
   const words = q.split(/\s+/).filter(Boolean);
   const all = await getAllProducts();
   const scored = all
+    .filter((p) => !isHiddenNoPhoto(p))
     .filter((p) => (type === "villa" ? p.type === "villa" : type === "resort" ? p.type !== "villa" : true))
     .map((p) => {
       const name = normalize(p.product_name);
