@@ -107,7 +107,7 @@ export function NameQuickSearch({ scope, placeholder }: { scope: "villa" | "reso
                 onClick={() => setOpen(false)}
               >
                 <div className="relative h-11 w-14 shrink-0 overflow-hidden rounded-md bg-paper-dim">
-                  <ProductImage src={h.thumbnail_url} alt="" sizes="56px" />
+                  <ProductImage src={h.thumbnail_url} thumb alt="" sizes="56px" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[13.5px] font-bold text-ink">{h.product_name}</p>

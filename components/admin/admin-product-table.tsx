@@ -136,7 +136,7 @@ export function AdminProductTable({ initialProducts }: { initialProducts: Produc
     return (
       <div className="flex items-center gap-3 p-3">
         <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-paper-dim">
-          <ProductImage src={p.thumbnail_url} alt="" sizes="48px" />
+          <ProductImage src={p.thumbnail_url} thumb alt="" sizes="48px" />
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-ink">{p.product_name}</p>
@@ -374,7 +374,7 @@ export function AdminProductTable({ initialProducts }: { initialProducts: Produc
                   <TR key={p.id}>
                     <TD>
                       <div className="relative h-11 w-11 overflow-hidden rounded-lg bg-paper-dim">
-                        <ProductImage src={p.thumbnail_url} alt="" sizes="44px" />
+                        <ProductImage src={p.thumbnail_url} thumb alt="" sizes="44px" />
                       </div>
                     </TD>
                     <TD className="font-mono text-xs">{p.product_code}</TD>

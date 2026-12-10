@@ -70,7 +70,8 @@ export function ResortGridCard({
         <div className="relative aspect-[16/11] w-full overflow-hidden bg-paper-dim">
           <ProductImage
             src={result.images[0] ?? p.thumbnail_url}
-            // ảnh bìa thẻ to (~400px, màn hình nét x2) → dùng ảnh xem 1280px, ảnh nhỏ 480px bị mờ
+            // thẻ ~190px trên điện thoại → ảnh nhỏ 480px là đủ nét; màn hình lớn tự lấy ảnh gốc
+            responsive
             alt={p.product_name}
             sizes="(max-width: 640px) 50vw, 33vw"
             className="transition-transform duration-300 group-hover:scale-105"
