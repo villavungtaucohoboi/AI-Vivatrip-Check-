@@ -57,3 +57,15 @@ test("checkNote: diện tích 12.000m² không bị coi là giá", async () => {
   const sum = "⭐ TỔNG QUAN\n🛏️ 5 phòng ngủ · 📐 ~12.000m²\n💳 DỊCH VỤ TÍNH PHÍ\n💵 Giá 3.500.000đ/đêm";
   assert.ok(!checkNote(src, sum).issues.some((i) => /12\.?000/.test(i.text)), JSON.stringify(checkNote(src, sum)));
 });
+
+import { filterVisible } from "@/lib/product-visibility";
+test("ẩn sản phẩm chưa có ảnh: villa riêng lẻ, khách sạn theo cả nhóm đối tác", () => {
+  const rows = [
+    { id: "v1", type: "villa", product_name: "A", thumbnail_url: null },
+    { id: "v2", type: "villa", product_name: "B", thumbnail_url: "x.webp" },
+    { id: "h1", type: "hotel", product_name: "Hotel Sao Biển", thumbnail_url: null },
+    { id: "h2", type: "hotel", product_name: "Hotel Sao Biển", thumbnail_url: "y.webp" },
+    { id: "h3", type: "resort", product_name: "Resort Mới Toanh", thumbnail_url: "" },
+  ] as never[];
+  assert.deepEqual(filterVisible(rows).map((p: { id: string }) => p.id), ["v2", "h1", "h2"]);
+});

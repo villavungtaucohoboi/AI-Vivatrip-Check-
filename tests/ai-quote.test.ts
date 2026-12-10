@@ -87,6 +87,18 @@ test("villa: đủ chỗ, giá đúng ngày, phụ thu khách thêm; quá sức 
   assert.equal(stayFor(villa({ max_guests: 15 }), [], [], req()), null);
 });
 
+test("villa: giá thu về = giá SAU chiết khấu (uniform % và theo khung ngày số tiền)", () => {
+  const a = stayFor(villa({ discount_scheme: "uniform", discount_type: "percent", discount_value: 10 } as never), [], [], req());
+  assert.equal(a!.items[0].cost_price, 7_200_000);
+  const b = stayFor(
+    villa({ discount_scheme: "by_day_type", discount_weekday_type: "amount", discount_weekday_value: 500_000 } as never),
+    [],
+    [],
+    req()
+  );
+  assert.equal(b!.items[0].cost_price, 7_500_000);
+});
+
 test("resort có hạng phòng: số phòng theo sức chứa, chọn hạng rẻ nhất cho đoàn", () => {
   const rates = [rate(), rate({ id: "r2", room_type: "Family", price: 2_600_000, price_low_weekday: 2_600_000, capacity: 4 })];
   const s = stayFor(hotel(), rates, [], req({ adults: 8, children: 0 }));

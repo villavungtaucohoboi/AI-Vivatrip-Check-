@@ -6,9 +6,10 @@
 //  - Không có AI → bản nháp theo quy tắc (ruleDays / pickRuleOptions).
 //  - Giá bán = giá thu về + lợi nhuận sale nhập (lib/quote-profit.ts).
 import { buildStayItems } from "@/lib/quote-fill";
+import { calculateDiscount, getApplicablePrice, getDiscountForTier } from "@/lib/pricing";
 import { applyProfit } from "@/lib/quote-profit";
 import { groupKeyOf, hotelKey } from "@/lib/hotel-group";
-import { isHiddenNoPhoto } from "@/lib/product-visibility";
+import { filterVisible } from "@/lib/product-visibility";
 import { matchPlaces, placeNorm } from "@/lib/vn-places";
 import { DEFAULT_NOTES, newId, type QuoteDay, type QuoteGroup, type QuoteInput, type QuoteItem, type QuoteOption, type QuoteProfit } from "@/lib/quote-types";
 import type { Holiday, HotelRate, Product } from "@/lib/types";
@@ -232,6 +233,42 @@ export function pickGallery(cover: string | null | undefined, own: string[], sib
 
 const costItem = (it: QuoteItem, patch: Partial<QuoteItem> = {}): QuoteItem => ({ ...it, list_price: null, cost_price: it.unit_price, ...patch });
 
+const dmOf = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
+/** Villa: giá THU VỀ từng đêm (sau chiết khấu), gom các đêm cùng giá thành 1 dòng */
+export function villaNetItems(p: Product, holidays: Holiday[], from: string, to: string): QuoteItem[] {
+  const [y, m, d] = from.split("-").map(Number);
+  const n = Math.max(1, nightsOf(from, to));
+  const groups = new Map<string, { price: number | null; dates: string[] }>();
+  for (let i = 0; i < Math.min(n, 30); i++) {
+    const day = new Date(y, m - 1, d + i);
+    const iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+    const { tier, price } = getApplicablePrice(p, day, holidays);
+    let net: number | null = price;
+    if (price != null) {
+      const disc = getDiscountForTier(p, tier);
+      net = disc?.value ? calculateDiscount(price, disc.type, disc.value).finalPrice : price;
+    }
+    const key = String(net);
+    const g = groups.get(key) ?? { price: net, dates: [] };
+    g.dates.push(iso);
+    groups.set(key, g);
+  }
+  const many = groups.size > 1;
+  return [...groups.values()].map((g) => ({
+    id: newId(),
+    group: "Nơi nghỉ" as QuoteGroup,
+    name: many ? `${p.product_name} – đêm ${g.dates.map(dmOf).join(", ")}` : p.product_name,
+    note: "",
+    qty: 1,
+    qty_unit: "villa",
+    times: g.dates.length,
+    times_unit: "đêm",
+    unit_price: g.price,
+    vat: false,
+  }));
+}
+
 /** Giá ở của 1 sản phẩm cho đoàn (null = không chứa đủ / thiếu giá) */
 export function stayFor(p: Product, rates: HotelRate[], holidays: Holiday[], req: AiQuoteRequest): Omit<StayCandidate, "key" | "images" | "level"> | null {
   const beds = bedsNeeded(req);
@@ -256,7 +293,8 @@ export function stayFor(p: Product, rates: HotelRate[], holidays: Holiday[], req
   if (p.type === "hotel") return null; // khách sạn chưa nhập hạng phòng → không tính được
   const cap = p.max_guests ?? p.standard_guests;
   if (!cap || cap < beds) return null;
-  const items = buildStayItems({ product: p, rate: null, holidays, from: req.date_from, to: req.date_to });
+  // Villa: giá thu về = giá SAU chiết khấu của từng đêm (giá niêm yết − CK theo khung ngày)
+  const items = villaNetItems(p, holidays, req.date_from, req.date_to);
   if (!items.length || items.some((x) => x.unit_price == null || x.unit_price <= 0)) return null;
   const nights = items.reduce((a, x) => a + (x.times ?? 1), 0);
   const out = items.map((x) => costItem(x));
@@ -286,7 +324,7 @@ export function buildStayCandidates(a: {
   const { products, rates, holidays, req, imagesByProduct } = a;
   if (nightsOf(req.date_from, req.date_to) < 1) return [];
   const m = areaMatcher(req.area);
-  const visible = products.filter((p) => !isHiddenNoPhoto(p) && typeOk(p, req.stay_type));
+  const visible = filterVisible(products).filter((p) => typeOk(p, req.stay_type));
   const inArea = (t: (a: string, o: string) => boolean) => visible.filter((p) => t(p.area ?? "", [p.sub_region, p.address, p.product_name].filter(Boolean).join(" | ")));
   let pool = inArea(m.test);
   if (!pool.length && m.wider) pool = inArea(m.wider);

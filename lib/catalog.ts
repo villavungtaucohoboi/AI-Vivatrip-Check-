@@ -55,7 +55,7 @@ async function loadCatalog(signature: string, count: number): Promise<Catalog> {
   return { signature, products };
 }
 
-export { isHiddenNoPhoto } from "@/lib/product-visibility";
+export { isHiddenNoPhoto, filterVisible } from "@/lib/product-visibility";
 
 export async function getAllProducts(): Promise<Product[]> {
   const now = Date.now();

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { unstable_cache } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public-client";
-import { getAllProducts, getAllRates } from "@/lib/catalog";
+import { filterVisible, getAllProducts, getAllRates } from "@/lib/catalog";
 import { parseQuery } from "@/lib/query-parser";
 import { hasPhrase, matchPlaces, placeNorm } from "@/lib/vn-places";
 import { minRatePrice, quoteStay, type StayQuote } from "@/lib/resort-pricing";
@@ -93,7 +93,8 @@ export async function POST(req: NextRequest) {
   const offset = body.offset ?? 0;
   const limit = Math.min(body.limit ?? 12, 50);
 
-  const [areas, holidays, products, rates] = await Promise.all([getAreas(), getHolidays(), getAllProducts(), getAllRates()]);
+  const [areas, holidays, allProducts, rates] = await Promise.all([getAreas(), getHolidays(), getAllProducts(), getAllRates()]);
+  const products = filterVisible(allProducts);
   const parsed = query ? parseQuery(query, areas) : {};
   // Bộ lọc tay ưu tiên hơn câu chữ
   const f: SearchFilters = { ...parsed, ...(body.filters ?? {}) };

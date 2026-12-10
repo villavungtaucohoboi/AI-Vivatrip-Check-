@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { unstable_cache } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public-client";
-import { getAllProducts, isHiddenNoPhoto } from "@/lib/catalog";
+import { filterVisible, getAllProducts } from "@/lib/catalog";
 import { parseQuery } from "@/lib/query-parser";
 import { rankProducts, normalize } from "@/lib/ranking";
 import type { Holiday, Product, SearchRequestBody, SearchResponseBody } from "@/lib/types";
@@ -104,7 +104,7 @@ async function handleSearch(req: NextRequest) {
   }
 
   // Villa / homestay CHƯA CÓ ẢNH → ẩn khỏi kết quả tìm của Sale; có ảnh (ảnh bìa) là tự hiện lại.
-  const visible = allProducts.filter((p) => !isHiddenNoPhoto(p));
+  const visible = filterVisible(allProducts);
   const ranked = rankProducts(visible, mergedFilters, holidays);
 
   // Gợi ý mở rộng khu vực — CHỈ hiện tên khu vực lân cận để Sale chủ động
