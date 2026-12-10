@@ -42,3 +42,6 @@ export function bundleByHotel<T extends { id: string; type: string; product_name
   }
   return order.map((k) => [...by.get(k)!].sort((a, b) => (a.price ?? 1e12) - (b.price ?? 1e12)));
 }
+
+/** Mỗi khách sạn chỉ hiện tối đa 3 đối tác GIÁ TỐT NHẤT (rẻ nhất lên đầu); đối tác đắt hơn vẫn lưu nhưng ẩn khỏi so giá */
+export const MAX_PARTNERS = 3;

@@ -5,7 +5,7 @@ import { getAllProducts, getAllRates } from "@/lib/catalog";
 import { parseQuery } from "@/lib/query-parser";
 import { hasPhrase, matchPlaces, placeNorm } from "@/lib/vn-places";
 import { minRatePrice, quoteStay, type StayQuote } from "@/lib/resort-pricing";
-import { groupKeyOf, sourceLabel } from "@/lib/hotel-group";
+import { MAX_PARTNERS, groupKeyOf, sourceLabel } from "@/lib/hotel-group";
 import type { Holiday, HotelRate, Product, ProductType, SearchFilters } from "@/lib/types";
 
 // TÌM RESORT / KHÁCH SẠN
@@ -201,7 +201,9 @@ export async function POST(req: NextRequest) {
   const siblingsOf = new Map<string, string[]>();
   for (const list of groups.values()) {
     list.sort((a, b) => a.cheapest - b.cheapest);
-    const [win, ...rest] = list;
+    const [win, ...more] = list;
+    // chỉ giữ 3 đối tác giá tốt nhất (bên thắng + 2 bên kế tiếp)
+    const rest = more.slice(0, MAX_PARTNERS - 1);
     if (rest.length) {
       win.partners = rest.map((x) => ({ id: x.product.id, source: sourceLabel(x.product.price_source), nightly: x.cheapest, roomType: x.cheapestRoom }));
       siblingsOf.set(win.product.id, rest.map((x) => x.product.id));

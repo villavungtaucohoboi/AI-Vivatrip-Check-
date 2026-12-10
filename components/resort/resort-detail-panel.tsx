@@ -14,7 +14,7 @@ import { quoteStay } from "@/lib/resort-pricing";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { minRatePrice } from "@/lib/resort-pricing";
-import { sourceLabel } from "@/lib/hotel-group";
+import { MAX_PARTNERS, sourceLabel } from "@/lib/hotel-group";
 import type { Holiday, HotelRate, Product } from "@/lib/types";
 
 /** Phần giá + gửi khách trên trang chi tiết resort / khách sạn. */
@@ -167,7 +167,9 @@ function PartnerCompare({
 }) {
   const rows = [{ product, rates, me: true }, ...partners.map((x) => ({ ...x, me: false }))]
     .map((x) => ({ ...x, best: cheapestOf(x.product, x.rates, holidays, checkin, checkout) }))
-    .sort((a, b) => (a.best?.avg ?? Infinity) - (b.best?.avg ?? Infinity));
+    .sort((a, b) => (a.best?.avg ?? Infinity) - (b.best?.avg ?? Infinity))
+    // chỉ hiện 3 đối tác giá tốt nhất; đang xem đối tác đắt hơn thì vẫn giữ dòng "đang xem" ở cuối
+    .filter((x, i) => i < MAX_PARTNERS || x.me);
   const min = rows[0]?.best?.avg ?? null;
   const k = (n: number) => `${new Intl.NumberFormat("vi-VN").format(Math.round(n / 1000))}k`;
   return (
