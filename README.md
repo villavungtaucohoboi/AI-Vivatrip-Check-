@@ -197,3 +197,27 @@ Sale soạn báo giá chương trình cho đoàn (1 hoặc nhiều phương án 
 
 **Test:** `npm test` (Node `node:test`, không cần cài thêm) — kiểm tra tính tiền, mã, dữ liệu đầu vào,
 điền từ kho, chặn tên miền / mật khẩu.
+
+### ✨ Tạo báo giá bằng AI + slide lịch trình (`/bao-gia/tao-ai`)
+
+Sale nhập **số người lớn / trẻ em, ngày đi – về, khu vực, loại nơi ở, ngân sách, yêu cầu thêm** và **lợi nhuận**
+(% hoặc số tiền/khách). Máy chủ (`/api/quotes/ai`, chỉ sale) **tự tính**: nơi ở trong khu vực đủ chỗ (villa theo sức
+chứa, khách sạn/resort tính số phòng, khách sạn nhiều đối tác lấy dòng rẻ nhất), giá đúng từng đêm bằng code giá có
+sẵn (`buildStayItems`), bỏ villa chưa có ảnh; vé tham quan × người lớn/trẻ em theo thư viện; xe / ăn / HDV / bảo hiểm
+theo *Bảng giá dịch vụ tham khảo*. AI (`callAI`, Claude → Gemini) chỉ **chọn 2–3 phương án** (theo mã), đặt tên
+chương trình, viết lịch trình từng ngày & điểm nổi bật — mọi chữ AI viết đều được lọc (bỏ giá tiền, link, mã lạ).
+**Không có key AI → bản nháp theo quy tắc** (vẫn đủ phương án, lịch trình, giá). Giá bán = giá thu về × hệ số lợi
+nhuận, làm tròn lên nghìn; VAT như cũ. Kết quả là 1 báo giá nháp bình thường, mở trong trình soạn để sửa mọi thứ
+(lịch trình, ảnh, lợi nhuận — nút *Áp lợi nhuận vào giá bán*).
+
+- **Trang khách `/bg/<mã>`**: báo giá có lịch trình / bộ ảnh → **bản trình chiếu** (bìa, tổng quan, từng ngày,
+  từng nơi ở + ảnh, so sánh, chi phí, điều khoản, liên hệ); *Tải PDF* in mỗi slide 1 trang A4 ngang. Báo giá cũ
+  vẫn hiện bản A4 như trước. Giá thu về / lợi nhuận **không bao giờ** gửi xuống trang khách (`lib/quote-public.ts`).
+  Xem mẫu: `/bao-gia/xem-mau?slide=1`.
+- **Admin `/admin/attractions`**: thư viện điểm tham quan (mô tả, vé NL/TE tham khảo, ảnh up lên R2) + bảng giá
+  dịch vụ tham khảo (giá thu về nội bộ, bảng khoá RLS).
+- SQL: [`0039_attractions_ai_quote.sql`](./supabase/migrations/0039_attractions_ai_quote.sql) (bảng `attractions`,
+  `quote_service_prices`, cột slide của `quotes`, dữ liệu mẫu ~30 điểm miền Bắc + Đà Lạt).
+- Key AI (Vercel): `ANTHROPIC_API_KEY` (tuỳ chọn `ANTHROPIC_MODEL`) hoặc `GEMINI_API_KEY`.
+- Code: `lib/ai-quote.ts` (logic thuần), `lib/ai-quote-server.ts`, `lib/quote-profit.ts`, `lib/quote-slides.ts`,
+  `components/quote/quote-slides.tsx`, `components/quote/slide-editors.tsx`.
