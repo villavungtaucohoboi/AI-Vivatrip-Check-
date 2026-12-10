@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { QuoteDocument } from "@/components/quote/quote-document";
+import { QuoteSlides } from "@/components/quote/quote-slides";
 import { QuoteToolbar } from "@/components/quote/quote-toolbar";
 import { quotesDb, rowToQuote } from "@/lib/quote-db";
+import { isSlideQuote, publicQuote } from "@/lib/quote-public";
+import { optionImages } from "@/lib/quote-slides";
 import type { Quote } from "@/lib/quote-types";
 
 // TRANG BÁO GIÁ GỬI KHÁCH — <tên miền web>/bg/<code> (sau này có thể là baogia.vivatrip.vn). Đọc đúng 1 báo giá theo mã (service role).
@@ -14,7 +17,8 @@ const load = cache(async (code: string): Promise<Quote | null> => {
   try {
     const { data, error } = await quotesDb().select("*").eq("code", code).maybeSingle();
     if (error || !data) return null;
-    return rowToQuote(data);
+    // Bỏ giá thu về / lợi nhuận (chỉ sale thấy) trước khi render cho khách
+    return publicQuote(rowToQuote(data));
   } catch {
     return null;
   }
@@ -34,7 +38,7 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
     title,
     description,
     robots: { index: false, follow: false },
-    openGraph: { title, description, images: ["/brand/vivatrip-logo.png"] },
+    openGraph: { title, description, images: [q.options.flatMap(optionImages)[0] || "/brand/vivatrip-logo.png"] },
   };
 }
 
@@ -42,6 +46,16 @@ export default async function QuotePublicPage({ params }: { params: Promise<{ co
   const q = await load((await params).code);
   if (!q) notFound();
   const fileName = `Bao-gia-${q.number}-${fileSafe(q.customer.company || q.customer.name || q.program.title)}`.replace(/-$/, "");
+  // Báo giá có lịch trình / bộ ảnh → bản trình chiếu (slide); báo giá cũ giữ nguyên bản A4 như trước
+  if (isSlideQuote(q))
+    return (
+      <main className="min-h-dvh bg-paper-dim pb-8 print:bg-white print:pb-0">
+        <QuoteToolbar salePhone={q.sale_phone} fileName={fileName} />
+        <div className="sm:px-4 print:px-0">
+          <QuoteSlides quote={q} />
+        </div>
+      </main>
+    );
   return (
     <main className="min-h-dvh bg-paper pb-8 print:bg-white print:pb-0">
       <QuoteToolbar salePhone={q.sale_phone} fileName={fileName} />

@@ -12,6 +12,9 @@ import { applyPick, type ProductPick } from "@/lib/quote-edit";
 import { createSaveQueue } from "@/lib/save-queue";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { QuoteDocument } from "@/components/quote/quote-document";
+import { QuoteSlides } from "@/components/quote/quote-slides";
+import { GalleryEditor, ItineraryEditor, ProfitBox, StringListEditor } from "@/components/quote/slide-editors";
+import { isSlideQuote } from "@/lib/quote-public";
 import { OptionEditor } from "@/components/quote/option-editor";
 import { Field, NumIn, TextIn, fieldCls } from "@/components/quote/fields";
 import { cn } from "@/lib/utils";
@@ -154,6 +157,7 @@ export function QuoteEditor({ id }: { id: string }) {
   const nights = nightsBetween(q.program.date_from, q.program.date_to);
   const setProgram = (p: Partial<QuoteInput["program"]>) => update({ program: { ...q.program, ...p } });
   const setCustomer = (c: Partial<QuoteInput["customer"]>) => update({ customer: { ...q.customer, ...c } });
+  const slide = isSlideQuote(q);
 
   async function duplicate() {
     if (!(await flush())) return toast.error("Chưa lưu được thay đổi — thử lại sau");
@@ -253,6 +257,11 @@ export function QuoteEditor({ id }: { id: string }) {
               <Field label="Số khách (để tính giá/khách)">
                 <NumIn value={q.program.pax_count} onChange={(v) => setProgram({ pax_count: v })} placeholder="VD: 20" />
               </Field>
+              {slide && (
+                <Field label="Câu giới thiệu trên slide bìa" className="sm:col-span-4">
+                  <TextIn value={q.program.tagline ?? ""} onChange={(v) => setProgram({ tagline: v })} placeholder="VD: 2 ngày gắn kết giữa núi rừng Ba Vì" />
+                </Field>
+              )}
               <Field label="Lịch trình tóm tắt (tuỳ chọn)" className="sm:col-span-4">
                 <textarea
                   value={q.program.itinerary_note}
@@ -302,13 +311,39 @@ export function QuoteEditor({ id }: { id: string }) {
               )}
             </div>
             {cur ? (
-              <OptionEditor option={cur} onChange={setOption} onPick={(pick) => pickInto(cur.id, pick)} from={q.program.date_from} to={q.program.date_to} vatRate={q.vat_rate} paxCount={q.program.pax_count} />
+              <div className="space-y-3">
+                <OptionEditor option={cur} onChange={setOption} onPick={(pick) => pickInto(cur.id, pick)} from={q.program.date_from} to={q.program.date_to} vatRate={q.vat_rate} paxCount={q.program.pax_count} />
+                <GalleryEditor option={cur} onChange={setOption} />
+              </div>
             ) : (
               <button onClick={() => update({ options: [emptyOption()] })} className={tb}>
                 <Plus className="h-4 w-4" /> Thêm phương án
               </button>
             )}
           </Box>
+
+          <Box title="Lợi nhuận — chỉ sale thấy">
+            <ProfitBox q={q} update={update} />
+          </Box>
+
+          <Box title="Lịch trình theo ngày (bản slide gửi khách)">
+            <ItineraryEditor days={q.itinerary} onChange={(itinerary) => update({ itinerary })} from={q.program.date_from} to={q.program.date_to} />
+          </Box>
+
+          {slide && (
+            <Box title="Giá đã gồm / chưa gồm (slide)">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <p className="mb-1 text-[11.5px] font-semibold text-emerald-700">Giá đã gồm</p>
+                  <StringListEditor items={q.included ?? []} onChange={(included) => update({ included })} />
+                </div>
+                <div>
+                  <p className="mb-1 text-[11.5px] font-semibold text-danger">Chưa gồm</p>
+                  <StringListEditor items={q.excluded ?? []} onChange={(excluded) => update({ excluded })} />
+                </div>
+              </div>
+            </Box>
+          )}
 
           <Box title="Người phụ trách, hiệu lực, VAT">
             <div className="grid gap-2 sm:grid-cols-4">
@@ -348,7 +383,11 @@ export function QuoteEditor({ id }: { id: string }) {
             <p className="mb-2 hidden items-center gap-1 text-[12px] font-bold text-ink-muted xl:flex">
               <Copy className="h-3.5 w-3.5" /> Xem trước — đúng như khách thấy
             </p>
-            <QuoteDocument quote={{ ...q, number: meta.number, created_at: meta.created_at, updated_at: meta.updated_at }} />
+            {slide ? (
+              <QuoteSlides quote={{ ...q, number: meta.number, created_at: meta.created_at, updated_at: meta.updated_at }} />
+            ) : (
+              <QuoteDocument quote={{ ...q, number: meta.number, created_at: meta.created_at, updated_at: meta.updated_at }} />
+            )}
           </div>
         </div>
       </div>

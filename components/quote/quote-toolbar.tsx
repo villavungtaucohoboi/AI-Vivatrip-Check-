@@ -28,7 +28,14 @@ export function QuoteToolbar({
       ) : (
       <button
         type="button"
-        onClick={() => {
+        onClick={async () => {
+          // Ảnh "lazy" ở cuối trang có thể chưa tải → tải hết (tối đa 5 giây) rồi mới in, để PDF không thiếu ảnh
+          const lazy = [...document.querySelectorAll<HTMLImageElement>('img[loading="lazy"]')];
+          lazy.forEach((img) => (img.loading = "eager"));
+          await Promise.race([
+            Promise.all(lazy.map((img) => (img.complete ? null : new Promise((ok) => ((img.onload = ok), (img.onerror = ok)))))),
+            new Promise((ok) => setTimeout(ok, 5000)),
+          ]);
           const old = document.title;
           document.title = fileName;
           window.print();

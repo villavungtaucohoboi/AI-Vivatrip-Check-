@@ -51,6 +51,12 @@ export function ItemTable({ items, onChange }: { items: QuoteItem[]; onChange: (
                 <input type="checkbox" checked={it.vat} onChange={(e) => set(it.id, { vat: e.target.checked })} className="h-4 w-4 accent-teal" />
                 Cộng VAT
               </label>
+              {it.cost_price !== undefined && (
+                <label className="flex items-center gap-1 rounded-md bg-sand-light px-1.5 text-[11.5px] font-semibold text-sand-dark" title="Giá thu về / đơn vị — chỉ sale thấy">
+                  Thu về
+                  <NumIn value={it.cost_price} onChange={(v) => set(it.id, { cost_price: v })} className="h-7 w-28 text-[12px]" />
+                </label>
+              )}
               <span className="ml-auto font-bold tabular-nums text-ink">{a != null ? vnd(a) : <span className="font-normal text-ink-muted">Theo thực tế</span>}</span>
               <button type="button" onClick={() => move(i, -1)} className="rounded p-1 text-ink-muted hover:bg-paper-dim" aria-label="Lên">
                 <ArrowUp className="h-4 w-4" />
