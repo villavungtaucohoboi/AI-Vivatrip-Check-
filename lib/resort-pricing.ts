@@ -96,6 +96,9 @@ export function slotBase(rate: HotelRate, p: PricingProduct, periodKey: string, 
   if (fri && pp?.fri != null) return Number(pp.fri);
   const v = pp ? (weekend ? pp.we ?? pp.wd : pp.wd ?? pp.we) : null;
   if (v != null) return Number(v);
+  // Có khai giai đoạn giá mà giai đoạn này KHÔNG có giá (HĐ ghi N/A / hỏi lại / chưa có)
+  // → KHÔNG tự lấy giá giai đoạn khác (dễ báo thấp hơn thực tế) — trả null để hiện "Liên hệ".
+  if (p.rate_periods?.length) return null;
   const first = getPeriods(p).find((x) => !x.holiday);
   const fp = first ? prices[first.key] : undefined;
   const f = fp ? (weekend ? fp.we ?? fp.wd : fp.wd ?? fp.we) : null;

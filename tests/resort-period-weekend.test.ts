@@ -45,3 +45,14 @@ test("giá riêng đêm Thứ 6 trong giai đoạn", async () => {
   assert.equal(quoteStay(rate, prod, [], "2026-12-12").total, 300); // T7
   assert.deepEqual(priceColumns(prod, [rate]).map((c) => c.sub), ["Ngày thường", "Thứ 6", "Cuối tuần (T7)"]);
 });
+
+test("giai đoạn không có giá (N/A) → không lấy giá giai đoạn khác", async () => {
+  const { quoteStay } = await import("@/lib/resort-pricing");
+  const prod = { high_seasons: null, weekend_nights: [5, 6], rate_periods: [
+    { key: "lo", name: "Thấp", ranges: [{ from: "2026-11-01", to: "2026-12-31" }] },
+    { key: "hi", name: "Cao", ranges: [{ from: "2027-01-01", to: "2027-01-31" }] },
+  ] };
+  const rate = { id: "r", price: 100, discount_percent: 0, period_prices: { lo: { wd: 100, we: 120 } } } as never;
+  assert.equal(quoteStay(rate, prod, [], "2026-12-10").total, 100);
+  assert.equal(quoteStay(rate, prod, [], "2027-01-05").total, null);
+});
