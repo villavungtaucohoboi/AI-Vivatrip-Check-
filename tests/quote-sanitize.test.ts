@@ -85,3 +85,33 @@ test("list_price: chỉ giữ khi lớn hơn đơn giá", () => {
   assert.equal(firstItem(ok(quote({ options: [{ items: [item({ unit_price: null, list_price: 2000000 })] }] }))).list_price, null);
   assert.equal(firstItem(ok(quote({ options: [{ items: [item()] }] }))).list_price, null);
 });
+
+test("báo giá cũ: không tự thêm trường slide (hiển thị như trước)", () => {
+  const v = ok(quote());
+  assert.equal("itinerary" in v, false);
+  assert.equal("included" in v, false);
+  assert.equal("gallery" in v.options[0], false);
+  assert.equal("cost_price" in firstItem(v), false);
+});
+
+test("trường slide: lịch trình, ảnh (chỉ http), lợi nhuận, giá thu về", () => {
+  const v = ok(
+    quote({
+      itinerary: [{ title: "Ngày 1", date: "2026-12-05", morning: "Đi", places: ["A", "", "B"], images: ["https://a/1.webp", "javascript:alert(1)", "https://a/1.webp"] }, "rác"],
+      included: ["Xe", ""],
+      excluded: ["Tip"],
+      profit: { mode: "per_pax", value: "300.000" },
+      options: [{ id: "o1", name: "A", items: [item({ cost_price: "2.500.000" })], gallery: ["https://a/2.webp", "data:x"] }],
+    })
+  );
+  assert.equal(v.itinerary!.length, 2);
+  assert.deepEqual(v.itinerary![0].places, ["A", "B"]);
+  assert.deepEqual(v.itinerary![0].images, ["https://a/1.webp"]);
+  assert.equal(v.itinerary![1].title, "");
+  assert.deepEqual(v.included, ["Xe"]);
+  assert.deepEqual(v.profit, { mode: "per_pax", value: 300000 });
+  assert.equal(firstItem(v).cost_price, 2500000);
+  assert.deepEqual(v.options[0].gallery, ["https://a/2.webp"]);
+  assert.equal(ok(quote({ profit: null })).profit, null);
+  assert.equal(ok(quote({ profit: { mode: "pct", value: 9999 } })).profit!.value, 500);
+});

@@ -23,6 +23,8 @@ export interface QuoteItem {
   list_price?: number | null;
   /** Cộng VAT (theo vat_rate của báo giá) cho dòng này */
   vat: boolean;
+  /** GIÁ THU VỀ (giá vốn) của 1 đơn vị — CHỈ sale thấy, để tính lại giá bán theo lợi nhuận. Không bao giờ hiện cho khách. */
+  cost_price?: number | null;
 }
 
 export interface QuoteOption {
@@ -33,6 +35,8 @@ export interface QuoteOption {
   highlights: string[];
   product_id: string | null;
   items: QuoteItem[];
+  /** Ảnh cho bản slide (ảnh bìa trước) — báo giá cũ không có */
+  gallery?: string[];
 }
 
 export interface QuoteCustomer {
@@ -51,6 +55,31 @@ export interface QuoteProgram {
   /** Số khách để tính giá trung bình / khách */
   pax_count: number | null;
   itinerary_note: string;
+  /** Câu giới thiệu ngắn dưới tên chương trình (slide bìa) */
+  tagline?: string;
+  adults?: number | null;
+  children?: number | null;
+}
+
+/** 1 ngày trong lịch trình (bản slide) */
+export interface QuoteDay {
+  id: string;
+  title: string;
+  date: string | null;
+  morning: string;
+  afternoon: string;
+  evening: string;
+  /** VD "Trưa, Tối (BBQ)" */
+  meals: string;
+  /** Tên điểm tham quan trong ngày */
+  places: string[];
+  images: string[];
+}
+
+/** Lợi nhuận sale nhập: % trên giá thu về, hoặc số tiền / khách. CHỈ sale thấy. */
+export interface QuoteProfit {
+  mode: "pct" | "per_pax";
+  value: number;
 }
 
 export interface QuoteInput {
@@ -63,6 +92,13 @@ export interface QuoteInput {
   valid_until: string | null;
   sale_name: string;
   sale_phone: string;
+  /** Lịch trình theo ngày (báo giá slide) — báo giá cũ không có */
+  itinerary?: QuoteDay[];
+  /** Giá đã gồm / chưa gồm (slide) */
+  included?: string[];
+  excluded?: string[];
+  /** CHỈ sale thấy — không bao giờ gửi khách */
+  profit?: QuoteProfit | null;
 }
 
 export interface Quote extends QuoteInput {
@@ -126,6 +162,10 @@ export function newId(): string {
 
 export function emptyItem(group: QuoteGroup): QuoteItem {
   return { id: newId(), group, name: "", note: "", qty: null, qty_unit: "", times: null, times_unit: "", unit_price: null, vat: group !== "Nơi nghỉ" };
+}
+
+export function emptyDay(n: number, date: string | null = null): QuoteDay {
+  return { id: newId(), title: `Ngày ${n}`, date, morning: "", afternoon: "", evening: "", meals: "", places: [], images: [] };
 }
 
 export function emptyOption(): QuoteOption {
