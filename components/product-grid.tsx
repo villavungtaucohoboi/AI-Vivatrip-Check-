@@ -22,6 +22,7 @@ export function ProductGrid({
           key={product.id}
           product={product}
           matchLabel={showBestMatch && i === 0 ? "Phù hợp nhất" : undefined}
+          priority={i < 2}
           requestedGuests={requestedGuests}
           highlightTiers={highlightTiers}
           onRateStar={onRateStar ? (s) => onRateStar(product, s) : undefined}

@@ -386,6 +386,7 @@ export function SearchExperience({
                     key={product.id}
                     product={product}
                     rank={(i + 1) as 1 | 2 | 3}
+                    priority={i < 2}
                     matchLabel={i === 0 ? "Phù hợp nhất" : `Lựa chọn ${i + 1}`}
                     reason={product._reason}
                     requestedGuests={resolvedFilters.guests}

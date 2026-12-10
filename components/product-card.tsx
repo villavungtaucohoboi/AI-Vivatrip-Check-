@@ -156,8 +156,11 @@ export function ProductCard({
   requestedGuests,
   highlightTiers,
   onRateStar,
+  priority,
 }: {
   product: Product & { _pricing?: DatePricingContext; _reason?: string };
+  /** Thẻ đầu trang (nhìn thấy ngay) → tải ảnh luôn, không chờ cuộn */
+  priority?: boolean;
   /** Chỉ truyền khi đang đăng nhập Admin: hiện 5 sao bấm được để chấm ngay trên thẻ */
   onRateStar?: (star: number | null) => void;
   /** Khung giá khách hỏi (VD "cuối tuần") — tô đỏ dòng tương ứng */
@@ -184,6 +187,7 @@ export function ProductCard({
             src={product.thumbnail_url}
             // thẻ ~190px trên điện thoại → ảnh nhỏ 480px là đủ nét; màn hình lớn tự lấy ảnh gốc
             responsive
+            priority={priority}
             alt={product.product_name}
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 33vw"
             className="transition-transform duration-300 group-hover:scale-105"
