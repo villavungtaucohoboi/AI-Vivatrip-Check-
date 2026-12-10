@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CopyPlus, Eye, FileText, Link2, Loader2, LogOut, Plus, Search, Trash2 } from "lucide-react";
+import { CopyPlus, Eye, FileText, Link2, Loader2, LogOut, Plus, Search, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { quoteUrl } from "@/lib/quote-link";
 import type { QuoteSummary } from "@/lib/quote-types";
@@ -73,6 +73,12 @@ export function QuoteList() {
         <div className="ml-auto flex flex-wrap gap-2">
           <Link href="/bao-gia/xem-mau" className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-border bg-white px-3 text-[13px] font-bold text-ink">
             <Eye className="h-4 w-4" /> Xem mẫu
+          </Link>
+          <Link href="/bao-gia/xem-mau?slide=1" className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-border bg-white px-3 text-[13px] font-bold text-ink">
+            <Eye className="h-4 w-4" /> Mẫu slide
+          </Link>
+          <Link href="/bao-gia/tao-ai" className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-gradient-to-r from-teal to-sand px-4 text-[13.5px] font-bold text-white">
+            <Sparkles className="h-4 w-4" /> Tạo báo giá bằng AI
           </Link>
           <button onClick={create} disabled={busy} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-teal px-4 text-[13.5px] font-bold text-white disabled:opacity-60">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Báo giá mới
