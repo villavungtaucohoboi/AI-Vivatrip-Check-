@@ -41,22 +41,24 @@ export function ProductImage({
     );
   }
 
-  // srcset 480w (ảnh nhỏ) / 1280w (ảnh gốc): chỉ áp cho ảnh kho R2 có bản nhỏ
+  // Điện thoại (≤ 767px): LUÔN dùng ảnh nhỏ 480px (~30KB) — thẻ chỉ rộng ~190px nên vẫn nét;
+  // màn hình lớn: ảnh gốc. (Không dùng srcset vì iPhone màn x3 sẽ tự chọn ảnh to.)
   const t = thumbOf(src);
   if (responsive && t !== src && !useFull) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={src!}
-        srcSet={`${t} 480w, ${src} 1280w`}
-        sizes={sizes}
-        alt={alt}
-        loading={priority ? "eager" : "lazy"}
-        decoding="async"
-        fetchPriority={priority ? "high" : undefined}
-        className={cn(fill ? "absolute inset-0 h-full w-full" : "", "object-cover", className)}
-        onError={() => setUseFull(true)}
-      />
+      <picture>
+        <source media="(max-width: 767px)" srcSet={t} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={src!}
+          alt={alt}
+          loading={priority ? "eager" : "lazy"}
+          decoding="async"
+          fetchPriority={priority ? "high" : undefined}
+          className={cn(fill ? "absolute inset-0 h-full w-full" : "", "object-cover", className)}
+          onError={() => setUseFull(true)}
+        />
+      </picture>
     );
   }
 
