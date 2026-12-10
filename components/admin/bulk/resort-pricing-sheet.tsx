@@ -54,7 +54,7 @@ interface Room {
   breakfast: boolean;
   extra_bed_price: number | null;
   discount_percent: number | null;
-  prices: Record<string, { wd: number | null; we: number | null }>;
+  prices: Record<string, { wd: number | null; we: number | null; fri?: number | null }>;
 }
 interface Block {
   key: string;
@@ -133,7 +133,7 @@ function fromProduct(p: Product, rates: HotelRate[]): Block {
       breakfast: r.breakfast,
       extra_bed_price: r.extra_bed_price != null ? Number(r.extra_bed_price) : null,
       discount_percent: r.discount_percent ? Number(r.discount_percent) : null,
-      prices: Object.fromEntries(Object.entries(getRoomPrices(r, p)).map(([k, v]) => [k, { wd: v?.wd ?? null, we: v?.we ?? null }])),
+      prices: Object.fromEntries(Object.entries(getRoomPrices(r, p)).map(([k, v]) => [k, { wd: v?.wd ?? null, we: v?.we ?? null, ...(v?.fri != null ? { fri: v.fri } : {}) }])),
     })),
     deleted: [],
   };
@@ -296,7 +296,7 @@ export function ResortPricingSheet({
           ...r,
           // chỉ gửi giá của các giai đoạn còn tồn tại; giai đoạn không tách cuối tuần → bỏ giá cuối tuần
           period_prices: Object.fromEntries(
-            b.periods.map((p) => [p.key, { wd: prices[p.key]?.wd ?? null, we: p.weekendSplit ? prices[p.key]?.we ?? null : null }])
+            b.periods.map((p) => [p.key, { wd: prices[p.key]?.wd ?? null, we: p.weekendSplit ? prices[p.key]?.we ?? null : null, ...(prices[p.key]?.fri != null ? { fri: prices[p.key]?.fri } : {}) }])
           ),
         })),
         deleted: b.deleted,
@@ -878,7 +878,7 @@ interface AIRes {
     max_children: number | null;
     breakfast: boolean;
     extra_bed_price: number | null;
-    prices: Record<string, { wd: number | null; we: number | null }>;
+    prices: Record<string, { wd: number | null; we: number | null; fri?: number | null }>;
   }[];
   surcharge_note: string;
   contract_summary: string;

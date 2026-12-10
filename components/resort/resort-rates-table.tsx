@@ -188,7 +188,7 @@ export function ResortRatesTable({
                     <p className="text-[11px] text-ink-muted">{roomMeta(r).join(" · ")}</p>
                   </td>
                   {cols.map((c) => {
-                    const p = slotPrice(r, product, c.periodKey, c.weekend);
+                    const p = slotPrice(r, product, c.periodKey, c.weekend, !!c.fri);
                     const disc = p.base != null && p.final != null && p.final < p.base;
                     return (
                       <td

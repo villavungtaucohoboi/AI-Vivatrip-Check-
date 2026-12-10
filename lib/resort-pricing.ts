@@ -88,10 +88,12 @@ export function nightSlot(date: Date, p: PricingProduct, holidays: Holiday[]): N
   };
 }
 
-/** Giá gốc 1 đêm theo ô giá; thiếu giá cuối tuần → dùng giá ngày thường; thiếu cả → giai đoạn đầu. */
-export function slotBase(rate: HotelRate, p: PricingProduct, periodKey: string, weekend: boolean): number | null {
+/** Giá gốc 1 đêm theo ô giá; thiếu giá cuối tuần → dùng giá ngày thường; thiếu cả → giai đoạn đầu.
+ *  fri = đêm Thứ 6 và giai đoạn có giá T6 riêng → dùng giá T6. */
+export function slotBase(rate: HotelRate, p: PricingProduct, periodKey: string, weekend: boolean, fri = false): number | null {
   const prices = getRoomPrices(rate, p);
   const pp = prices[periodKey];
+  if (fri && pp?.fri != null) return Number(pp.fri);
   const v = pp ? (weekend ? pp.we ?? pp.wd : pp.wd ?? pp.we) : null;
   if (v != null) return Number(v);
   const first = getPeriods(p).find((x) => !x.holiday);
@@ -106,8 +108,8 @@ export function applyDiscount(price: number | null, pct: number | null | undefin
   return v > 0 ? Math.round((price * (100 - v)) / 100 / 1000) * 1000 : price;
 }
 
-export function slotPrice(rate: HotelRate, p: PricingProduct, periodKey: string, weekend: boolean) {
-  const base = slotBase(rate, p, periodKey, weekend);
+export function slotPrice(rate: HotelRate, p: PricingProduct, periodKey: string, weekend: boolean, fri = false) {
+  const base = slotBase(rate, p, periodKey, weekend, fri);
   return { base, final: applyDiscount(base, rate.discount_percent) };
 }
 
@@ -116,6 +118,8 @@ export interface PriceColumn {
   key: SlotKey;
   periodKey: string;
   weekend: boolean;
+  /** Cột giá riêng đêm Thứ 6 */
+  fri?: boolean;
   title: string;
   sub: string;
   ranges: string;
@@ -125,13 +129,16 @@ export function priceColumns(p: PricingProduct, rates: HotelRate[]): PriceColumn
   for (const per of getPeriods(p)) {
     const anyWd = rates.some((r) => getRoomPrices(r, p)[per.key]?.wd != null);
     const anyWe = rates.some((r) => getRoomPrices(r, p)[per.key]?.we != null);
+    const anyFri = rates.some((r) => getRoomPrices(r, p)[per.key]?.fri != null);
     if (!anyWd && !anyWe) continue;
     const ranges = per.holiday ? "Theo lịch ngày lễ" : per.ranges.map(fmtRange).join(" · ");
     if (anyWe) {
       cols.push({ key: `${per.key}|wd`, periodKey: per.key, weekend: false, title: per.name, sub: "Ngày thường", ranges });
+      if (anyFri) cols.push({ key: `${per.key}|fri`, periodKey: per.key, weekend: false, fri: true, title: per.name, sub: "Thứ 6", ranges });
       const days = (per.weekend_nights?.length ? per.weekend_nights : p.weekend_nights?.length ? p.weekend_nights : [5, 6])
         .slice()
         .sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
+        .filter((d) => !(anyFri && d === 5))
         .map((d) => (d === 0 ? "CN" : `T${d + 1}`));
       cols.push({ key: `${per.key}|we`, periodKey: per.key, weekend: true, title: per.name, sub: `Cuối tuần (${days.join(", ")})`, ranges });
     } else {
@@ -144,6 +151,8 @@ export function priceColumns(p: PricingProduct, rates: HotelRate[]): PriceColumn
 /** Ô giá (cột) mà 1 đêm rơi vào. */
 export function slotKeyOf(n: NightSlot, p: PricingProduct, rates: HotelRate[]): SlotKey {
   const hasWe = rates.some((r) => getRoomPrices(r, p)[n.period.key]?.we != null);
+  const hasFri = rates.some((r) => getRoomPrices(r, p)[n.period.key]?.fri != null);
+  if (hasFri && parseISO(n.date).getDay() === 5) return `${n.period.key}|fri`;
   return `${n.period.key}|${n.weekend && hasWe ? "we" : "wd"}`;
 }
 
@@ -169,10 +178,11 @@ export function quoteStay(rate: HotelRate, p: PricingProduct, holidays: Holiday[
     const d = new Date(start);
     d.setDate(start.getDate() + i);
     const s = nightSlot(d, p, holidays);
-    const hasWe = getRoomPrices(rate, p)[s.period.key]?.we != null;
-    const we = s.weekend && hasWe;
-    const { base, final } = slotPrice(rate, p, s.period.key, we);
-    nights.push({ date: s.date, periodKey: s.period.key, periodName: s.period.name, weekend: we, price: final, base, inContract: s.inContract });
+    const pp = getRoomPrices(rate, p)[s.period.key];
+    const fri = d.getDay() === 5 && pp?.fri != null;
+    const we = !fri && s.weekend && pp?.we != null;
+    const { base, final } = slotPrice(rate, p, s.period.key, we, fri);
+    nights.push({ date: s.date, periodKey: s.period.key, periodName: s.period.name, weekend: we || fri, price: final, base, inContract: s.inContract });
   }
   const ok = nights.every((x) => x.price != null);
   const total = ok ? nights.reduce((a, x) => a + (x.price as number), 0) : null;
@@ -193,7 +203,7 @@ export function quoteStay(rate: HotelRate, p: PricingProduct, holidays: Holiday[
 export function minRatePrice(rate: HotelRate, p: PricingProduct): number | null {
   const all: number[] = [];
   for (const pp of Object.values(getRoomPrices(rate, p))) {
-    for (const v of [pp?.wd, pp?.we]) if (v != null && Number(v) > 0) all.push(Number(v));
+    for (const v of [pp?.wd, pp?.we, pp?.fri]) if (v != null && Number(v) > 0) all.push(Number(v));
   }
   if (!all.length && num(rate.price)) all.push(Number(rate.price));
   return all.length ? applyDiscount(Math.min(...all), rate.discount_percent) : null;

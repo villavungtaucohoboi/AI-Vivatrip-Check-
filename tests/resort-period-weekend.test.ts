@@ -35,3 +35,13 @@ test("tin gửi khách có mục 🎁 ƯU ĐÃI", () => {
   const t = resortQuoteText(prod, []);
   assert.match(t, /🎁 ƯU ĐÃI\n• Ở 3 đêm: ở 3 trả 2/);
 });
+
+test("giá riêng đêm Thứ 6 trong giai đoạn", async () => {
+  const { quoteStay, priceColumns } = await import("@/lib/resort-pricing");
+  const prod = { high_seasons: null, weekend_nights: [5, 6], rate_periods: [{ key: "hi", name: "Cao điểm", ranges: [] }] };
+  const rate = { id: "r", price: 100, discount_percent: 0, period_prices: { hi: { wd: 100, we: 300, fri: 200 } } } as never;
+  assert.equal(quoteStay(rate, prod, [], "2026-12-10").total, 100); // T5
+  assert.equal(quoteStay(rate, prod, [], "2026-12-11").total, 200); // T6
+  assert.equal(quoteStay(rate, prod, [], "2026-12-12").total, 300); // T7
+  assert.deepEqual(priceColumns(prod, [rate]).map((c) => c.sub), ["Ngày thường", "Thứ 6", "Cuối tuần (T7)"]);
+});

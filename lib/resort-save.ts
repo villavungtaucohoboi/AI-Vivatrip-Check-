@@ -15,7 +15,7 @@ export interface RoomIn {
   breakfast?: boolean;
   extra_bed_price?: number | null;
   discount_percent?: number | null;
-  period_prices?: Record<string, { wd: number | null; we: number | null }>;
+  period_prices?: Record<string, { wd: number | null; we: number | null; fri?: number | null }>;
 }
 export interface ResortIn {
   id?: string;
@@ -97,8 +97,11 @@ export async function saveResort(supabase: SupabaseClient, r: ResortIn, opts: { 
   const rows = (r.rooms ?? [])
     .filter((room) => room.room_type?.trim())
     .map((room, i) => {
-      const pp: Record<string, { wd: number | null; we: number | null }> = {};
-      for (const [k, v] of Object.entries(room.period_prices ?? {})) pp[k] = { wd: n(v?.wd), we: n(v?.we) };
+      const pp: Record<string, { wd: number | null; we: number | null; fri?: number | null }> = {};
+      for (const [k, v] of Object.entries(room.period_prices ?? {})) {
+        const fri = n((v as { fri?: unknown })?.fri);
+        pp[k] = { wd: n(v?.wd), we: n(v?.we), ...(fri != null ? { fri } : {}) };
+      }
       const all = Object.values(pp).flatMap((v) => [v.wd, v.we]).filter((x): x is number => x != null);
       if (!all.length) throw new Error(`"${room.room_type}" chưa có giá nào.`);
       return {

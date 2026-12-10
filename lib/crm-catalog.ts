@@ -185,7 +185,7 @@ export async function crmPrice(cat: CrmPriceCat, id: string): Promise<CrmPrice |
         head: ["Hạng phòng", ...cols.map((c) => (c.sub ? `${c.title} · ${c.sub}` : c.title))],
         rows: rates.map((r) => [
           [r.room_type, r.rate_plan].filter(Boolean).join(" · ") + (r.breakfast ? " 🍳" : ""),
-          ...cols.map((c) => kk(slotPrice(r, p, c.periodKey, c.weekend).final)),
+          ...cols.map((c) => kk(slotPrice(r, p, c.periodKey, c.weekend, !!c.fri).final)),
         ]),
       });
       for (const per of getPeriods(p)) {

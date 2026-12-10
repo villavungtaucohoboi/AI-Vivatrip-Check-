@@ -95,6 +95,8 @@ export interface RatePeriod {
 export interface PeriodPrice {
   wd: number | null; // giá ngày thường (hoặc giá cả tuần nếu không chia cuối tuần)
   we: number | null; // giá cuối tuần (null = như ngày thường)
+  /** Giá RIÊNG đêm Thứ 6 (VD cao điểm: T6 khác T7). null/không có = theo quy tắc ngày thường / cuối tuần */
+  fri?: number | null;
 }
 
 export interface Holiday {
