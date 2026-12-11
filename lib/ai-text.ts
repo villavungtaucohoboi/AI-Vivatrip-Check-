@@ -176,3 +176,37 @@ export function extractJSON<T>(s: string): T | null {
     return null;
   }
 }
+
+/**
+ * GEMINI TRA CỨU (có Google Search): AI phụ, dùng để tìm thông tin thực tế (giá vé, giờ mở cửa,
+ * mô tả điểm tham quan…). Claude vẫn là AI chính viết báo giá. Cần GEMINI_API_KEY.
+ */
+export async function searchWithGemini(question: string, maxTokens = 1500): Promise<{ text: string | null; sources: string[]; error?: string }> {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return { text: null, sources: [], error: "Chưa cài GEMINI_API_KEY trên Vercel" };
+  const model = process.env.GEMINI_SEARCH_MODEL || "gemini-flash-latest";
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: question }] }],
+        tools: [{ google_search: {} }],
+        generationConfig: { maxOutputTokens: maxTokens, temperature: 0.2 },
+      }),
+    });
+    if (!res.ok) {
+      if (res.status === 429) return { text: null, sources: [], error: "Gemini hết lượt miễn phí — thử lại sau ít phút" };
+      return { text: null, sources: [], error: `Gemini tra cứu lỗi ${res.status}` };
+    }
+    const data = (await res.json()) as {
+      candidates?: { content?: { parts?: { text?: string }[] }; groundingMetadata?: { groundingChunks?: { web?: { uri?: string; title?: string } }[] } }[];
+    };
+    const c = data.candidates?.[0];
+    const text = c?.content?.parts?.map((p) => p.text ?? "").join("").trim() || null;
+    const sources = (c?.groundingMetadata?.groundingChunks ?? []).map((g) => g.web?.title || g.web?.uri || "").filter(Boolean).slice(0, 6);
+    return text ? { text, sources } : { text: null, sources, error: "Gemini không trả nội dung" };
+  } catch {
+    return { text: null, sources: [], error: "Không kết nối được Gemini" };
+  }
+}

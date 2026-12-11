@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Loader2, MapPin, Pencil, Plus, Save, Search, Trash2 } from "lucide-react";
+import { Globe, Loader2, MapPin, Pencil, Plus, Save, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { Attraction, ServicePrice } from "@/lib/ai-quote";
 import { uploadImagesR2 } from "@/lib/r2-upload";
@@ -123,6 +123,34 @@ function Editor({ draft, onClose, onSaved }: { draft: Draft; onClose: () => void
   const [d, setD] = useState<Draft>(draft);
   const [busy, setBusy] = useState(false);
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
+  const [looking, setLooking] = useState(false);
+
+  // Gemini + Google tra cứu → chỉ điền vào ô còn TRỐNG (không ghi đè nội dung đã nhập)
+  async function lookup() {
+    setLooking(true);
+    const t = toast.loading("Gemini đang tra cứu trên Google…");
+    try {
+      const r = await fetch("/api/admin/attractions/lookup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: d.name, area: d.area }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.info) throw new Error(j.error || "Tra cứu lỗi");
+      const i = j.info as Pick<Draft, "description" | "highlights" | "ticket_adult" | "ticket_child" | "ticket_note" | "duration_note">;
+      setD((x) => ({
+        ...x,
+        description: x.description.trim() ? x.description : i.description,
+        highlights: x.highlights.some((h) => h.trim()) ? x.highlights : i.highlights,
+        ticket_adult: x.ticket_adult ?? i.ticket_adult,
+        ticket_child: x.ticket_child ?? i.ticket_child,
+        ticket_note: !x.ticket_note.trim() || x.ticket_note === "Giá vé tham khảo" ? i.ticket_note || x.ticket_note : x.ticket_note,
+        duration_note: x.duration_note.trim() ? x.duration_note : i.duration_note,
+      }));
+      const src = (j.sources as string[] | undefined)?.slice(0, 3).join(", ");
+      toast.success(`Đã điền ô còn trống — kiểm tra lại giá vé trước khi Lưu${src ? ` (nguồn: ${src})` : ""}`, { id: t, duration: 8000 });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Tra cứu lỗi", { id: t });
+    } finally {
+      setLooking(false);
+    }
+  }
 
   async function save() {
     setBusy(true);
@@ -181,7 +209,10 @@ function Editor({ draft, onClose, onSaved }: { draft: Draft; onClose: () => void
         <p className="mb-1 text-[11.5px] font-semibold text-ink-muted">Ảnh (ảnh đầu hiện lớn trên slide lịch trình)</p>
         <ImageListEditor images={d.images} onChange={(images) => set({ images })} max={20} upload={(files) => uploadImagesR2(`attraction/${d.slug || d.name || "diem"}`, files)} aiSubject={[d.name, d.sub_area, d.area].filter(Boolean).join(", ")} aiFolder={`attraction/${d.slug || d.name || "diem"}`} />
       </div>
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
+        <button type="button" onClick={lookup} disabled={looking || !d.name.trim()} title="Gemini tìm trên Google: mô tả, điểm nổi bật, giá vé, thời gian — chỉ điền ô còn trống" className="mr-auto inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-white px-3 text-[13px] font-bold text-ink disabled:opacity-50">
+          {looking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Globe className="h-4 w-4" />} Tra cứu (Gemini)
+        </button>
         <button onClick={onClose} className="h-9 rounded-lg px-3 text-[13px] font-bold text-ink-muted">
           Huỷ
         </button>
