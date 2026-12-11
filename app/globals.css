@@ -66,106 +66,73 @@
 }
 
 /* ===== Báo giá dạng SLIDE (components/quote/quote-slides.tsx) — giao diện theo vùng ===== */
-/* Mỗi giao diện chỉ đổi biến màu / font; bố cục dùng chung. Lớp qs-t-<giao diện> gắn ở bộ slide (và nền trang /bg). */
-.qs-t-mac-dinh {
-  --qs-title-solid: #1b211f;
-  --qs-stage: linear-gradient(180deg, #f3eee8, #f7f1ea);
-  --qs-surface: radial-gradient(120% 80% at 100% 0%, #fff1ec 0%, transparent 55%), linear-gradient(180deg, #fffdfb, #fbf6f1);
-  --qs-ink: #1b211f;
-  --qs-muted: #5b6560;
-  --qs-accent: #e8454f;
-  --qs-accent2: #eda36b;
-  --qs-gold: #c98a4b;
-  --qs-title-grad: linear-gradient(100deg, #1b211f, #3a2f2b);
-  --qs-script: #e8454f;
+/* MÀU THƯƠNG HIỆU VIVATRIP (đỏ san hô + cam đào) là màu CHÍNH ở mọi giao diện; giao diện vùng chỉ đổi
+   hoạ tiết, font tiêu đề và một chút màu phụ rất nhạt (núi: xanh lá mạ, biển: xanh ngọc, di sản: vàng giấy dó). */
+.qs-t-mac-dinh,
+.qs-t-bien,
+.qs-t-nui,
+.qs-t-di-san {
+  --qs-ink: #2b211e;
+  --qs-muted: #6c5f59;
+  --qs-accent: #e5434d;
+  --qs-accent2: #ee8a3c;
+  --qs-gold: #eda36b;
+  --qs-title-grad: linear-gradient(180deg, #3a2522 0%, #5c2a2c 100%);
+  --qs-title-solid: #3a2522;
+  --qs-script: #e5434d;
   --qs-display: var(--qs-f-playfair), Georgia, serif;
   --qs-title-weight: 700;
   --qs-title-case: none;
   --qs-title-track: 0;
-  --qs-card: rgba(255, 255, 255, 0.78);
-  --qs-card-line: rgba(234, 227, 219, 0.9);
-  --qs-soft: #fff1ec;
-  --qs-end: linear-gradient(135deg, #ef4f58 0%, #c7353f 55%, #8f2730 100%);
+  --qs-card: rgba(255, 255, 255, 0.84);
+  --qs-card-line: rgba(239, 79, 88, 0.14);
+  --qs-soft: #ffedee;
+  --qs-end: linear-gradient(125deg, #ef4f58 0%, #f2635a 40%, #ee8a3c 100%);
   --qs-photo-pad: 6px;
-  --qs-photo-radius: 14px;
+  --qs-photo-radius: 12px;
   --qs-photo-frame: #fff;
-  --qs-cover-shade: linear-gradient(180deg, rgba(20, 16, 14, 0.25) 0%, rgba(20, 16, 14, 0.15) 40%, rgba(20, 16, 14, 0.82) 100%);
+  --qs-cover-shade: linear-gradient(180deg, rgba(24, 14, 12, 0.5) 0%, rgba(24, 14, 12, 0.08) 32%, rgba(24, 14, 12, 0.18) 55%, rgba(44, 14, 14, 0.86) 100%);
   --qs-grain: none;
+  /* màu phụ của vùng — chỉ dùng thật nhạt */
+  --qs-tint: #fff4ee;
+  /* màu hoạ tiết (núi, sóng, lá…) — tông san hô / đào nhạt cho hợp thương hiệu */
+  --qs-m1: #fde6dc;
+  --qs-m2: #f9cdbb;
+  --qs-m3: #f3a991;
+  --qs-leaf: #f0a184;
+  --qs-wave1: #ffd9c9;
+  --qs-wave2: #f9b79f;
+  --qs-wave3: #f28a77;
+  /* slide trắng xen kẽ slide hồng đào nhạt */
+  --qs-surface-a: radial-gradient(70% 60% at 100% 0%, var(--qs-tint) 0%, transparent 65%), linear-gradient(180deg, #ffffff 0%, #fffcfa 100%);
+  --qs-surface-b: radial-gradient(80% 70% at 0% 0%, #ffffff 0%, transparent 55%), radial-gradient(70% 60% at 100% 100%, #ffe1d2 0%, transparent 60%), linear-gradient(160deg, #fff6f1 0%, #ffeee9 100%);
+  /* nền trang phía sau các slide: hồng đào rất nhạt + chấm hoa văn mảnh */
+  --qs-stage: radial-gradient(rgba(239, 79, 88, 0.07) 1.2px, transparent 1.6px) 0 0 / 22px 22px, radial-gradient(60% 40% at 0% 0%, #ffe3da 0%, transparent 70%),
+    radial-gradient(50% 40% at 100% 30%, #ffebdc 0%, transparent 70%), radial-gradient(60% 40% at 50% 100%, #ffe6e2 0%, transparent 70%), linear-gradient(180deg, #fff8f4 0%, #fff1ea 100%);
 }
 .qs-t-bien {
-  --qs-title-solid: #7a3f0c;
-  --qs-stage: radial-gradient(70% 50% at 50% 0%, #fff4dc 0%, transparent 70%), linear-gradient(180deg, #f6e4c4, #efd5a6);
-  --qs-surface: radial-gradient(90% 70% at 85% 10%, rgba(255, 255, 255, 0.75) 0%, transparent 60%), linear-gradient(165deg, #fff7e8 0%, #f8e7c8 50%, #efd2a2 100%);
-  --qs-ink: #3a2816;
-  --qs-muted: #7a5f45;
-  --qs-accent: #0f8ea3;
-  --qs-accent2: #e2733a;
-  --qs-gold: #c08a3e;
-  --qs-title-grad: linear-gradient(180deg, #a3601d 0%, #7a3f0c 55%, #5c2d08 100%);
-  --qs-script: #0f8ea3;
-  --qs-display: var(--qs-f-playfair), Georgia, serif;
+  --qs-tint: #e6f6f5;
   --qs-title-weight: 800;
   --qs-title-case: uppercase;
   --qs-title-track: 0.02em;
-  --qs-card: rgba(255, 250, 240, 0.72);
-  --qs-card-line: rgba(255, 255, 255, 0.85);
-  --qs-soft: #e4f4f4;
-  --qs-end: linear-gradient(160deg, #1fa6b5 0%, #0d7c93 45%, #0a4f6e 100%);
-  --qs-photo-pad: 7px;
   --qs-photo-radius: 6px;
-  --qs-photo-frame: #fffdf8;
-  --qs-cover-shade: linear-gradient(180deg, rgba(8, 40, 52, 0.2) 0%, rgba(8, 40, 52, 0.05) 35%, rgba(40, 22, 6, 0.78) 100%);
-  --qs-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .38 0 0 0 0 .18 0 0 0 .13 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --qs-wave1: #d3efef;
+  --qs-wave2: #a9dfe0;
+  --qs-wave3: #f7b39b;
+  --qs-leaf: #9ccfbd;
 }
 .qs-t-nui {
-  --qs-title-solid: #1f4a36;
-  --qs-stage: linear-gradient(180deg, #e6ede6 0%, #d5e2d7 100%);
-  --qs-surface: radial-gradient(80% 60% at 20% 0%, rgba(255, 255, 255, 0.9) 0%, transparent 60%), linear-gradient(180deg, #f5f8f3 0%, #e7efe6 55%, #d6e3d6 100%);
-  --qs-ink: #1d2b23;
-  --qs-muted: #52645a;
-  --qs-accent: #2f6b4f;
-  --qs-accent2: #b7843b;
-  --qs-gold: #b7843b;
-  --qs-title-grad: linear-gradient(180deg, #2c5c45 0%, #1c3d2e 100%);
-  --qs-script: #a9772f;
+  --qs-tint: #eef4ec;
   --qs-display: var(--qs-f-cormorant), Georgia, serif;
-  --qs-title-weight: 700;
-  --qs-title-case: none;
-  --qs-title-track: 0;
-  --qs-card: rgba(255, 255, 255, 0.66);
-  --qs-card-line: rgba(255, 255, 255, 0.9);
-  --qs-soft: #e3eee5;
-  --qs-end: linear-gradient(170deg, #3d7a5c 0%, #24503a 50%, #142e22 100%);
-  --qs-photo-pad: 5px;
-  --qs-photo-radius: 18px;
-  --qs-photo-frame: rgba(255, 255, 255, 0.92);
-  --qs-cover-shade: linear-gradient(180deg, rgba(230, 240, 235, 0.25) 0%, rgba(16, 34, 26, 0.1) 40%, rgba(12, 30, 22, 0.85) 100%);
-  --qs-grain: none;
+  --qs-photo-radius: 16px;
+  --qs-leaf: #b9cdb8;
 }
 .qs-t-di-san {
-  --qs-title-solid: #8e1f24;
-  --qs-stage: radial-gradient(60% 40% at 50% 0%, #fbf1dc 0%, transparent 70%), linear-gradient(180deg, #efe1c6, #e8d6b4);
-  --qs-surface: radial-gradient(100% 80% at 100% 0%, rgba(255, 248, 232, 0.9) 0%, transparent 60%), linear-gradient(180deg, #fbf4e6 0%, #f4e8d0 100%);
-  --qs-ink: #2c1a13;
-  --qs-muted: #6e5546;
-  --qs-accent: #a3262a;
-  --qs-accent2: #c89b3c;
-  --qs-gold: #c89b3c;
-  --qs-title-grad: linear-gradient(180deg, #b12e30 0%, #7c1a1f 100%);
-  --qs-script: #b58424;
-  --qs-display: var(--qs-f-playfair), Georgia, serif;
-  --qs-title-weight: 700;
+  --qs-tint: #fbf0d9;
   --qs-title-case: uppercase;
   --qs-title-track: 0.04em;
-  --qs-card: rgba(255, 251, 242, 0.8);
-  --qs-card-line: rgba(200, 155, 60, 0.35);
-  --qs-soft: #f6e3d7;
-  --qs-end: radial-gradient(70% 60% at 80% 10%, #c23a37 0%, transparent 70%), linear-gradient(160deg, #a3262a 0%, #7a1a1e 60%, #4f1013 100%);
-  --qs-photo-pad: 6px;
   --qs-photo-radius: 4px;
-  --qs-photo-frame: #fffaf0;
-  --qs-cover-shade: linear-gradient(180deg, rgba(60, 14, 10, 0.25) 0%, rgba(40, 12, 8, 0.1) 40%, rgba(40, 10, 8, 0.85) 100%);
-  --qs-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6 .04' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .36 0 0 0 0 .2 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --qs-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6 .04' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .6 0 0 0 0 .4 0 0 0 0 .3 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 .qs-stage {
@@ -173,8 +140,11 @@
 }
 .qs-deck .qs-slide {
   color: var(--qs-ink);
-  background: var(--qs-grain), var(--qs-surface);
-  box-shadow: 0 24px 60px -28px rgba(40, 28, 12, 0.35), 0 2px 6px -2px rgba(40, 28, 12, 0.08);
+  background: var(--qs-grain), var(--qs-surface-a);
+  box-shadow: 0 30px 60px -32px rgba(199, 53, 63, 0.28), 0 2px 8px -2px rgba(120, 40, 30, 0.08);
+}
+.qs-deck > .qs-slide:nth-of-type(even) {
+  background: var(--qs-grain), var(--qs-surface-b);
 }
 .qs-muted {
   color: var(--qs-muted);
@@ -306,8 +276,7 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
   z-index: 2;
 }
-.qs-t-nui .qs-tape::before,
-.qs-t-mac-dinh .qs-tape::before {
+.qs-t-nui .qs-tape::before {
   display: none;
 }
 .qs-table tbody tr:nth-child(even):not(.qs-group) {
@@ -459,4 +428,21 @@
 .qs-title,
 .qs-display {
   font-variant-numeric: lining-nums;
+}
+/* Trình chiếu ảnh trong ngày: mặc định (chưa chạy / giảm chuyển động) chỉ hiện ảnh đầu */
+.qs-xf {
+  opacity: 0;
+}
+.qs-xf:first-child {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qs-xf,
+  .qs-kb,
+  .qs-bar {
+    animation: none !important;
+  }
+  .qs-bars {
+    display: none !important;
+  }
 }

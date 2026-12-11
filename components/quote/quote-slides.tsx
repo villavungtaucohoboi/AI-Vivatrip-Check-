@@ -32,7 +32,7 @@ export function QuoteSlides({ quote, animate = true }: { quote: DeckQuote; anima
   const theme = quoteTheme(quote);
   return (
     <div data-theme={theme} className={cn("qs-deck mx-auto flex w-full max-w-[1120px] flex-col gap-5 sm:gap-8 print:max-w-none print:gap-0", `qs-t-${theme}`, slideFontVars)}>
-      <style>{PRINT_CSS}</style>
+      <style>{PRINT_CSS + SHOW_CSS}</style>
       {animate && <SlideReveal />}
       {slides.map((s, i) => (
         <SlideView key={i} s={s} n={i + 1} total={slides.length} q={quote} theme={theme} />
@@ -103,9 +103,9 @@ function Heading({ kicker, script, title, size = "lg", scriptBelow = false, as: 
   );
 }
 
-function Img({ src, alt, className, small, eager }: { src: string; alt: string; className?: string; small?: boolean; eager?: boolean }) {
+function Img({ src, alt, className, small, eager, style }: { src: string; alt: string; className?: string; small?: boolean; eager?: boolean; style?: React.CSSProperties }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={small ? thumbOf(src) : src} alt={alt} loading={eager ? "eager" : "lazy"} decoding="async" className={cn("object-cover", className)} />;
+  return <img src={small ? thumbOf(src) : src} alt={alt} loading={eager ? "eager" : "lazy"} decoding="async" className={cn("object-cover", className)} style={style} />;
 }
 
 type Spot = { l?: string; r?: string; t?: string; b?: string; w: string; h: string; rot: number };
@@ -149,6 +149,74 @@ function Collage({ images, alt, theme, max = 3, className }: { images: string[];
   );
 }
 
+// ------------------------------------------------------------------ trình chiếu ảnh trong ngày
+
+/** Mỗi ảnh hiện SHOW_D giây, chuyển mờ dần SHOW_F giây (CSS thuần — không JS) */
+const SHOW_D = 5;
+const SHOW_F = 1.4;
+const pct = (x: number, t: number) => `${((x / t) * 100).toFixed(2)}%`;
+/** Keyframes cho 2–6 ảnh: ảnh hiện/ẩn đan xen + phóng chậm (ken burns) + thanh tiến trình */
+const SHOW_CSS = [2, 3, 4, 5, 6]
+  .map((n) => {
+    const T = n * SHOW_D;
+    return (
+      `@keyframes qs-xf${n}{0%{opacity:0}${pct(SHOW_F, T)}{opacity:1}${pct(SHOW_D, T)}{opacity:1}${pct(SHOW_D + SHOW_F, T)}{opacity:0}100%{opacity:0}}` +
+      `@keyframes qs-kb${n}{0%{transform:scale(1.02)}${pct(SHOW_D + SHOW_F, T)}{transform:scale(1.13)}100%{transform:scale(1.13)}}` +
+      `@keyframes qs-bar${n}{0%{transform:scaleX(0)}${pct(SHOW_D, T)}{transform:scaleX(1)}${pct(SHOW_D + 0.01, T)}{transform:scaleX(0)}100%{transform:scaleX(0)}}`
+    );
+  })
+  .join("");
+
+/**
+ * Ảnh của 1 ngày: ≥2 ảnh → khung trình chiếu (ảnh đan xen ẩn hiện, phóng chậm) xếp trên chồng ảnh nghiêng;
+ * máy bật "giảm chuyển động" → đứng yên ở ảnh đầu; khi in → khung ghép ảnh tĩnh. 0–1 ảnh → khung ghép như cũ.
+ */
+function DayShow({ images, alt, theme, className }: { images: string[]; alt: string; theme: QuoteTheme; className?: string }) {
+  const imgs = images.slice(0, 6);
+  if (imgs.length < 2) return <Collage images={imgs} alt={alt} theme={theme} className={className} />;
+  const n = imgs.length;
+  const T = n * SHOW_D;
+  return (
+    <div className={cn("relative", className)}>
+      <div className="qs-show absolute print:hidden" style={{ left: "6%", top: "7%", width: "86%", height: "80%" }}>
+        {/* chồng ảnh phía sau cho có chiều sâu */}
+        <figure className="qs-photo qs-rv absolute inset-0 m-0" style={{ rotate: "4deg", translate: "3% 2%", ["--d" as string]: "60ms" }}>
+          <Img src={imgs[1]} alt={alt} small className="block h-full w-full" />
+        </figure>
+        {n > 2 && (
+          <figure className="qs-photo qs-rv absolute inset-0 m-0" style={{ rotate: "-5deg", translate: "-3% 1%", ["--d" as string]: "30ms" }}>
+            <Img src={imgs[2]} alt={alt} small className="block h-full w-full" />
+          </figure>
+        )}
+        <figure className="qs-photo qs-polaroid qs-tape qs-rv qs-zoom absolute inset-0 m-0" style={{ rotate: "-1deg", ["--d" as string]: "140ms" }}>
+          <div className="relative h-full w-full overflow-hidden" style={{ borderRadius: "var(--qs-photo-radius)" }}>
+            {imgs.map((u, i) => (
+              <div key={u} className="qs-xf absolute inset-0" style={{ animation: `qs-xf${n} ${T}s linear ${i * SHOW_D - SHOW_F}s infinite both` }}>
+                <Img
+                  src={u}
+                  alt={alt}
+                  eager={i === 0}
+                  className="qs-kb block h-full w-full"
+                  style={{ animation: `qs-kb${n} ${T}s ease-out ${i * SHOW_D - SHOW_F}s infinite both`, transformOrigin: ["30% 40%", "70% 60%", "50% 30%", "40% 70%", "60% 40%", "35% 55%"][i] }}
+                />
+              </div>
+            ))}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/45 to-transparent" />
+            <div className="qs-bars absolute bottom-3 left-3 right-3 flex gap-1.5" aria-hidden>
+              {imgs.map((u, i) => (
+                <span key={u} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/35">
+                  <span className="qs-bar block h-full origin-left rounded-full bg-white" style={{ animation: `qs-bar${n} ${T}s linear ${i * SHOW_D}s infinite both` }} />
+                </span>
+              ))}
+            </div>
+          </div>
+        </figure>
+      </div>
+      <Collage images={imgs} alt={alt} theme={theme} className="absolute inset-0 hidden print:block" />
+    </div>
+  );
+}
+
 const stripDayPrefix = (t: string) => t.replace(/^ngày\s*\d+\s*[:\-–·.]\s*/i, "").trim() || t;
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
@@ -161,7 +229,7 @@ function Cover({ s, theme }: { s: Extract<Slide, { kind: "cover" }>; theme: Quot
       <div className="absolute inset-0 -z-10 overflow-hidden">
         {s.hero ? <Img src={s.hero} alt={s.title} eager className="qs-kenburns h-full w-full" /> : <SceneArt theme={theme} className="h-full w-full" />}
       </div>
-      <div className="absolute inset-0 -z-10" style={{ background: "var(--qs-cover-shade)" }} />
+      <div className="absolute inset-0 -z-10" style={{ background: "linear-gradient(90deg, rgba(24,12,12,0.55) 0%, rgba(24,12,12,0.2) 45%, transparent 70%), var(--qs-cover-shade)" }} />
       <SlideDecor theme={theme} slot="cover" />
       {/* Màn hình lớn: 2 ảnh phụ dán chéo góc phải */}
       {s.extras.length > 0 && (
@@ -179,10 +247,9 @@ function Cover({ s, theme }: { s: Extract<Slide, { kind: "cover" }>; theme: Quot
       )}
       <div className="relative flex flex-1 flex-col justify-between p-6 sm:p-10 print:p-[14mm]">
         <div className="flex items-start justify-between gap-3">
-          <span className="qs-rv rounded-2xl bg-white/95 px-3 py-2 shadow-float">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/vivatrip-logo.png" alt="VivaTrip" className="h-7 w-auto sm:h-9" />
-          </span>
+          {/* Logo trắng đặt thẳng trên ảnh (lớp phủ tối phía trên) — không đóng khung trắng */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/vivatrip-logo-white.png" alt="VivaTrip" className="qs-rv h-9 w-auto drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)] sm:h-12" />
           <span className="qs-rv text-right text-[10.5px] font-bold uppercase tracking-[0.22em] text-white/85" style={{ ["--d" as string]: "120ms" }}>
             Báo giá chương trình
             {s.number ? <span className="block tracking-normal text-white/70">Số {s.number}</span> : null}
@@ -269,7 +336,7 @@ function Day({ s, c }: { s: Extract<Slide, { kind: "day" }>; c: Ctx }) {
     <Box className="lg:grid lg:grid-cols-[1.05fr_1fr] print:grid print:grid-cols-[1.05fr_1fr]">
       <SlideDecor theme={c.theme} alt={alt} />
       <Counter n={c.n} total={c.total} />
-      <Collage images={s.images} alt={d.places[0] || d.title} theme={c.theme} className={cn("h-[300px] sm:h-[420px] lg:h-auto lg:min-h-[620px] print:h-full print:min-h-0", alt && "lg:order-2 print:order-2")} />
+      <DayShow images={s.images} alt={d.places[0] || d.title} theme={c.theme} className={cn("h-[300px] sm:h-[420px] lg:h-auto lg:min-h-[620px] print:h-full print:min-h-0", alt && "lg:order-2 print:order-2")} />
       <div className="relative flex min-h-0 flex-col px-5 pb-20 pt-2 sm:px-9 sm:pb-24 lg:justify-center lg:py-10 lg:pb-20 print:justify-center print:px-[10mm] print:py-[10mm] print:pb-[18mm]">
         <Heading kicker={d.date ? dayLabel(d.date) : undefined} script={`Ngày ${s.n}`} title={stripDayPrefix(d.title)} />
         <ol className="qs-card qs-rv relative mt-5 space-y-4 p-4 sm:p-5" style={{ ["--d" as string]: "160ms" }}>
@@ -532,34 +599,38 @@ function Terms({ s, c }: { s: Extract<Slide, { kind: "terms" }>; c: Ctx }) {
   );
 }
 
-/** Hoạ tiết nền slide cuối (nền đậm) */
+/** Hoạ tiết nền slide cuối (nền gradient thương hiệu) — nét trắng mờ, chỉ gợi vùng miền */
 function EndDecor({ theme }: { theme: QuoteTheme }) {
   const d = "qs-decor pointer-events-none absolute select-none";
+  const glow = <span className={cn(d, "-right-24 -top-24 h-80 w-80 rounded-full bg-white/15 blur-3xl")} />;
   if (theme === "bien")
     return (
       <>
-        <PalmLeaf className={cn(d, "qs-sway -right-12 -top-14 w-48 opacity-60 sm:w-64")} color="#0B5E6E" />
-        <Starfish className={cn(d, "qs-float bottom-16 right-6 w-14 sm:w-20")} style={{ rotate: "18deg" }} />
-        <Waves className={cn(d, "bottom-0 left-0 h-14 w-full opacity-80 sm:h-20")} />
+        {glow}
+        <PalmLeaf className={cn(d, "qs-sway -right-12 -top-14 w-48 opacity-30 sm:w-64")} color="#ffffff" />
+        <Starfish className={cn(d, "qs-float bottom-16 right-6 w-14 opacity-90 sm:w-20")} color="#F7B27A" style={{ rotate: "18deg" }} />
+        <Waves className={cn(d, "bottom-0 left-0 h-14 w-full sm:h-20")} c1="rgba(255,255,255,.16)" c2="rgba(255,255,255,.14)" c3="rgba(255,255,255,.2)" />
       </>
     );
   if (theme === "nui")
     return (
       <>
-        <Mountains className={cn(d, "bottom-0 left-0 h-24 w-full opacity-50 sm:h-36")} />
-        <Pines className={cn(d, "bottom-0 right-4 w-24 opacity-70 sm:w-32")} color="#0E2219" />
+        {glow}
+        <Mountains className={cn(d, "bottom-0 left-0 h-24 w-full sm:h-36")} c1="rgba(255,255,255,.12)" c2="rgba(255,255,255,.14)" c3="rgba(255,255,255,.18)" />
+        <Pines className={cn(d, "bottom-0 right-4 w-24 opacity-25 sm:w-32")} color="#ffffff" />
       </>
     );
   if (theme === "di-san")
     return (
       <>
-        <span className={cn(d, "inset-3 rounded-[22px] border border-[#E2C27A]/50")} />
-        <CloudScroll className={cn(d, "right-6 top-6 w-32 opacity-80 sm:w-44")} color="#E2C27A" />
-        <CloudScroll className={cn(d, "bottom-8 left-6 w-28 -scale-x-100 opacity-50 sm:w-36")} color="#E2C27A" />
+        {glow}
+        <span className={cn(d, "inset-3 rounded-[22px] border border-white/30")} />
+        <CloudScroll className={cn(d, "right-6 top-6 w-32 opacity-50 sm:w-44")} color="#ffffff" />
+        <CloudScroll className={cn(d, "bottom-8 left-6 w-28 -scale-x-100 opacity-30 sm:w-36")} color="#ffffff" />
         <Lotus className={cn(d, "qs-float-slow bottom-5 right-6 w-16 sm:w-24")} />
       </>
     );
-  return <span className={cn(d, "-right-20 -top-20 h-72 w-72 rounded-full bg-white/10 blur-2xl")} />;
+  return glow;
 }
 
 function Contact({ s, theme }: { s: Extract<Slide, { kind: "contact" }>; theme: QuoteTheme }) {
@@ -568,10 +639,8 @@ function Contact({ s, theme }: { s: Extract<Slide, { kind: "contact" }>; theme: 
     <Box className="qs-end flex flex-col">
       <EndDecor theme={theme} />
       <div className="relative flex flex-1 flex-col justify-between gap-8 p-6 pb-20 sm:p-10 sm:pb-24 print:p-[14mm] print:pb-[20mm]">
-        <span className="qs-rv self-start rounded-2xl bg-white px-3 py-2 shadow-float">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/vivatrip-logo.png" alt="VivaTrip" className="h-8 w-auto sm:h-10" />
-        </span>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/vivatrip-logo-white.png" alt="VivaTrip" className="qs-rv h-10 w-auto self-start drop-shadow-[0_2px_6px_rgba(120,20,20,0.3)] sm:h-14" />
         <div className="qs-rv" style={{ ["--d" as string]: "120ms" }}>
           <p className="qs-script qs-s-lg !text-white/95">Cảm ơn Quý khách</p>
           <h2 className="qs-title qs-title-light qs-h-xl">đã tin chọn VivaTrip!</h2>

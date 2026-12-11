@@ -579,6 +579,17 @@ const svc = (group: QuoteGroup, name: string, price: number | null | undefined, 
   vat,
 });
 
+/**
+ * Ảnh cho 1 ngày lịch trình (slide trình chiếu): CHỈ lấy ảnh điểm tham quan, xen kẽ giữa các điểm
+ * (điểm 1 ảnh 1, điểm 2 ảnh 1, … rồi ảnh 2…) — tối đa 3 ảnh / điểm, 6 ảnh / ngày.
+ * Ngày không có ảnh điểm tham quan → để trống, slide tự mượn ảnh nơi ở (lib/quote-slides.ts).
+ */
+export function dayImages(atts: Pick<Attraction, "images">[]): string[] {
+  const out: string[] = [];
+  for (let k = 0; k < 3; k++) for (const a of atts) if (a.images[k] && !out.includes(a.images[k])) out.push(a.images[k]);
+  return out.slice(0, 6);
+}
+
 export function buildServiceItems(a: { req: AiQuoteRequest; days: PlanDay[]; prices: Map<string, ServicePrice>; attractions: Map<string, Attraction>; breakfastIncluded: boolean }): QuoteItem[] {
   const { req, days, prices, attractions, breakfastIncluded } = a;
   const pax = paxTotal(req);
@@ -706,7 +717,7 @@ export function assembleQuote(a: {
       evening: d.evening,
       meals: mealsText(d.meals),
       places: atts.map((x) => x.name),
-      images: [...new Set(atts.flatMap((x) => x.images.slice(0, 2)))].slice(0, 4),
+      images: dayImages(atts),
     };
   });
 

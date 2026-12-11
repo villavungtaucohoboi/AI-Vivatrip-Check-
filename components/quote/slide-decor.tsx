@@ -72,7 +72,7 @@ export function Shell({ className, style }: P) {
 }
 
 /** Tàu lá dừa: sống lá cong + lá chét hai bên */
-export function PalmLeaf({ className, style, color = "#2F7D5B" }: P & { color?: string }) {
+export function PalmLeaf({ className, style, color = "var(--qs-leaf)" }: P & { color?: string }) {
   // Đường cong bậc 2 từ gốc (6,94) tới ngọn (94,20), điểm điều khiển (30,22)
   const B = (t: number) => {
     const u = 1 - t;
@@ -103,7 +103,7 @@ export function PalmLeaf({ className, style, color = "#2F7D5B" }: P & { color?: 
   }
   return (
     <svg viewBox="-20 -20 140 140" className={className} style={style} {...svgProps}>
-      <g fill="none" stroke={color} strokeLinecap="round">
+      <g fill="none" style={{ stroke: color }} strokeLinecap="round">
         {leaves.map((d, i) => (
           <path key={i} d={d} strokeWidth={3.4 - (i / leaves.length) * 1.6} opacity={i % 2 ? 0.85 : 1} />
         ))}
@@ -114,7 +114,7 @@ export function PalmLeaf({ className, style, color = "#2F7D5B" }: P & { color?: 
 }
 
 /** Sóng biển nhiều lớp (đặt sát mép dưới slide) */
-export function Waves({ className, style }: P) {
+export function Waves({ className, style, c1 = "var(--qs-wave1)", c2 = "var(--qs-wave2)", c3 = "var(--qs-wave3)" }: P & { c1?: string; c2?: string; c3?: string }) {
   const wave = (y: number, amp: number, len: number, phase: number) => {
     let d = `M0,${y}`;
     for (let x = 0; x <= 1200; x += len / 2) {
@@ -125,9 +125,9 @@ export function Waves({ className, style }: P) {
   };
   return (
     <svg viewBox="0 0 1200 120" preserveAspectRatio="none" className={className} style={style} {...svgProps}>
-      <path d={wave(46, 12, 300, 0)} fill="#7CCFD6" opacity=".35" />
-      <path d={wave(64, 10, 240, 120)} fill="#3FB0BF" opacity=".35" />
-      <path d={wave(84, 8, 200, 0)} fill="#168FA3" opacity=".45" />
+      <path d={wave(46, 12, 300, 0)} style={{ fill: c1 }} opacity=".55" />
+      <path d={wave(64, 10, 240, 120)} style={{ fill: c2 }} opacity=".5" />
+      <path d={wave(84, 8, 200, 0)} style={{ fill: c3 }} opacity=".45" />
       <path d={wave(84, 8, 200, 0).split(" L1200")[0]} fill="none" stroke="#fff" strokeWidth="2" opacity=".6" />
     </svg>
   );
@@ -149,7 +149,7 @@ export function Sun({ className, style, color = "#F6B24A" }: P & { color?: strin
 // ------------------------------------------------------------------ núi
 
 /** Dãy núi nhiều lớp mờ dần + sương */
-export function Mountains({ className, style }: P) {
+export function Mountains({ className, style, c1 = "var(--qs-m1)", c2 = "var(--qs-m2)", c3 = "var(--qs-m3)" }: P & { c1?: string; c2?: string; c3?: string }) {
   return (
     <svg viewBox="0 0 1200 260" preserveAspectRatio="none" className={className} style={style} {...svgProps}>
       <defs>
@@ -158,16 +158,16 @@ export function Mountains({ className, style }: P) {
           <stop offset="1" stopColor="#fff" stopOpacity=".55" />
         </linearGradient>
       </defs>
-      <path d="M0,150 L90,92 L160,128 L260,48 L350,118 L430,84 L520,140 L620,60 L720,126 L800,96 L900,150 L1010,70 L1110,124 L1200,96 L1200,260 L0,260 Z" fill="#A9C2B0" opacity=".55" />
-      <path d="M0,190 L110,128 L190,168 L300,104 L400,170 L500,126 L600,178 L700,112 L820,182 L930,130 L1040,176 L1130,140 L1200,160 L1200,260 L0,260 Z" fill="#6F9A80" opacity=".6" />
+      <path d="M0,150 L90,92 L160,128 L260,48 L350,118 L430,84 L520,140 L620,60 L720,126 L800,96 L900,150 L1010,70 L1110,124 L1200,96 L1200,260 L0,260 Z" style={{ fill: c1 }} opacity=".9" />
+      <path d="M0,190 L110,128 L190,168 L300,104 L400,170 L500,126 L600,178 L700,112 L820,182 L930,130 L1040,176 L1130,140 L1200,160 L1200,260 L0,260 Z" style={{ fill: c2 }} opacity=".85" />
       <rect x="0" y="150" width="1200" height="60" fill="url(#qs-mt-fog)" />
-      <path d="M0,228 L120,178 L230,214 L340,170 L470,222 L580,186 L700,226 L820,184 L950,224 L1070,190 L1200,214 L1200,260 L0,260 Z" fill="#2F5E46" opacity=".75" />
+      <path d="M0,228 L120,178 L230,214 L340,170 L470,222 L580,186 L700,226 L820,184 L950,224 L1070,190 L1200,214 L1200,260 L0,260 Z" style={{ fill: c3 }} opacity=".8" />
     </svg>
   );
 }
 
 /** Cụm cây thông */
-export function Pines({ className, style, color = "#2C5A43" }: P & { color?: string }) {
+export function Pines({ className, style, color = "var(--qs-leaf)" }: P & { color?: string }) {
   const tree = (x: number, h: number, k: number) => {
     const w = h * 0.42;
     const layers = [0, 0.28, 0.52].map((f, i) => {
@@ -185,7 +185,7 @@ export function Pines({ className, style, color = "#2C5A43" }: P & { color?: str
   };
   return (
     <svg viewBox="0 0 120 100" className={className} style={style} {...svgProps}>
-      <g fill={color}>{[tree(30, 62, 0), tree(62, 92, 1), tree(92, 70, 2)]}</g>
+      <g style={{ fill: color }}>{[tree(30, 62, 0), tree(62, 92, 1), tree(92, 70, 2)]}</g>
     </svg>
   );
 }
@@ -200,10 +200,10 @@ export function Cloud({ className, style, color = "#ffffff" }: P & { color?: str
 }
 
 /** Đàn chim nhỏ */
-export function Birds({ className, style, color = "#3A5A49" }: P & { color?: string }) {
+export function Birds({ className, style, color = "var(--qs-muted)" }: P & { color?: string }) {
   return (
     <svg viewBox="0 0 100 40" className={className} style={style} {...svgProps}>
-      <g fill="none" stroke={color} strokeWidth="2" strokeLinecap="round">
+      <g fill="none" style={{ stroke: color }} strokeWidth="2" strokeLinecap="round">
         <path d="M8,20 q6,-7 12,0 q6,-7 12,0" />
         <path d="M44,10 q5,-6 10,0 q5,-6 10,0" />
         <path d="M70,26 q4,-5 8,0 q4,-5 8,0" />
@@ -245,10 +245,10 @@ export function Lotus({ className, style }: P) {
 }
 
 /** Mây cát tường (tường vân) — nét vàng kim */
-export function CloudScroll({ className, style, color = "#C89B3C" }: P & { color?: string }) {
+export function CloudScroll({ className, style, color = "var(--qs-gold)" }: P & { color?: string }) {
   return (
     <svg viewBox="0 0 160 70" className={className} style={style} {...svgProps}>
-      <g fill="none" stroke={color} strokeWidth="3" strokeLinecap="round">
+      <g fill="none" style={{ stroke: color }} strokeWidth="3" strokeLinecap="round">
         <path d="M6,58 H120 C140,58 150,46 146,34 C142,22 126,20 120,30 C115,38 124,46 131,40" />
         <path d="M40,58 C28,58 22,46 28,36 C34,26 50,26 54,36 C57,44 50,50 44,46" />
         <path d="M70,58 C64,40 74,22 92,20 C110,18 120,32 114,42 C109,50 98,48 98,40 C98,34 106,33 108,38" />
@@ -288,7 +288,7 @@ type Slot = "content" | "cover" | "end";
 export function SlideDecor({ theme, slot = "content", alt = false }: { theme: QuoteTheme; slot?: Slot; alt?: boolean }) {
   const d = "qs-decor pointer-events-none absolute select-none";
   if (theme === "bien") {
-    if (slot === "cover") return <Waves className={cn(d, "bottom-0 left-0 h-16 w-full sm:h-24")} />;
+    if (slot === "cover") return <Waves className={cn(d, "bottom-0 left-0 h-16 w-full sm:h-24")} c1="rgba(255,255,255,.22)" c2="rgba(255,255,255,.18)" c3="rgba(255,255,255,.22)" />;
     return (
       <>
         <PalmLeaf className={cn(d, "qs-sway -right-10 -top-12 w-36 opacity-80 sm:w-48 lg:w-56")} />
@@ -299,7 +299,7 @@ export function SlideDecor({ theme, slot = "content", alt = false }: { theme: Qu
     );
   }
   if (theme === "nui") {
-    if (slot === "cover") return <Mountains className={cn(d, "bottom-0 left-0 h-24 w-full opacity-90 sm:h-36")} />;
+    if (slot === "cover") return <Mountains className={cn(d, "bottom-0 left-0 h-24 w-full sm:h-36")} c1="rgba(255,255,255,.07)" c2="rgba(255,255,255,.09)" c3="rgba(255,255,255,.12)" />;
     return (
       <>
         <Mountains className={cn(d, "bottom-0 left-0 h-14 w-full opacity-60 sm:h-20")} />
@@ -334,32 +334,32 @@ export function SceneArt({ theme, className }: { theme: QuoteTheme; className?: 
   const box = cn("qs-scene relative overflow-hidden", className);
   if (theme === "bien")
     return (
-      <div className={box} style={{ background: "linear-gradient(180deg,#FFE3B3 0%,#FFD2A0 32%,#8ED3DB 33%,#38A7B9 70%,#F2D6A6 71%,#EFCB91 100%)" }}>
-        <Sun className="absolute left-[12%] top-[6%] w-[26%] max-w-[120px]" color="#F7A93B" />
+      <div className={box} style={{ background: "linear-gradient(180deg,#FFE9DC 0%,#FFD3C0 32%,#CDEBE8 33%,#9AD6D3 70%,#FCE6D3 71%,#F8D6BC 100%)" }}>
+        <Sun className="absolute left-[12%] top-[6%] w-[26%] max-w-[120px]" color="#F59A62" />
         <Waves className="absolute left-0 top-[56%] h-[18%] w-full opacity-80" />
-        <PalmLeaf className="absolute -right-[8%] -top-[6%] w-[52%] max-w-[260px]" color="#2D6E52" />
-        <PalmLeaf className="absolute -left-[10%] top-[18%] w-[34%] max-w-[160px] -scale-x-100 opacity-80" color="#3E8A63" />
+        <PalmLeaf className="absolute -right-[8%] -top-[6%] w-[52%] max-w-[260px]" color="#7DB59F" />
+        <PalmLeaf className="absolute -left-[10%] top-[18%] w-[34%] max-w-[160px] -scale-x-100 opacity-80" color="#9CC9B6" />
         <Shell className="absolute bottom-[6%] left-[16%] w-[16%] max-w-[80px] rotate-12" />
         <Starfish className="absolute bottom-[8%] right-[18%] w-[15%] max-w-[72px] -rotate-12" />
       </div>
     );
   if (theme === "nui")
     return (
-      <div className={box} style={{ background: "linear-gradient(180deg,#E9F1EC 0%,#CFE0D6 45%,#9DBBA8 100%)" }}>
-        <Sun className="absolute right-[14%] top-[10%] w-[18%] max-w-[90px] opacity-70" color="#F2C46B" />
+      <div className={box} style={{ background: "linear-gradient(180deg,#FFF6F0 0%,#FFE8DD 50%,#FDD6C4 100%)" }}>
+        <Sun className="absolute right-[14%] top-[10%] w-[18%] max-w-[90px] opacity-80" color="#F59A62" />
         <Cloud className="qs-drift absolute left-[6%] top-[14%] w-[34%] max-w-[180px] opacity-90" />
         <Birds className="absolute left-[44%] top-[20%] w-[16%] max-w-[90px]" />
         <Mountains className="absolute bottom-0 left-0 h-[70%] w-full" />
         <Cloud className="qs-drift-slow absolute bottom-[24%] right-[4%] w-[40%] max-w-[220px] opacity-70" />
-        <Pines className="absolute bottom-0 left-[4%] w-[30%] max-w-[150px]" color="#24503A" />
-        <Pines className="absolute bottom-0 right-[2%] w-[22%] max-w-[110px]" color="#2C5A43" />
+        <Pines className="absolute bottom-0 left-[4%] w-[30%] max-w-[150px]" color="#A9C3AA" />
+        <Pines className="absolute bottom-0 right-[2%] w-[22%] max-w-[110px]" color="#C2D5C1" />
       </div>
     );
   if (theme === "di-san")
     return (
-      <div className={box} style={{ background: "radial-gradient(circle at 70% 30%,#F7D58C 0 12%,transparent 13%),linear-gradient(180deg,#F6E7C8 0%,#EFD9AE 60%,#BFD3B4 61%,#9DBB98 100%)" }}>
-        <CloudScroll className="absolute left-[6%] top-[10%] w-[34%] max-w-[180px]" color="#B8862B" />
-        <CloudScroll className="absolute right-[6%] top-[42%] w-[26%] max-w-[140px] -scale-x-100 opacity-70" color="#B8862B" />
+      <div className={box} style={{ background: "radial-gradient(circle at 70% 30%,#FBC7A4 0 12%,transparent 13%),linear-gradient(180deg,#FFF4EA 0%,#FDE5D2 60%,#F6D2C2 61%,#F1BFAE 100%)" }}>
+        <CloudScroll className="absolute left-[6%] top-[10%] w-[34%] max-w-[180px]" color="#E79A63" />
+        <CloudScroll className="absolute right-[6%] top-[42%] w-[26%] max-w-[140px] -scale-x-100 opacity-70" color="#E79A63" />
         <Lotus className="absolute bottom-[4%] left-[10%] w-[26%] max-w-[130px]" />
         <Lotus className="absolute bottom-[8%] right-[18%] w-[18%] max-w-[90px] opacity-90" />
       </div>

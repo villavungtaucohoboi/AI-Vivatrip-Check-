@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { autoQuoteTheme, detectTheme, foldText, quoteTheme } from "@/lib/quote-theme";
+import { dayImages } from "@/lib/ai-quote";
 import { sanitizeQuoteInput } from "@/lib/quote-sanitize";
 import { SAMPLE_QUOTE, SAMPLE_SLIDE_QUOTE } from "@/lib/quote-sample";
 
@@ -48,4 +49,12 @@ test("sale chọn tay thắng tự nhận; giá trị lạ bị bỏ khi lưu", 
   assert.ok(ok.ok && ok.value.program.theme === "bien");
   const bad = sanitizeQuoteInput({ ...SAMPLE_QUOTE, program: { ...SAMPLE_QUOTE.program, theme: "<script>" } });
   assert.ok(bad.ok && !("theme" in bad.value.program));
+});
+
+test("ảnh ngày lịch trình: xen kẽ ảnh các điểm tham quan, tối đa 3/điểm, 6/ngày", () => {
+  const a = { images: ["a1", "a2", "a3", "a4"] };
+  const b = { images: ["b1", "b2"] };
+  assert.deepEqual(dayImages([a, b]), ["a1", "b1", "a2", "b2", "a3"]);
+  assert.deepEqual(dayImages([]), []);
+  assert.equal(dayImages([a, b, { images: ["c1", "c2", "c3"] }]).length, 6);
 });
