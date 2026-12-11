@@ -7,6 +7,7 @@ import { QuoteToolbar } from "@/components/quote/quote-toolbar";
 import { quotesDb, rowToQuote } from "@/lib/quote-db";
 import { isSlideQuote, publicQuote } from "@/lib/quote-public";
 import { optionImages } from "@/lib/quote-slides";
+import { quoteTheme } from "@/lib/quote-theme";
 import type { Quote } from "@/lib/quote-types";
 
 // TRANG BÁO GIÁ GỬI KHÁCH — <tên miền web>/bg/<code> (sau này có thể là baogia.vivatrip.vn). Đọc đúng 1 báo giá theo mã (service role).
@@ -49,9 +50,10 @@ export default async function QuotePublicPage({ params }: { params: Promise<{ co
   // Báo giá có lịch trình / bộ ảnh → bản trình chiếu (slide); báo giá cũ giữ nguyên bản A4 như trước
   if (isSlideQuote(q))
     return (
-      <main className="min-h-dvh bg-paper-dim pb-8 print:bg-white print:pb-0">
+      // Nền trang theo giao diện vùng (biển / núi / di sản…) — cùng màu với bộ slide
+      <main className={`qs-stage qs-t-${quoteTheme(q)} min-h-dvh pb-8 print:bg-white print:pb-0`}>
         <QuoteToolbar salePhone={q.sale_phone} fileName={fileName} />
-        <div className="sm:px-4 print:px-0">
+        <div className="sm:px-4 sm:pt-2 print:px-0 print:pt-0">
           <QuoteSlides quote={q} />
         </div>
       </main>

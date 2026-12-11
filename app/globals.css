@@ -64,3 +64,399 @@
     break-before: page;
   }
 }
+
+/* ===== Báo giá dạng SLIDE (components/quote/quote-slides.tsx) — giao diện theo vùng ===== */
+/* Mỗi giao diện chỉ đổi biến màu / font; bố cục dùng chung. Lớp qs-t-<giao diện> gắn ở bộ slide (và nền trang /bg). */
+.qs-t-mac-dinh {
+  --qs-title-solid: #1b211f;
+  --qs-stage: linear-gradient(180deg, #f3eee8, #f7f1ea);
+  --qs-surface: radial-gradient(120% 80% at 100% 0%, #fff1ec 0%, transparent 55%), linear-gradient(180deg, #fffdfb, #fbf6f1);
+  --qs-ink: #1b211f;
+  --qs-muted: #5b6560;
+  --qs-accent: #e8454f;
+  --qs-accent2: #eda36b;
+  --qs-gold: #c98a4b;
+  --qs-title-grad: linear-gradient(100deg, #1b211f, #3a2f2b);
+  --qs-script: #e8454f;
+  --qs-display: var(--qs-f-playfair), Georgia, serif;
+  --qs-title-weight: 700;
+  --qs-title-case: none;
+  --qs-title-track: 0;
+  --qs-card: rgba(255, 255, 255, 0.78);
+  --qs-card-line: rgba(234, 227, 219, 0.9);
+  --qs-soft: #fff1ec;
+  --qs-end: linear-gradient(135deg, #ef4f58 0%, #c7353f 55%, #8f2730 100%);
+  --qs-photo-pad: 6px;
+  --qs-photo-radius: 14px;
+  --qs-photo-frame: #fff;
+  --qs-cover-shade: linear-gradient(180deg, rgba(20, 16, 14, 0.25) 0%, rgba(20, 16, 14, 0.15) 40%, rgba(20, 16, 14, 0.82) 100%);
+  --qs-grain: none;
+}
+.qs-t-bien {
+  --qs-title-solid: #7a3f0c;
+  --qs-stage: radial-gradient(70% 50% at 50% 0%, #fff4dc 0%, transparent 70%), linear-gradient(180deg, #f6e4c4, #efd5a6);
+  --qs-surface: radial-gradient(90% 70% at 85% 10%, rgba(255, 255, 255, 0.75) 0%, transparent 60%), linear-gradient(165deg, #fff7e8 0%, #f8e7c8 50%, #efd2a2 100%);
+  --qs-ink: #3a2816;
+  --qs-muted: #7a5f45;
+  --qs-accent: #0f8ea3;
+  --qs-accent2: #e2733a;
+  --qs-gold: #c08a3e;
+  --qs-title-grad: linear-gradient(180deg, #a3601d 0%, #7a3f0c 55%, #5c2d08 100%);
+  --qs-script: #0f8ea3;
+  --qs-display: var(--qs-f-playfair), Georgia, serif;
+  --qs-title-weight: 800;
+  --qs-title-case: uppercase;
+  --qs-title-track: 0.02em;
+  --qs-card: rgba(255, 250, 240, 0.72);
+  --qs-card-line: rgba(255, 255, 255, 0.85);
+  --qs-soft: #e4f4f4;
+  --qs-end: linear-gradient(160deg, #1fa6b5 0%, #0d7c93 45%, #0a4f6e 100%);
+  --qs-photo-pad: 7px;
+  --qs-photo-radius: 6px;
+  --qs-photo-frame: #fffdf8;
+  --qs-cover-shade: linear-gradient(180deg, rgba(8, 40, 52, 0.2) 0%, rgba(8, 40, 52, 0.05) 35%, rgba(40, 22, 6, 0.78) 100%);
+  --qs-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .38 0 0 0 0 .18 0 0 0 .13 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.qs-t-nui {
+  --qs-title-solid: #1f4a36;
+  --qs-stage: linear-gradient(180deg, #e6ede6 0%, #d5e2d7 100%);
+  --qs-surface: radial-gradient(80% 60% at 20% 0%, rgba(255, 255, 255, 0.9) 0%, transparent 60%), linear-gradient(180deg, #f5f8f3 0%, #e7efe6 55%, #d6e3d6 100%);
+  --qs-ink: #1d2b23;
+  --qs-muted: #52645a;
+  --qs-accent: #2f6b4f;
+  --qs-accent2: #b7843b;
+  --qs-gold: #b7843b;
+  --qs-title-grad: linear-gradient(180deg, #2c5c45 0%, #1c3d2e 100%);
+  --qs-script: #a9772f;
+  --qs-display: var(--qs-f-cormorant), Georgia, serif;
+  --qs-title-weight: 700;
+  --qs-title-case: none;
+  --qs-title-track: 0;
+  --qs-card: rgba(255, 255, 255, 0.66);
+  --qs-card-line: rgba(255, 255, 255, 0.9);
+  --qs-soft: #e3eee5;
+  --qs-end: linear-gradient(170deg, #3d7a5c 0%, #24503a 50%, #142e22 100%);
+  --qs-photo-pad: 5px;
+  --qs-photo-radius: 18px;
+  --qs-photo-frame: rgba(255, 255, 255, 0.92);
+  --qs-cover-shade: linear-gradient(180deg, rgba(230, 240, 235, 0.25) 0%, rgba(16, 34, 26, 0.1) 40%, rgba(12, 30, 22, 0.85) 100%);
+  --qs-grain: none;
+}
+.qs-t-di-san {
+  --qs-title-solid: #8e1f24;
+  --qs-stage: radial-gradient(60% 40% at 50% 0%, #fbf1dc 0%, transparent 70%), linear-gradient(180deg, #efe1c6, #e8d6b4);
+  --qs-surface: radial-gradient(100% 80% at 100% 0%, rgba(255, 248, 232, 0.9) 0%, transparent 60%), linear-gradient(180deg, #fbf4e6 0%, #f4e8d0 100%);
+  --qs-ink: #2c1a13;
+  --qs-muted: #6e5546;
+  --qs-accent: #a3262a;
+  --qs-accent2: #c89b3c;
+  --qs-gold: #c89b3c;
+  --qs-title-grad: linear-gradient(180deg, #b12e30 0%, #7c1a1f 100%);
+  --qs-script: #b58424;
+  --qs-display: var(--qs-f-playfair), Georgia, serif;
+  --qs-title-weight: 700;
+  --qs-title-case: uppercase;
+  --qs-title-track: 0.04em;
+  --qs-card: rgba(255, 251, 242, 0.8);
+  --qs-card-line: rgba(200, 155, 60, 0.35);
+  --qs-soft: #f6e3d7;
+  --qs-end: radial-gradient(70% 60% at 80% 10%, #c23a37 0%, transparent 70%), linear-gradient(160deg, #a3262a 0%, #7a1a1e 60%, #4f1013 100%);
+  --qs-photo-pad: 6px;
+  --qs-photo-radius: 4px;
+  --qs-photo-frame: #fffaf0;
+  --qs-cover-shade: linear-gradient(180deg, rgba(60, 14, 10, 0.25) 0%, rgba(40, 12, 8, 0.1) 40%, rgba(40, 10, 8, 0.85) 100%);
+  --qs-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6 .04' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .36 0 0 0 0 .2 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.qs-stage {
+  background: var(--qs-stage);
+}
+.qs-deck .qs-slide {
+  color: var(--qs-ink);
+  background: var(--qs-grain), var(--qs-surface);
+  box-shadow: 0 24px 60px -28px rgba(40, 28, 12, 0.35), 0 2px 6px -2px rgba(40, 28, 12, 0.08);
+}
+.qs-muted {
+  color: var(--qs-muted);
+}
+.qs-accent {
+  color: var(--qs-accent);
+}
+.qs-bg-accent {
+  background: var(--qs-accent);
+}
+.qs-soft {
+  background: var(--qs-soft);
+}
+.qs-kicker {
+  color: var(--qs-accent);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.qs-title {
+  font-family: var(--qs-display);
+  font-weight: var(--qs-title-weight);
+  text-transform: var(--qs-title-case);
+  letter-spacing: var(--qs-title-track);
+  line-height: 1.08;
+  background-image: var(--qs-title-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  /* chữ hoa có dấu (Ẩ, Ỗ…) cao hơn → chừa chỗ để dấu không bị cắt */
+  padding-top: 0.08em;
+  overflow-wrap: anywhere;
+}
+.qs-t-nui .qs-title {
+  line-height: 1.02;
+}
+.qs-title-light {
+  background-image: linear-gradient(180deg, #fff 0%, #fff6e6 100%);
+  text-shadow: none;
+  filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.35));
+}
+.qs-script {
+  font-family: var(--qs-f-script), cursive;
+  font-weight: 700;
+  color: var(--qs-script);
+  line-height: 1.1;
+}
+.qs-display {
+  font-family: var(--qs-display);
+}
+.qs-card {
+  background: var(--qs-card);
+  border: 1px solid var(--qs-card-line);
+  border-radius: 20px;
+  box-shadow: 0 10px 30px -18px rgba(40, 28, 12, 0.35);
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+  backdrop-filter: blur(10px) saturate(1.15);
+}
+.qs-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  padding: 0.3rem 0.7rem;
+  background: var(--qs-card);
+  border: 1px solid var(--qs-card-line);
+}
+.qs-dot {
+  background: var(--qs-accent);
+  color: #fff;
+  box-shadow: 0 6px 16px -8px var(--qs-accent);
+}
+.qs-price {
+  background: var(--qs-end);
+  color: #fff;
+  box-shadow: 0 16px 30px -18px rgba(0, 0, 0, 0.5);
+}
+.qs-end {
+  background: var(--qs-end) !important;
+  color: #fff !important;
+}
+.qs-frame {
+  border: 1px solid color-mix(in srgb, var(--qs-gold) 55%, transparent);
+}
+.qs-frame-inner {
+  border: 1px solid color-mix(in srgb, var(--qs-gold) 28%, transparent);
+}
+.qs-blob-a {
+  background: color-mix(in srgb, var(--qs-accent) 12%, transparent);
+}
+.qs-blob-b {
+  background: color-mix(in srgb, var(--qs-accent2) 18%, transparent);
+}
+.qs-rule {
+  height: 3px;
+  width: 64px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, var(--qs-accent), var(--qs-accent2));
+}
+/* Ảnh khung polaroid — nghiêng bằng thuộc tính `rotate` (không đè transform của hiệu ứng xuất hiện) */
+.qs-photo {
+  background: var(--qs-photo-frame);
+  padding: var(--qs-photo-pad);
+  border-radius: calc(var(--qs-photo-radius) + 2px);
+  box-shadow: 0 18px 36px -16px rgba(30, 20, 8, 0.45), 0 2px 6px rgba(30, 20, 8, 0.12);
+}
+.qs-photo > img,
+.qs-photo > .qs-scene {
+  border-radius: var(--qs-photo-radius);
+}
+.qs-t-bien .qs-photo.qs-polaroid {
+  padding-bottom: calc(var(--qs-photo-pad) * 3);
+}
+.qs-t-di-san .qs-photo {
+  outline: 1px solid color-mix(in srgb, var(--qs-gold) 60%, transparent);
+  outline-offset: -3px;
+}
+.qs-tape::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 72px;
+  height: 20px;
+  translate: -50% 0;
+  rotate: -3deg;
+  background: rgba(255, 246, 222, 0.75);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  z-index: 2;
+}
+.qs-t-nui .qs-tape::before,
+.qs-t-mac-dinh .qs-tape::before {
+  display: none;
+}
+.qs-table tbody tr:nth-child(even):not(.qs-group) {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+/* Hiệu ứng: chỉ chạy khi JS đã bật (lớp qs-anim) và máy không yêu cầu giảm chuyển động */
+.qs-anim .qs-rv {
+  opacity: 0;
+  transform: translateY(26px);
+}
+.qs-anim .qs-rv.qs-in {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.9s ease var(--d, 0ms), transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms);
+}
+.qs-anim .qs-rv.qs-zoom {
+  transform: scale(0.94);
+}
+.qs-anim .qs-rv.qs-zoom.qs-in {
+  transform: none;
+}
+@keyframes qs-float {
+  50% {
+    transform: translateY(-7px);
+  }
+}
+@keyframes qs-sway {
+  50% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes qs-drift {
+  50% {
+    transform: translateX(14px);
+  }
+}
+@keyframes qs-kenburns {
+  to {
+    transform: scale(1.08);
+  }
+}
+.qs-float {
+  animation: qs-float 6s ease-in-out infinite;
+}
+.qs-float-slow {
+  animation: qs-float 9s ease-in-out infinite;
+}
+.qs-sway {
+  transform-origin: 80% 10%;
+  animation: qs-sway 8s ease-in-out infinite;
+}
+.qs-drift {
+  animation: qs-drift 14s ease-in-out infinite;
+}
+.qs-drift-slow {
+  animation: qs-drift 20s ease-in-out infinite;
+}
+.qs-kenburns {
+  animation: qs-kenburns 24s ease-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qs-float,
+  .qs-float-slow,
+  .qs-sway,
+  .qs-drift,
+  .qs-drift-slow,
+  .qs-kenburns {
+    animation: none;
+  }
+  .qs-anim .qs-rv {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media print {
+  .qs-float,
+  .qs-float-slow,
+  .qs-sway,
+  .qs-drift,
+  .qs-drift-slow,
+  .qs-kenburns {
+    animation: none !important;
+  }
+  .qs-rv {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .qs-card {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: color-mix(in srgb, var(--qs-card) 40%, #fff);
+  }
+  .qs-stage {
+    background: #fff !important;
+  }
+  /* Chữ tô gradient (background-clip:text) in ra PDF bị vệt kẻ ngang → in bằng màu đặc */
+  .qs-title {
+    background: none !important;
+    color: var(--qs-title-solid);
+  }
+  .qs-title.qs-title-light {
+    color: #fff;
+    filter: none;
+  }
+  .qs-deck .qs-slide {
+    box-shadow: none;
+  }
+}
+/* Cỡ chữ tiêu đề co giãn theo màn hình; --qs-tscale bù cho font từng giao diện (Cormorant nhỏ mắt hơn → phóng to) */
+.qs-deck {
+  --qs-tscale: 1;
+}
+.qs-t-bien,
+.qs-t-di-san {
+  --qs-tscale: 0.9;
+}
+.qs-t-nui {
+  --qs-tscale: 1.18;
+}
+.qs-h-cover {
+  font-size: calc(var(--qs-tscale) * clamp(34px, 5.6vw, 66px));
+}
+.qs-h-xl {
+  font-size: calc(var(--qs-tscale) * clamp(28px, 3.8vw, 46px));
+}
+.qs-h-lg {
+  font-size: calc(var(--qs-tscale) * clamp(24px, 2.8vw, 34px));
+}
+.qs-h-md {
+  font-size: calc(var(--qs-tscale) * clamp(21px, 2.3vw, 28px));
+}
+.qs-s-lg {
+  font-size: clamp(28px, 3.3vw, 42px);
+}
+.qs-s-md {
+  font-size: clamp(22px, 2.4vw, 30px);
+}
+@media print {
+  .qs-h-cover { font-size: calc(var(--qs-tscale) * 56px); }
+  .qs-h-xl { font-size: calc(var(--qs-tscale) * 40px); }
+  .qs-h-lg { font-size: calc(var(--qs-tscale) * 30px); }
+  .qs-h-md { font-size: calc(var(--qs-tscale) * 26px); }
+  .qs-s-lg { font-size: 36px; }
+  .qs-s-md { font-size: 26px; }
+}
+/* Số kiểu chữ in hoa (Playfair mặc định dùng số kiểu cổ — giá tiền khó đọc) */
+.qs-title,
+.qs-display {
+  font-variant-numeric: lining-nums;
+}

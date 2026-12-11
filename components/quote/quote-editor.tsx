@@ -7,7 +7,7 @@ import { ArrowDown, ArrowLeft, ArrowUp, Copy, CopyPlus, ExternalLink, FileDown, 
 import { toast } from "sonner";
 import { nightsBetween } from "@/lib/quote-calc";
 import { quoteUrl, zaloMessage } from "@/lib/quote-link";
-import { emptyOption, newId, type Quote, type QuoteInput, type QuoteOption } from "@/lib/quote-types";
+import { emptyOption, newId, type Quote, type QuoteInput, type QuoteOption, type QuoteTheme } from "@/lib/quote-types";
 import { applyPick, type ProductPick } from "@/lib/quote-edit";
 import { createSaveQueue } from "@/lib/save-queue";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -15,6 +15,7 @@ import { QuoteDocument } from "@/components/quote/quote-document";
 import { QuoteSlides } from "@/components/quote/quote-slides";
 import { GalleryEditor, ItineraryEditor, ProfitBox, StringListEditor } from "@/components/quote/slide-editors";
 import { isSlideQuote } from "@/lib/quote-public";
+import { QUOTE_THEMES, autoQuoteTheme } from "@/lib/quote-theme";
 import { OptionEditor } from "@/components/quote/option-editor";
 import { Field, NumIn, TextIn, fieldCls } from "@/components/quote/fields";
 import { cn } from "@/lib/utils";
@@ -262,6 +263,7 @@ export function QuoteEditor({ id }: { id: string }) {
                   <TextIn value={q.program.tagline ?? ""} onChange={(v) => setProgram({ tagline: v })} placeholder="VD: 2 ngày gắn kết giữa núi rừng Ba Vì" />
                 </Field>
               )}
+              {slide && <ThemePicker value={q.program.theme} auto={autoQuoteTheme(q)} onChange={(theme) => setProgram({ theme })} />}
               <Field label="Lịch trình tóm tắt (tuỳ chọn)" className="sm:col-span-4">
                 <textarea
                   value={q.program.itinerary_note}
@@ -384,7 +386,7 @@ export function QuoteEditor({ id }: { id: string }) {
               <Copy className="h-3.5 w-3.5" /> Xem trước — đúng như khách thấy
             </p>
             {slide ? (
-              <QuoteSlides quote={{ ...q, number: meta.number, created_at: meta.created_at, updated_at: meta.updated_at }} />
+              <QuoteSlides animate={false} quote={{ ...q, number: meta.number, created_at: meta.created_at, updated_at: meta.updated_at }} />
             ) : (
               <QuoteDocument quote={{ ...q, number: meta.number, created_at: meta.created_at, updated_at: meta.updated_at }} />
             )}
@@ -431,5 +433,44 @@ function IconBtn({ label, onClick, icon, danger }: { label: string; onClick: () 
     <button type="button" onClick={onClick} aria-label={label} title={label} className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-white", danger ? "text-danger" : "text-ink-muted")}>
       {icon}
     </button>
+  );
+}
+
+/** Chọn giao diện slide: Tự động (theo địa điểm) hoặc chọn tay — biển / núi rừng / di sản / mặc định */
+function ThemePicker({ value, auto, onChange }: { value: QuoteTheme | undefined; auto: QuoteTheme; onChange: (v: QuoteTheme | undefined) => void }) {
+  const autoLabel = QUOTE_THEMES.find((t) => t.id === auto)?.label ?? "";
+  const swatch: Record<QuoteTheme, string> = {
+    bien: "linear-gradient(135deg,#F8E7C8,#3FB0BF)",
+    nui: "linear-gradient(135deg,#E7EFE6,#2F6B4F)",
+    "di-san": "linear-gradient(135deg,#F4E8D0,#A3262A)",
+    "mac-dinh": "linear-gradient(135deg,#FFF1EC,#EF4F58)",
+  };
+  const opts: { id: QuoteTheme | undefined; label: string; hint: string; bg: string }[] = [
+    { id: undefined, label: `Tự động · ${autoLabel}`, hint: "Theo tên chương trình, địa điểm, điểm tham quan", bg: swatch[auto] },
+    ...QUOTE_THEMES.map((t) => ({ id: t.id as QuoteTheme | undefined, label: t.label, hint: t.hint, bg: swatch[t.id] })),
+  ];
+  return (
+    <div className="sm:col-span-4">
+      <p className="text-[11.5px] font-semibold text-ink-muted">Giao diện slide (màu, font, hoạ tiết theo vùng)</p>
+      <div className="mt-1 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Giao diện slide">
+        {opts.map((o) => {
+          const on = value === o.id;
+          return (
+            <button
+              key={o.id ?? "auto"}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              title={o.hint}
+              onClick={() => onChange(o.id)}
+              className={cn("inline-flex h-9 items-center gap-2 rounded-full border px-3 text-[12.5px] font-bold", on ? "border-teal bg-teal-light text-teal-dark" : "border-border bg-white text-ink")}
+            >
+              <span className="h-4 w-4 rounded-full ring-1 ring-black/10" style={{ background: o.bg }} />
+              {o.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }

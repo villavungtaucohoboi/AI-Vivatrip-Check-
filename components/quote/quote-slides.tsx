@@ -1,12 +1,17 @@
 // BÁO GIÁ DẠNG SLIDE (trình chiếu) — trang khách /bg/<mã> khi báo giá có lịch trình / bộ ảnh.
-// Không dùng hook → render ở server (không gửi dữ liệu báo giá xuống trình duyệt). Không thư viện nặng:
-// điện thoại = các slide xếp dọc (cuộn bắt dính), màn hình lớn = khung 16:9, In / Tải PDF = mỗi slide 1 trang A4 ngang.
-import { CalendarDays, Check, CheckCircle2, Mail, MapPin, MessageCircle, Moon, Phone, Sun, Sunrise, Users, Utensils, XCircle } from "lucide-react";
+// Render ở server (không gửi dữ liệu báo giá xuống trình duyệt); chỉ phần hiệu ứng xuất hiện là client (slide-reveal).
+// GIAO DIỆN THEO VÙNG (lib/quote-theme.ts): biển / núi rừng / di sản – đồng quê / mặc định — đổi màu, font, hoạ tiết; bố cục dùng chung.
+// Điện thoại = các slide xếp dọc, màn hình lớn = khung ngang, In / Tải PDF = mỗi slide 1 trang A4 ngang (không hiệu ứng).
+import { CalendarDays, Check, CheckCircle2, Mail, MapPin, MessageCircle, Moon, Phone, Sparkles, Sun, Sunrise, Users, Utensils, XCircle } from "lucide-react";
 import { buildSlides, dayLabel, type Slide } from "@/lib/quote-slides";
+import { quoteTheme } from "@/lib/quote-theme";
 import { thumbOf } from "@/lib/img-url";
-import { COMPANY, type Quote, type QuoteInput } from "@/lib/quote-types";
+import { COMPANY, type Quote, type QuoteInput, type QuoteTheme } from "@/lib/quote-types";
 import { vnd } from "@/lib/tour-utils";
 import { cn } from "@/lib/utils";
+import { slideFontVars } from "@/components/quote/slide-fonts";
+import { CloudScroll, Lotus, Mountains, PalmLeaf, Pines, SceneArt, SlideDecor, Starfish, Waves } from "@/components/quote/slide-decor";
+import { SlideReveal } from "@/components/quote/slide-reveal";
 
 type DeckQuote = QuoteInput & Partial<Pick<Quote, "number" | "updated_at" | "created_at">>;
 
@@ -21,36 +26,42 @@ const PRINT_CSS = `
   .qs-slide:last-child{break-after:auto}
 }`;
 
-export function QuoteSlides({ quote }: { quote: DeckQuote }) {
+/** `animate`: hiệu ứng xuất hiện khi cuộn — tắt ở khung xem trước trong trình soạn (dữ liệu đổi liên tục) */
+export function QuoteSlides({ quote, animate = true }: { quote: DeckQuote; animate?: boolean }) {
   const slides = buildSlides(quote);
+  const theme = quoteTheme(quote);
   return (
-    <div className="qs-deck mx-auto flex w-full max-w-[1120px] flex-col gap-4 sm:gap-6 print:max-w-none print:gap-0">
+    <div data-theme={theme} className={cn("qs-deck mx-auto flex w-full max-w-[1120px] flex-col gap-5 sm:gap-8 print:max-w-none print:gap-0", `qs-t-${theme}`, slideFontVars)}>
       <style>{PRINT_CSS}</style>
+      {animate && <SlideReveal />}
       {slides.map((s, i) => (
-        <SlideView key={i} s={s} n={i + 1} total={slides.length} q={quote} />
+        <SlideView key={i} s={s} n={i + 1} total={slides.length} q={quote} theme={theme} />
       ))}
     </div>
   );
 }
 
-function SlideView({ s, n, total, q }: { s: Slide; n: number; total: number; q: DeckQuote }) {
+type Ctx = { n: number; total: number; theme: QuoteTheme };
+
+function SlideView({ s, n, total, q, theme }: { s: Slide; q: DeckQuote } & Ctx) {
+  const c = { n, total, theme };
   switch (s.kind) {
     case "cover":
-      return <Cover s={s} />;
+      return <Cover s={s} theme={theme} />;
     case "overview":
-      return <Overview s={s} n={n} total={total} />;
+      return <Overview s={s} c={c} />;
     case "day":
-      return <Day s={s} n={n} total={total} />;
+      return <Day s={s} c={c} />;
     case "option":
-      return <OptionSlide s={s} n={n} total={total} />;
+      return <OptionSlide s={s} c={c} />;
     case "compare":
-      return <Compare s={s} n={n} total={total} />;
+      return <Compare s={s} c={c} />;
     case "price":
-      return <Price s={s} n={n} total={total} vatRate={q.vat_rate} />;
+      return <Price s={s} c={c} vatRate={q.vat_rate} />;
     case "terms":
-      return <Terms s={s} n={n} total={total} />;
+      return <Terms s={s} c={c} />;
     case "contact":
-      return <Contact s={s} />;
+      return <Contact s={s} theme={theme} />;
   }
 }
 
@@ -60,8 +71,8 @@ function Box({ children, className, fixed = true, flow = false }: { children: Re
   return (
     <section
       className={cn(
-        "qs-slide relative w-full overflow-hidden bg-white text-ink shadow-card sm:rounded-[28px] print:w-[297mm] print:rounded-none print:shadow-none",
-        fixed ? "lg:min-h-[600px] print:h-[210mm]" : "lg:min-h-[600px] print:min-h-[210mm]",
+        "qs-slide relative isolate w-full overflow-hidden sm:rounded-[28px] print:w-[297mm] print:rounded-none",
+        fixed ? "lg:min-h-[620px] print:h-[210mm] print:min-h-0" : "lg:min-h-[620px] print:min-h-[210mm]",
         flow && "qs-flow",
         className
       )}
@@ -72,49 +83,126 @@ function Box({ children, className, fixed = true, flow = false }: { children: Re
 }
 
 function Counter({ n, total, light }: { n: number; total: number; light?: boolean }) {
-  return <span className={cn("absolute right-4 top-4 z-10 rounded-full px-2 py-0.5 text-[10.5px] font-bold tabular-nums print:hidden", light ? "bg-black/30 text-white" : "bg-paper-dim text-ink-muted")}>{n}/{total}</span>;
+  return (
+    <span className={cn("absolute right-4 top-4 z-20 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold tabular-nums print:hidden", light ? "bg-black/30 text-white backdrop-blur" : "qs-chip qs-muted")}>
+      {n}/{total}
+    </span>
+  );
 }
 
-function Kicker({ children }: { children: React.ReactNode }) {
-  return <p className="text-[11.5px] font-extrabold uppercase tracking-[0.18em] text-teal">{children}</p>;
+/** Tiêu đề kiểu tạp chí: chữ serif lớn + dòng chữ viết tay (trên hoặc dưới) */
+function Heading({ kicker, script, title, size = "lg", scriptBelow = false, as: H = "h2", className }: { kicker?: React.ReactNode; script?: string; title: string; size?: "xl" | "lg" | "md"; scriptBelow?: boolean; as?: "h1" | "h2"; className?: string }) {
+  const sc = script ? <p className={cn("qs-script", size === "md" ? "qs-s-md" : "qs-s-lg", scriptBelow ? "-mt-1 pl-[12%]" : "-mb-0.5")}>{script}</p> : null;
+  return (
+    <div className={cn("qs-rv", className)}>
+      {kicker && <p className="qs-kicker mb-1">{kicker}</p>}
+      {!scriptBelow && sc}
+      <H className={cn("qs-title", size === "xl" ? "qs-h-xl" : size === "md" ? "qs-h-md" : "qs-h-lg")}>{title}</H>
+      {scriptBelow && sc}
+    </div>
+  );
 }
 
 function Img({ src, alt, className, small, eager }: { src: string; alt: string; className?: string; small?: boolean; eager?: boolean }) {
-  if (!src) return <div className={cn("bg-gradient-to-br from-sand-light via-teal-light to-sand-light", className)} />;
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={small ? thumbOf(src) : src} alt={alt} loading={eager ? "eager" : "lazy"} decoding="async" className={cn("object-cover", className)} />;
 }
 
+type Spot = { l?: string; r?: string; t?: string; b?: string; w: string; h: string; rot: number };
+
+/** Vị trí các ảnh trong khung ghép (theo %), nghiêng nhẹ như ảnh polaroid dán tường */
+const LAYOUTS: Record<number, Spot[]> = {
+  1: [{ l: "6%", t: "7%", w: "88%", h: "84%", rot: -1.5 }],
+  2: [
+    { l: "4%", t: "5%", w: "74%", h: "70%", rot: -2.5 },
+    { r: "4%", b: "5%", w: "46%", h: "44%", rot: 3.5 },
+  ],
+  3: [
+    { l: "4%", t: "8%", w: "70%", h: "62%", rot: -2 },
+    { r: "4%", t: "4%", w: "36%", h: "36%", rot: 4 },
+    { r: "7%", b: "5%", w: "46%", h: "42%", rot: -3 },
+  ],
+  4: [
+    { l: "4%", t: "5%", w: "84%", h: "60%", rot: -1.5 },
+    { l: "3%", b: "4%", w: "31%", h: "34%", rot: -4 },
+    { l: "35%", b: "6%", w: "31%", h: "34%", rot: 2.5 },
+    { r: "3%", b: "3%", w: "31%", h: "34%", rot: -2 },
+  ],
+};
+
+/** Khung ghép ảnh polaroid; chưa có ảnh → tranh minh hoạ theo giao diện */
+function Collage({ images, alt, theme, max = 3, className }: { images: string[]; alt: string; theme: QuoteTheme; max?: number; className?: string }) {
+  const imgs = images.slice(0, max);
+  const spots = LAYOUTS[Math.max(1, imgs.length)];
+  return (
+    <div className={cn("relative", className)}>
+      {spots.map((p, i) => (
+        <figure
+          key={i}
+          className={cn("qs-photo qs-polaroid qs-rv qs-zoom absolute m-0", i === 0 && "qs-tape")}
+          style={{ left: p.l, right: p.r, top: p.t, bottom: p.b, width: p.w, height: p.h, rotate: `${p.rot}deg`, zIndex: i + 1, ["--d" as string]: `${120 + i * 140}ms` }}
+        >
+          {imgs[i] ? <Img src={imgs[i]} alt={alt} small={i > 0} className="block h-full w-full" /> : <SceneArt theme={theme} className="h-full w-full" />}
+        </figure>
+      ))}
+    </div>
+  );
+}
+
 const stripDayPrefix = (t: string) => t.replace(/^ngày\s*\d+\s*[:\-–·.]\s*/i, "").trim() || t;
+const pad2 = (n: number) => String(n).padStart(2, "0");
 
 // ------------------------------------------------------------------ slide
 
-function Cover({ s }: { s: Extract<Slide, { kind: "cover" }> }) {
+function Cover({ s, theme }: { s: Extract<Slide, { kind: "cover" }>; theme: QuoteTheme }) {
   const dur = s.nights ? `${s.nights + 1} ngày ${s.nights} đêm` : "";
   return (
-    <Box className="flex min-h-[86svh] flex-col bg-ink text-white lg:min-h-[620px]">
-      {s.hero ? <Img src={s.hero} alt={s.title} eager className="absolute inset-0 h-full w-full" /> : <div className="absolute inset-0 bg-gradient-to-br from-teal via-teal-dark to-sand-dark" />}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/20" />
+    <Box className="flex min-h-[88svh] flex-col text-white lg:min-h-[640px]">
+      <div className="absolute inset-0 -z-10 overflow-hidden">
+        {s.hero ? <Img src={s.hero} alt={s.title} eager className="qs-kenburns h-full w-full" /> : <SceneArt theme={theme} className="h-full w-full" />}
+      </div>
+      <div className="absolute inset-0 -z-10" style={{ background: "var(--qs-cover-shade)" }} />
+      <SlideDecor theme={theme} slot="cover" />
+      {/* Màn hình lớn: 2 ảnh phụ dán chéo góc phải */}
+      {s.extras.length > 0 && (
+        <div className="absolute right-[5%] top-[16%] hidden h-[46%] w-[30%] lg:block print:block">
+          {s.extras.map((u, i) => (
+            <figure
+              key={u}
+              className="qs-photo qs-polaroid qs-rv qs-zoom absolute m-0"
+              style={{ width: "78%", height: "72%", right: i ? "34%" : "0", top: i ? "36%" : "0", rotate: `${i ? -5 : 4}deg`, ["--d" as string]: `${500 + i * 180}ms` }}
+            >
+              <Img src={u} alt={s.title} small className="block h-full w-full" />
+            </figure>
+          ))}
+        </div>
+      )}
       <div className="relative flex flex-1 flex-col justify-between p-6 sm:p-10 print:p-[14mm]">
         <div className="flex items-start justify-between gap-3">
-          <span className="rounded-2xl bg-white/95 px-3 py-2 shadow-float">
+          <span className="qs-rv rounded-2xl bg-white/95 px-3 py-2 shadow-float">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/vivatrip-logo.png" alt="VivaTrip" className="h-7 w-auto sm:h-9" />
           </span>
-          <span className="text-right text-[10.5px] font-bold uppercase tracking-[0.2em] text-white/80">
+          <span className="qs-rv text-right text-[10.5px] font-bold uppercase tracking-[0.22em] text-white/85" style={{ ["--d" as string]: "120ms" }}>
             Báo giá chương trình
-            {s.number ? <span className="block tracking-normal text-white/60">Số {s.number}</span> : null}
+            {s.number ? <span className="block tracking-normal text-white/70">Số {s.number}</span> : null}
           </span>
         </div>
-        <div className="pt-24">
+        <div className="max-w-[46rem] pb-6 pt-24 sm:pb-10 lg:max-w-[60%] print:max-w-[62%]">
           {s.customer && (
-            <p className="mb-2 text-[13px] text-white/85">
-              Kính gửi: <b className="text-white">{s.customer}</b>
+            <p className="qs-rv qs-script qs-s-md mb-1 !text-white/95 drop-shadow" style={{ ["--d" as string]: "150ms" }}>
+              Dành riêng cho {s.customer}
             </p>
           )}
-          <h1 className="max-w-4xl font-display text-[34px] font-bold leading-[1.1] drop-shadow sm:text-[52px] print:text-[46px]">{s.title}</h1>
-          {s.tagline && <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-white/90 sm:text-[18px]">{s.tagline}</p>}
-          <div className="mt-5 flex flex-wrap gap-2 text-[13px] font-bold">
+          <h1 className="qs-title qs-title-light qs-h-cover qs-rv" style={{ ["--d" as string]: "250ms" }}>
+            {s.title}
+          </h1>
+          {s.tagline && (
+            <p className="qs-rv mt-4 max-w-2xl border-l-2 border-white/60 pl-4 text-[15px] leading-relaxed text-white/90 sm:text-[17.5px]" style={{ ["--d" as string]: "380ms" }}>
+              {s.tagline}
+            </p>
+          )}
+          <div className="qs-rv mt-5 flex flex-wrap gap-2 text-[13px] font-bold" style={{ ["--d" as string]: "480ms" }}>
             {s.dates && (
               <Chip>
                 <CalendarDays className="h-4 w-4" /> {s.dates}
@@ -134,36 +222,44 @@ function Cover({ s }: { s: Extract<Slide, { kind: "cover" }> }) {
 }
 
 function Chip({ children }: { children: React.ReactNode }) {
-  return <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 ring-1 ring-white/30 backdrop-blur">{children}</span>;
+  return <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 ring-1 ring-white/35 backdrop-blur-md">{children}</span>;
 }
 
-function Overview({ s, n, total }: { s: Extract<Slide, { kind: "overview" }>; n: number; total: number }) {
-  const two = s.days.length > 4;
+function Overview({ s, c }: { s: Extract<Slide, { kind: "overview" }>; c: Ctx }) {
+  // Ít ngày → danh sách bên trái + khung ghép ảnh bên phải; nhiều ngày → danh sách 2 cột toàn khung
+  const side = s.days.length <= 5;
+  const nights = s.days.length - 1;
   return (
-    <Box className="bg-paper">
-      <Counter n={n} total={total} />
-      <div className="flex h-full flex-col p-6 sm:p-10 print:p-[14mm]">
-        <Kicker>Tổng quan</Kicker>
-        <h2 className="mt-1 font-display text-[26px] font-bold sm:text-[34px]">Hành trình {s.days.length} ngày</h2>
-        <ol className={cn("mt-6 grid gap-x-8 gap-y-4", two && "lg:grid-cols-2 print:grid-cols-2")}>
-          {s.days.map((d) => (
-            <li key={d.n} className="flex gap-3.5">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal font-display text-[17px] font-bold text-white">{d.n}</span>
-              <div className="min-w-0">
-                <p className="text-[11.5px] font-semibold text-ink-muted">{dayLabel(d.date)}</p>
-                <p className="font-bold leading-snug">{stripDayPrefix(d.title)}</p>
-                {d.places.length > 0 && <p className="mt-0.5 text-[12.5px] text-ink-muted">{d.places.join(" · ")}</p>}
+    <Box className={cn(side && "lg:grid lg:grid-cols-[1.15fr_0.85fr] print:grid print:grid-cols-[1.15fr_0.85fr]")}>
+      <SlideDecor theme={c.theme} />
+      <Counter n={c.n} total={c.total} />
+      <div className="relative flex h-full flex-col p-6 pb-20 sm:p-10 sm:pb-24 print:p-[14mm] print:pb-[22mm]">
+        <Heading kicker="Tổng quan" title="Hành trình" script={nights > 0 ? `${s.days.length} ngày ${nights} đêm đáng nhớ` : `${s.days.length} ngày`} size="xl" scriptBelow />
+        <ol className={cn("mt-6 grid gap-3 sm:gap-4", !side && "lg:grid-cols-2 print:grid-cols-2")}>
+          {s.days.map((d, i) => (
+            <li key={d.n} className="qs-card qs-rv flex gap-4 p-3.5 sm:p-4" style={{ ["--d" as string]: `${100 + i * 90}ms` }}>
+              <span className="qs-display qs-accent w-12 shrink-0 text-center text-[34px] font-bold leading-none sm:text-[40px]">{pad2(d.n)}</span>
+              <div className="min-w-0 border-l pl-4" style={{ borderColor: "var(--qs-card-line)" }}>
+                {d.date && <p className="qs-muted text-[12px] font-semibold">{dayLabel(d.date)}</p>}
+                <p className="text-[15px] font-bold leading-snug">{stripDayPrefix(d.title)}</p>
+                {d.places.length > 0 && (
+                  <p className="qs-muted mt-0.5 flex items-start gap-1 text-[12.5px]">
+                    <MapPin className="qs-accent mt-0.5 h-3.5 w-3.5 shrink-0" /> {d.places.join(" · ")}
+                  </p>
+                )}
               </div>
             </li>
           ))}
         </ol>
       </div>
+      {side && <Collage images={s.images} alt="Hành trình" theme={c.theme} className="hidden lg:block lg:min-h-[620px] print:block print:h-full print:min-h-0" />}
     </Box>
   );
 }
 
-function Day({ s, n, total }: { s: Extract<Slide, { kind: "day" }>; n: number; total: number }) {
+function Day({ s, c }: { s: Extract<Slide, { kind: "day" }>; c: Ctx }) {
   const d = s.day;
+  const alt = s.n % 2 === 0;
   const parts = [
     { label: "Sáng", text: d.morning, icon: Sunrise },
     { label: "Chiều", text: d.afternoon, icon: Sun },
@@ -171,37 +267,35 @@ function Day({ s, n, total }: { s: Extract<Slide, { kind: "day" }>; n: number; t
   ].filter((p) => p.text);
   return (
     <Box className="lg:grid lg:grid-cols-[1.05fr_1fr] print:grid print:grid-cols-[1.05fr_1fr]">
-      <Counter n={n} total={total} light />
-      <DayImages images={s.images} alt={d.places[0] || d.title} />
-      <div className="flex min-h-0 flex-col p-5 sm:p-8 print:p-[10mm]">
-        <Kicker>
-          Ngày {s.n}
-          {d.date ? ` · ${dayLabel(d.date)}` : ""}
-        </Kicker>
-        <h2 className="mt-1 font-display text-[24px] font-bold leading-tight sm:text-[30px]">{stripDayPrefix(d.title)}</h2>
-        <ol className="mt-4 space-y-3.5">
+      <SlideDecor theme={c.theme} alt={alt} />
+      <Counter n={c.n} total={c.total} />
+      <Collage images={s.images} alt={d.places[0] || d.title} theme={c.theme} className={cn("h-[300px] sm:h-[420px] lg:h-auto lg:min-h-[620px] print:h-full print:min-h-0", alt && "lg:order-2 print:order-2")} />
+      <div className="relative flex min-h-0 flex-col px-5 pb-20 pt-2 sm:px-9 sm:pb-24 lg:justify-center lg:py-10 lg:pb-20 print:justify-center print:px-[10mm] print:py-[10mm] print:pb-[18mm]">
+        <Heading kicker={d.date ? dayLabel(d.date) : undefined} script={`Ngày ${s.n}`} title={stripDayPrefix(d.title)} />
+        <ol className="qs-card qs-rv relative mt-5 space-y-4 p-4 sm:p-5" style={{ ["--d" as string]: "160ms" }}>
+          {parts.length > 1 && <span className="absolute bottom-8 left-[33px] top-8 w-px sm:left-[37px]" style={{ background: "var(--qs-card-line)" }} aria-hidden />}
           {parts.map(({ label, text, icon: Icon }) => (
-            <li key={label} className="flex gap-3">
-              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sand-light text-sand-dark">
+            <li key={label} className="relative flex gap-3">
+              <span className="qs-dot relative mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full">
                 <Icon className="h-4 w-4" />
               </span>
               <div className="min-w-0">
-                <p className="text-[11px] font-extrabold uppercase tracking-wider text-ink-muted">{label}</p>
-                <p className="whitespace-pre-line text-[14px] leading-relaxed lg:text-[13.5px] print:text-[12px]">{text}</p>
+                <p className="qs-accent text-[11px] font-extrabold uppercase tracking-[0.16em]">{label}</p>
+                <p className="whitespace-pre-line text-[14.5px] leading-relaxed lg:text-[14px] print:text-[12px]">{text}</p>
               </div>
             </li>
           ))}
         </ol>
         {(d.meals || d.places.length > 0) && (
-          <div className="mt-auto flex flex-wrap gap-1.5 pt-4 text-[12px] font-semibold">
+          <div className="qs-rv mt-4 flex flex-wrap gap-1.5 text-[12.5px] font-semibold" style={{ ["--d" as string]: "260ms" }}>
             {d.meals && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-teal-light px-2.5 py-1 text-teal-dark">
-                <Utensils className="h-3.5 w-3.5" /> {d.meals}
+              <span className="qs-chip">
+                <Utensils className="qs-accent h-3.5 w-3.5" /> {d.meals}
               </span>
             )}
             {d.places.map((p) => (
-              <span key={p} className="inline-flex items-center gap-1 rounded-full bg-paper-dim px-2.5 py-1 text-ink">
-                <MapPin className="h-3.5 w-3.5 text-teal" /> {p}
+              <span key={p} className="qs-chip">
+                <MapPin className="qs-accent h-3.5 w-3.5" /> {p}
               </span>
             ))}
           </div>
@@ -211,77 +305,57 @@ function Day({ s, n, total }: { s: Extract<Slide, { kind: "day" }>; n: number; t
   );
 }
 
-function DayImages({ images, alt }: { images: string[]; alt: string }) {
-  const [a, ...rest] = images;
-  const small = rest.slice(0, 2);
-  return (
-    <div className="relative grid h-64 gap-1 overflow-hidden sm:h-80 lg:h-full print:h-full" style={{ gridTemplateRows: small.length ? "minmax(0,2fr) minmax(0,1fr)" : "minmax(0,1fr)" }}>
-      <Img src={a ?? ""} alt={alt} className="h-full min-h-0 w-full" />
-      {small.length > 0 && (
-        <div className={cn("grid min-h-0 gap-1", small.length === 2 && "grid-cols-2")}>
-          {small.map((u) => (
-            <Img key={u} src={u} alt={alt} small className="h-full w-full" />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function OptionSlide({ s, n, total }: { s: Extract<Slide, { kind: "option" }>; n: number; total: number }) {
+function OptionSlide({ s, c }: { s: Extract<Slide, { kind: "option" }>; c: Ctx }) {
   const o = s.option;
-  const [cover, ...more] = s.images;
-  const thumbs = more.slice(0, 4);
+  const hl = o.highlights.filter(Boolean);
   return (
-    <Box className="lg:grid lg:grid-cols-[1.3fr_1fr] print:grid print:grid-cols-[1.3fr_1fr]">
-      <Counter n={n} total={total} light />
-      <div className="grid h-72 gap-1 overflow-hidden sm:h-96 lg:h-full print:h-full" style={{ gridTemplateRows: thumbs.length ? "minmax(0,3fr) minmax(0,1fr)" : "minmax(0,1fr)" }}>
-        <Img src={cover ?? ""} alt={o.name} className="h-full min-h-0 w-full" />
-        {thumbs.length > 0 && (
-          <div className="grid min-h-0 gap-1" style={{ gridTemplateColumns: `repeat(${thumbs.length}, minmax(0,1fr))` }}>
-            {thumbs.map((u) => (
-              <Img key={u} src={u} alt={o.name} small className="h-full w-full" />
-            ))}
-          </div>
-        )}
-      </div>
-      <div className="flex min-h-0 flex-col p-5 sm:p-8 print:p-[10mm]">
-        <div className="flex flex-wrap items-center gap-2">
-          <Kicker>
-            Phương án {s.index}
-            {s.count > 1 ? `/${s.count}` : ""}
-          </Kicker>
-          {s.best && <span className="rounded-full bg-teal px-2 py-0.5 text-[10.5px] font-bold text-white">Tiết kiệm nhất</span>}
+    <Box className="lg:grid lg:grid-cols-[1.2fr_1fr] print:grid print:grid-cols-[1.2fr_1fr]">
+      <SlideDecor theme={c.theme} alt />
+      <Counter n={c.n} total={c.total} />
+      <Collage images={s.images} alt={o.name} theme={c.theme} max={4} className="h-[320px] sm:h-[460px] lg:h-auto lg:min-h-[620px] print:h-full print:min-h-0" />
+      <div className="relative flex min-h-0 flex-col px-5 pb-20 pt-2 sm:px-9 sm:pb-24 lg:py-10 lg:pb-20 print:px-[10mm] print:py-[10mm] print:pb-[18mm]">
+        <div className="qs-rv flex flex-wrap items-center gap-2">
+          {s.best && (
+            <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white" style={{ background: "var(--qs-accent2)" }}>
+              <Sparkles className="h-3.5 w-3.5" /> Tiết kiệm nhất
+            </span>
+          )}
         </div>
-        <h2 className="mt-1 font-display text-[26px] font-bold leading-tight sm:text-[32px]">{o.name || `Phương án ${s.index}`}</h2>
+        <Heading script={`Phương án ${s.index}${s.count > 1 ? `/${s.count}` : ""}`} title={o.name || `Phương án ${s.index}`} />
         {o.place && (
-          <p className="mt-1 flex items-center gap-1 text-[13px] text-ink-muted">
-            <MapPin className="h-4 w-4 text-teal" /> {o.place}
+          <p className="qs-rv qs-muted mt-2 flex items-center gap-1 text-[13.5px]">
+            <MapPin className="qs-accent h-4 w-4" /> {o.place}
           </p>
         )}
-        {o.highlights.some(Boolean) && (
-          <ul className="mt-4 space-y-2">
-            {o.highlights.filter(Boolean).map((h, i) => (
-              <li key={i} className="flex gap-2 text-[14px] leading-snug">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-teal" /> {h}
+        {hl.length > 0 && (
+          <ul className="qs-card qs-rv mt-4 space-y-2.5 p-4" style={{ ["--d" as string]: "160ms" }}>
+            {hl.map((h, i) => (
+              <li key={i} className="flex gap-2.5 text-[14.5px] leading-snug">
+                <span className="qs-dot mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full">
+                  <Check className="h-3 w-3" strokeWidth={3} />
+                </span>
+                {h}
               </li>
             ))}
           </ul>
         )}
         {s.total > 0 && (
-          <div className="mt-auto pt-5">
-            <div className="rounded-2xl bg-teal-light px-4 py-3">
-              <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-teal-dark">Trọn gói chương trình</p>
+          <div className="qs-rv mt-auto pt-5" style={{ ["--d" as string]: "260ms" }}>
+            <div className="qs-price rounded-[20px] px-5 py-4">
+              <p className="text-[10.5px] font-extrabold uppercase tracking-[0.18em] text-white/85">Trọn gói chương trình</p>
               {s.perPax != null ? (
                 <>
-                  <p className="font-display text-[26px] font-bold leading-tight text-teal-dark tabular-nums">
+                  <p className="qs-display text-[30px] font-bold leading-tight tabular-nums">
                     {vnd(s.perPax)}
-                    <span className="text-[14px]">/khách</span>
+                    <span className="text-[15px] font-semibold"> /khách</span>
                   </p>
-                  <p className="text-[12px] text-ink-muted">Tổng {vnd(s.total)}{s.hasTbd ? " · chưa gồm mục tính theo thực tế" : ""}</p>
+                  <p className="text-[12.5px] text-white/85">
+                    Tổng {vnd(s.total)}
+                    {s.hasTbd ? " · chưa gồm mục tính theo thực tế" : ""}
+                  </p>
                 </>
               ) : (
-                <p className="font-display text-[26px] font-bold text-teal-dark tabular-nums">{vnd(s.total)}</p>
+                <p className="qs-display text-[30px] font-bold tabular-nums">{vnd(s.total)}</p>
               )}
             </div>
           </div>
@@ -291,33 +365,41 @@ function OptionSlide({ s, n, total }: { s: Extract<Slide, { kind: "option" }>; n
   );
 }
 
-function Compare({ s, n, total }: { s: Extract<Slide, { kind: "compare" }>; n: number; total: number }) {
+function Compare({ s, c }: { s: Extract<Slide, { kind: "compare" }>; c: Ctx }) {
   return (
-    <Box className="bg-paper">
-      <Counter n={n} total={total} />
-      <div className="flex h-full flex-col p-5 sm:p-10 print:p-[12mm]">
-        <Kicker>Lựa chọn của Quý khách</Kicker>
-        <h2 className="mt-1 font-display text-[26px] font-bold sm:text-[34px]">So sánh phương án</h2>
-        <div className={cn("mt-5 grid flex-1 gap-3 sm:gap-4", s.rows.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3")}>
+    <Box>
+      <SlideDecor theme={c.theme} />
+      <Counter n={c.n} total={c.total} />
+      <div className="relative flex h-full flex-col p-5 pb-20 sm:p-10 sm:pb-24 print:p-[12mm] print:pb-[18mm]">
+        <Heading kicker="Lựa chọn của Quý khách" title="So sánh" script="các phương án" size="xl" scriptBelow />
+        <div className={cn("mt-6 grid flex-1 gap-4 sm:gap-5", s.rows.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3")}>
           {s.rows.map((r, i) => (
-            <div key={r.id} className={cn("flex flex-col overflow-hidden rounded-2xl bg-white shadow-card", r.best && "ring-2 ring-teal")}>
-              <div className="relative">
-                <Img src={r.image} alt={r.name} small className="h-32 w-full sm:h-40 print:h-[52mm]" />
-                {r.best && <span className="absolute left-2 top-2 rounded-full bg-teal px-2 py-0.5 text-[10.5px] font-bold text-white">Tiết kiệm nhất</span>}
-              </div>
-              <div className="flex flex-1 flex-col p-3.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Phương án {i + 1}</p>
-                <p className="font-bold leading-snug">{r.name}</p>
-                {r.place && <p className="text-[12px] text-ink-muted">{r.place}</p>}
+            <div key={r.id} className={cn("qs-card qs-rv relative flex flex-col p-3", r.best && "ring-2")} style={{ ["--d" as string]: `${120 + i * 120}ms`, ...(r.best ? { ["--tw-ring-color" as string]: "var(--qs-accent2)" } : {}) }}>
+              <figure className="qs-photo m-0 h-40 sm:h-44 print:h-[50mm]" style={{ rotate: `${i % 2 ? 1.2 : -1.2}deg` }}>
+                {r.image ? <Img src={r.image} alt={r.name} small className="block h-full w-full" /> : <SceneArt theme={c.theme} className="h-full w-full" />}
+              </figure>
+              {r.best && (
+                <span className="absolute right-2 top-2 z-10 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white shadow" style={{ background: "var(--qs-accent2)" }}>
+                  <Sparkles className="h-3.5 w-3.5" /> Tiết kiệm nhất
+                </span>
+              )}
+              <div className="flex flex-1 flex-col px-1.5 pb-1 pt-3.5">
+                <p className="qs-script text-[20px]">Phương án {i + 1}</p>
+                <p className="qs-display text-[19px] font-bold leading-snug">{r.name}</p>
+                {r.place && (
+                  <p className="qs-muted mt-0.5 flex items-center gap-1 text-[12.5px]">
+                    <MapPin className="qs-accent h-3.5 w-3.5" /> {r.place}
+                  </p>
+                )}
                 <div className="mt-auto pt-3">
                   {r.perPax != null && (
-                    <p className="font-display text-[22px] font-bold text-teal-dark tabular-nums">
+                    <p className="qs-display qs-accent text-[24px] font-bold tabular-nums">
                       {vnd(r.perPax)}
-                      <span className="text-[12px]">/khách</span>
+                      <span className="text-[13px]"> /khách</span>
                     </p>
                   )}
-                  <p className="text-[12.5px] text-ink-muted tabular-nums">Tổng {vnd(r.total)}</p>
-                  {r.hasTbd && <p className="text-[11px] text-ink-muted">Chưa gồm mục tính theo thực tế</p>}
+                  <p className="qs-muted text-[12.5px] tabular-nums">Tổng {vnd(r.total)}</p>
+                  {r.hasTbd && <p className="qs-muted text-[11px]">Chưa gồm mục tính theo thực tế</p>}
                 </div>
               </div>
             </div>
@@ -328,47 +410,49 @@ function Compare({ s, n, total }: { s: Extract<Slide, { kind: "compare" }>; n: n
   );
 }
 
-function Price({ s, n, total, vatRate }: { s: Extract<Slide, { kind: "price" }>; n: number; total: number; vatRate: number }) {
+function Price({ s, c, vatRate }: { s: Extract<Slide, { kind: "price" }>; c: Ctx; vatRate: number }) {
   const t = s.totals;
   return (
     <Box fixed={false} flow>
-      <Counter n={n} total={total} />
-      <div className="p-5 sm:p-8 print:p-[10mm]">
-        <Kicker>Chi phí chi tiết{s.count > 1 ? ` · Phương án ${s.index}` : ""}</Kicker>
-        <h2 className="mt-1 font-display text-[22px] font-bold leading-tight sm:text-[28px]">{s.option.name || `Phương án ${s.index}`}</h2>
-        <div className="mt-4 grid gap-5 lg:grid-cols-[1fr_300px] print:grid-cols-[1fr_72mm]">
-          <table className="w-full text-[12.5px] print:text-[10.5px]">
-            <thead>
-              <tr className="border-b border-border text-[10.5px] uppercase tracking-wider text-ink-muted">
-                <th className="py-1.5 pr-2 text-left font-bold">Dịch vụ</th>
-                <th className="py-1.5 pr-2 text-left font-bold">Số lượng</th>
-                <th className="hidden py-1.5 pr-2 text-right font-bold sm:table-cell print:table-cell">Đơn giá</th>
-                <th className="py-1.5 text-right font-bold">Thành tiền</th>
-              </tr>
-            </thead>
-            <tbody>
-              {s.groups.map((g) => (
-                <GroupRows key={g.group} g={g} vatRate={vatRate} />
-              ))}
-            </tbody>
-          </table>
-          <div className="self-start rounded-2xl bg-paper p-4 text-[13px] tabular-nums lg:sticky lg:top-4">
-            <p className="flex justify-between border-b border-border py-1">
-              <span className="text-ink-muted">Cộng</span>
+      <SlideDecor theme={c.theme} alt />
+      <Counter n={c.n} total={c.total} />
+      <div className="relative p-5 pb-20 sm:p-9 sm:pb-24 print:p-[10mm] print:pb-[16mm]">
+        <Heading kicker={s.count > 1 ? `Phương án ${s.index}` : undefined} script="Chi phí chi tiết" title={s.option.name || `Phương án ${s.index}`} size="md" />
+        <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_300px] print:grid-cols-[1fr_72mm]">
+          <div className="qs-card qs-rv px-3 py-2 sm:px-4 print:py-1" style={{ ["--d" as string]: "120ms" }}>
+            <table className="qs-table w-full text-[13px] print:text-[10.5px]">
+              <thead>
+                <tr className="qs-muted border-b text-[10.5px] uppercase tracking-wider" style={{ borderColor: "var(--qs-card-line)" }}>
+                  <th className="py-2 pr-2 text-left font-bold">Dịch vụ</th>
+                  <th className="py-2 pr-2 text-left font-bold">Số lượng</th>
+                  <th className="hidden py-2 pr-2 text-right font-bold sm:table-cell print:table-cell">Đơn giá</th>
+                  <th className="py-2 text-right font-bold">Thành tiền</th>
+                </tr>
+              </thead>
+              <tbody>
+                {s.groups.map((g) => (
+                  <GroupRows key={g.group} g={g} vatRate={vatRate} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="qs-card qs-rv self-start p-4 text-[13px] tabular-nums lg:sticky lg:top-20" style={{ ["--d" as string]: "220ms" }}>
+            <p className="flex justify-between border-b py-1.5" style={{ borderColor: "var(--qs-card-line)" }}>
+              <span className="qs-muted">Cộng</span>
               <b>{vnd(t.subtotal)}</b>
             </p>
             {t.vat > 0 && (
-              <p className="flex justify-between border-b border-border py-1">
-                <span className="text-ink-muted">VAT {vatRate}% (mục có VAT)</span>
+              <p className="flex justify-between gap-2 border-b py-1.5" style={{ borderColor: "var(--qs-card-line)" }}>
+                <span className="qs-muted">VAT {vatRate}% (mục có VAT)</span>
                 <b>{vnd(t.vat)}</b>
               </p>
             )}
-            <div className="mt-2 rounded-xl bg-teal px-3 py-2.5 text-white">
-              <p className="text-[10.5px] font-bold uppercase tracking-wider text-white/85">Tổng thanh toán</p>
-              <p className="font-display text-[24px] font-bold leading-tight">{vnd(t.total)}</p>
+            <div className="qs-price mt-3 rounded-2xl px-4 py-3">
+              <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-white/85">Tổng thanh toán</p>
+              <p className="qs-display text-[27px] font-bold leading-tight">{vnd(t.total)}</p>
               {s.perPax != null && <p className="text-[12.5px] text-white/90">≈ {vnd(s.perPax)}/khách</p>}
             </div>
-            {t.hasTbd && <p className="mt-2 text-[11.5px] text-ink-muted">Chưa gồm các mục tính theo thực tế.</p>}
+            {t.hasTbd && <p className="qs-muted mt-2 text-[11.5px]">Chưa gồm các mục tính theo thực tế.</p>}
           </div>
         </div>
       </div>
@@ -379,21 +463,21 @@ function Price({ s, n, total, vatRate }: { s: Extract<Slide, { kind: "price" }>;
 function GroupRows({ g, vatRate }: { g: Extract<Slide, { kind: "price" }>["groups"][number]; vatRate: number }) {
   return (
     <>
-      <tr className="bg-paper">
-        <td colSpan={4} className="px-2 py-1 text-[11.5px] font-bold text-teal-dark">
-          {g.group}
+      <tr className="qs-group">
+        <td colSpan={4} className="pb-1 pt-3 print:pb-0.5 print:pt-1.5">
+          <span className="qs-soft qs-accent inline-block rounded-full px-2.5 py-0.5 text-[11.5px] font-bold">{g.group}</span>
         </td>
       </tr>
       {g.lines.map((l) => (
-        <tr key={l.id} className="border-b border-border align-top [break-inside:avoid]">
-          <td className="py-1.5 pr-2">
+        <tr key={l.id} className="border-b align-top [break-inside:avoid]" style={{ borderColor: "var(--qs-card-line)" }}>
+          <td className="py-2 pr-2 print:py-[3px]">
             {l.name}
-            {l.vat && vatRate > 0 ? <span className="ml-1 text-[10px] text-ink-muted">(+VAT)</span> : null}
-            {l.note && <span className="block text-[11px] text-ink-muted">{l.note}</span>}
+            {l.vat && vatRate > 0 ? <span className="qs-muted ml-1 text-[10px]">(+VAT)</span> : null}
+            {l.note && <span className="qs-muted block text-[11.5px]">{l.note}</span>}
           </td>
-          <td className="py-1.5 pr-2 sm:whitespace-nowrap">{l.qty}</td>
-          <td className="hidden whitespace-nowrap py-1.5 pr-2 text-right tabular-nums sm:table-cell print:table-cell">{l.unitPrice != null ? vnd(l.unitPrice) : "—"}</td>
-          <td className="whitespace-nowrap py-1.5 text-right font-semibold tabular-nums">{l.amount != null ? vnd(l.amount) : <span className="font-normal text-ink-muted">Theo thực tế</span>}</td>
+          <td className="py-2 pr-2 sm:whitespace-nowrap print:py-[3px]">{l.qty}</td>
+          <td className="hidden whitespace-nowrap py-2 pr-2 text-right tabular-nums sm:table-cell print:table-cell print:py-[3px]">{l.unitPrice != null ? vnd(l.unitPrice) : "—"}</td>
+          <td className="whitespace-nowrap py-2 text-right font-semibold tabular-nums print:py-[3px]">{l.amount != null ? vnd(l.amount) : <span className="qs-muted font-normal">Theo thực tế</span>}</td>
         </tr>
       ))}
     </>
@@ -402,18 +486,18 @@ function GroupRows({ g, vatRate }: { g: Extract<Slide, { kind: "price" }>["group
 
 const dmy = (iso: string | null) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "");
 
-function Terms({ s, n, total }: { s: Extract<Slide, { kind: "terms" }>; n: number; total: number }) {
+function Terms({ s, c }: { s: Extract<Slide, { kind: "terms" }>; c: Ctx }) {
   return (
-    <Box fixed={false} flow className="bg-paper">
-      <Counter n={n} total={total} />
-      <div className="p-5 sm:p-10 print:p-[12mm]">
-        <Kicker>Điều khoản</Kicker>
-        <h2 className="mt-1 font-display text-[26px] font-bold sm:text-[32px]">Dịch vụ & lưu ý</h2>
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 print:grid-cols-2">
+    <Box fixed={false} flow>
+      <SlideDecor theme={c.theme} />
+      <Counter n={c.n} total={c.total} />
+      <div className="relative p-5 pb-20 sm:p-10 sm:pb-24 print:p-[12mm] print:pb-[18mm]">
+        <Heading kicker="Điều khoản" title="Dịch vụ" script="và những lưu ý" size="xl" scriptBelow />
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 print:grid-cols-2">
           {s.included.length > 0 && (
-            <div className="rounded-2xl bg-white p-4 shadow-card">
-              <p className="mb-2 font-bold text-emerald-700">Giá đã gồm</p>
-              <ul className="space-y-1.5 text-[13.5px]">
+            <div className="qs-card qs-rv p-5" style={{ ["--d" as string]: "100ms" }}>
+              <p className="qs-display mb-3 text-[20px] font-bold text-emerald-700">Giá đã gồm</p>
+              <ul className="space-y-2 text-[14px]">
                 {s.included.map((x, i) => (
                   <li key={i} className="flex gap-2">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /> {x}
@@ -423,9 +507,9 @@ function Terms({ s, n, total }: { s: Extract<Slide, { kind: "terms" }>; n: numbe
             </div>
           )}
           {s.excluded.length > 0 && (
-            <div className="rounded-2xl bg-white p-4 shadow-card">
-              <p className="mb-2 font-bold text-danger">Chưa gồm</p>
-              <ul className="space-y-1.5 text-[13.5px]">
+            <div className="qs-card qs-rv p-5" style={{ ["--d" as string]: "200ms" }}>
+              <p className="qs-display mb-3 text-[20px] font-bold text-danger">Chưa gồm</p>
+              <ul className="space-y-2 text-[14px]">
                 {s.excluded.map((x, i) => (
                   <li key={i} className="flex gap-2">
                     <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" /> {x}
@@ -436,7 +520,7 @@ function Terms({ s, n, total }: { s: Extract<Slide, { kind: "terms" }>; n: numbe
           )}
         </div>
         {(s.notes.length > 0 || s.validUntil) && (
-          <ul className="mt-4 list-disc space-y-1 pl-5 text-[12.5px] text-ink-muted">
+          <ul className="qs-rv qs-muted mt-5 list-disc space-y-1 pl-5 text-[13px]">
             {s.validUntil && <li>Báo giá có hiệu lực đến {dmy(s.validUntil)}.</li>}
             {s.notes.map((x, i) => (
               <li key={i}>{x}</li>
@@ -448,26 +532,58 @@ function Terms({ s, n, total }: { s: Extract<Slide, { kind: "terms" }>; n: numbe
   );
 }
 
-function Contact({ s }: { s: Extract<Slide, { kind: "contact" }> }) {
+/** Hoạ tiết nền slide cuối (nền đậm) */
+function EndDecor({ theme }: { theme: QuoteTheme }) {
+  const d = "qs-decor pointer-events-none absolute select-none";
+  if (theme === "bien")
+    return (
+      <>
+        <PalmLeaf className={cn(d, "qs-sway -right-12 -top-14 w-48 opacity-60 sm:w-64")} color="#0B5E6E" />
+        <Starfish className={cn(d, "qs-float bottom-16 right-6 w-14 sm:w-20")} style={{ rotate: "18deg" }} />
+        <Waves className={cn(d, "bottom-0 left-0 h-14 w-full opacity-80 sm:h-20")} />
+      </>
+    );
+  if (theme === "nui")
+    return (
+      <>
+        <Mountains className={cn(d, "bottom-0 left-0 h-24 w-full opacity-50 sm:h-36")} />
+        <Pines className={cn(d, "bottom-0 right-4 w-24 opacity-70 sm:w-32")} color="#0E2219" />
+      </>
+    );
+  if (theme === "di-san")
+    return (
+      <>
+        <span className={cn(d, "inset-3 rounded-[22px] border border-[#E2C27A]/50")} />
+        <CloudScroll className={cn(d, "right-6 top-6 w-32 opacity-80 sm:w-44")} color="#E2C27A" />
+        <CloudScroll className={cn(d, "bottom-8 left-6 w-28 -scale-x-100 opacity-50 sm:w-36")} color="#E2C27A" />
+        <Lotus className={cn(d, "qs-float-slow bottom-5 right-6 w-16 sm:w-24")} />
+      </>
+    );
+  return <span className={cn(d, "-right-20 -top-20 h-72 w-72 rounded-full bg-white/10 blur-2xl")} />;
+}
+
+function Contact({ s, theme }: { s: Extract<Slide, { kind: "contact" }>; theme: QuoteTheme }) {
   const digits = s.salePhone.replace(/\D/g, "");
   return (
-    <Box className="flex flex-col bg-gradient-to-br from-teal via-teal-dark to-[#8f2730] text-white">
-      <div className="flex flex-1 flex-col justify-between gap-8 p-6 sm:p-10 print:p-[14mm]">
-        <span className="self-start rounded-2xl bg-white px-3 py-2">
+    <Box className="qs-end flex flex-col">
+      <EndDecor theme={theme} />
+      <div className="relative flex flex-1 flex-col justify-between gap-8 p-6 pb-20 sm:p-10 sm:pb-24 print:p-[14mm] print:pb-[20mm]">
+        <span className="qs-rv self-start rounded-2xl bg-white px-3 py-2 shadow-float">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/vivatrip-logo.png" alt="VivaTrip" className="h-8 w-auto sm:h-10" />
         </span>
-        <div>
-          <h2 className="font-display text-[30px] font-bold leading-tight sm:text-[44px]">Cảm ơn Quý khách đã tin chọn VivaTrip!</h2>
-          <p className="mt-2 max-w-xl text-[15px] text-white/85">Chúng tôi sẵn sàng điều chỉnh chương trình theo mong muốn của đoàn. Liên hệ ngay để giữ chỗ.</p>
+        <div className="qs-rv" style={{ ["--d" as string]: "120ms" }}>
+          <p className="qs-script qs-s-lg !text-white/95">Cảm ơn Quý khách</p>
+          <h2 className="qs-title qs-title-light qs-h-xl">đã tin chọn VivaTrip!</h2>
+          <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-white/85">Chúng tôi sẵn sàng điều chỉnh chương trình theo mong muốn của đoàn. Liên hệ ngay để giữ chỗ.</p>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 print:grid-cols-2">
-          <div className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/25">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-white/70">Người phụ trách</p>
-            <p className="text-[19px] font-bold">{s.saleName || "VivaTrip"}</p>
+        <div className="qs-rv grid gap-4 sm:grid-cols-2 print:grid-cols-2" style={{ ["--d" as string]: "240ms" }}>
+          <div className="rounded-[20px] bg-white/10 p-4 ring-1 ring-white/30 backdrop-blur-md">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/75">Người phụ trách</p>
+            <p className="text-[20px] font-bold">{s.saleName || "VivaTrip"}</p>
             {digits ? (
               <div className="mt-2 flex flex-wrap gap-2 text-[13.5px] font-bold">
-                <a href={`tel:${digits}`} className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-teal-dark">
+                <a href={`tel:${digits}`} className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5" style={{ color: "var(--qs-accent)" }}>
                   <Phone className="h-4 w-4" /> {s.salePhone}
                 </a>
                 <a href={`https://zalo.me/${digits}`} className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5 print:hidden">
@@ -482,7 +598,7 @@ function Contact({ s }: { s: Extract<Slide, { kind: "contact" }> }) {
             <p className="font-bold text-white">{COMPANY.name}</p>
             <p>{COMPANY.address}</p>
             <p>{COMPANY.hotline}</p>
-            <p className="inline-flex items-center gap-1">
+            <p className="inline-flex flex-wrap items-center gap-1">
               <Mail className="h-3.5 w-3.5" /> {COMPANY.email} · {COMPANY.website}
             </p>
           </div>

@@ -1,4 +1,5 @@
 // Kiểm tra & chuẩn hoá dữ liệu báo giá gửi lên API — không tin dữ liệu từ trình duyệt.
+import { isQuoteTheme } from "@/lib/quote-theme";
 import { QUOTE_GROUPS, newId, type QuoteDay, type QuoteGroup, type QuoteInput, type QuoteItem, type QuoteOption, type QuoteProfit } from "@/lib/quote-types";
 
 const MAX_OPTIONS = 20;
@@ -117,6 +118,8 @@ export function sanitizeQuoteInput(raw: unknown): { ok: true; value: QuoteInput 
         ...(p.tagline !== undefined ? { tagline: str(p.tagline, 300) } : {}),
         ...(p.adults !== undefined ? { adults: num(p.adults) != null ? Math.round(num(p.adults) as number) : null } : {}),
         ...(p.children !== undefined ? { children: num(p.children) != null ? Math.round(num(p.children) as number) : null } : {}),
+        // Giao diện slide chọn tay — giá trị lạ / trống = tự nhận
+        ...(isQuoteTheme(p.theme) ? { theme: p.theme } : {}),
       },
       options,
       notes: strList(raw.notes, 20, 500),

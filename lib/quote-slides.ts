@@ -14,8 +14,8 @@ export interface PriceLine {
 }
 
 export type Slide =
-  | { kind: "cover"; hero: string; title: string; tagline: string; dates: string; nights: number | null; pax: string; customer: string; number: string; validUntil: string | null }
-  | { kind: "overview"; days: { n: number; title: string; date: string | null; places: string[] }[] }
+  | { kind: "cover"; hero: string; extras: string[]; title: string; tagline: string; dates: string; nights: number | null; pax: string; customer: string; number: string; validUntil: string | null }
+  | { kind: "overview"; days: { n: number; title: string; date: string | null; places: string[] }[]; images: string[] }
   | { kind: "day"; n: number; day: QuoteDay; images: string[] }
   | { kind: "option"; index: number; count: number; option: QuoteOption; images: string[]; best: boolean; total: number; perPax: number | null; hasTbd: boolean }
   | { kind: "compare"; rows: { id: string; name: string; place: string; image: string; total: number; perPax: number | null; hasTbd: boolean; best: boolean }[] }
@@ -54,10 +54,18 @@ export function buildSlides(q: QuoteInput & { number?: string }): Slide[] {
   // Ngày chưa có ảnh điểm tham quan → mượn lần lượt ảnh nơi ở (không lặp ảnh bìa nếu còn ảnh khác)
   const pool = allOptImgs.length > 1 ? allOptImgs.filter((u) => u !== hero) : allOptImgs;
 
+  // Ảnh phụ cho khung ghép ảnh trên bìa (màn hình lớn): ảnh ngày lịch trình trước, rồi ảnh nơi ở
+  const allImgs = [...new Set([...days.flatMap((d) => d.images), ...allOptImgs])];
+  const extras = allImgs.filter((u) => u !== hero).slice(0, 2);
+  // Slide tổng quan: ưu tiên ảnh chưa dùng ở bìa
+  const unused = allImgs.filter((u) => u !== hero && !extras.includes(u));
+  const overviewImgs = (unused.length ? unused : allImgs).slice(0, 3);
+
   const slides: Slide[] = [
     {
       kind: "cover",
       hero,
+      extras,
       title: q.program.title || "Chương trình du lịch",
       tagline: q.program.tagline ?? "",
       dates: dateRangeText(q.program.date_from, q.program.date_to),
@@ -69,7 +77,7 @@ export function buildSlides(q: QuoteInput & { number?: string }): Slide[] {
     },
   ];
 
-  if (days.length >= 2) slides.push({ kind: "overview", days: days.map((d, i) => ({ n: i + 1, title: d.title, date: d.date, places: d.places })) });
+  if (days.length >= 2) slides.push({ kind: "overview", days: days.map((d, i) => ({ n: i + 1, title: d.title, date: d.date, places: d.places })), images: overviewImgs });
   days.forEach((d, i) => {
     const images = d.images.length ? d.images : pool.length ? [pool[i % pool.length]] : [];
     slides.push({ kind: "day", n: i + 1, day: d, images });

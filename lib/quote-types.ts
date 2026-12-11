@@ -46,6 +46,9 @@ export interface QuoteCustomer {
   email: string;
 }
 
+/** Giao diện slide theo vùng: biển / núi rừng / di sản – đồng quê / mặc định */
+export type QuoteTheme = "bien" | "nui" | "di-san" | "mac-dinh";
+
 export interface QuoteProgram {
   title: string;
   date_from: string | null;
@@ -59,6 +62,8 @@ export interface QuoteProgram {
   tagline?: string;
   adults?: number | null;
   children?: number | null;
+  /** Giao diện slide do sale chọn tay ("bien" | "nui" | "di-san" | "mac-dinh"); không có = tự nhận theo địa điểm (lib/quote-theme.ts) */
+  theme?: QuoteTheme;
 }
 
 /** 1 ngày trong lịch trình (bản slide) */
