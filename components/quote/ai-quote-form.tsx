@@ -17,7 +17,7 @@ const addDays = (iso: string, n: number) => {
 };
 
 /** Form "✨ Tạo báo giá bằng AI": sale nhập đoàn + lợi nhuận → máy chủ tính giá, AI viết lịch trình → mở trình soạn */
-export function AiQuoteForm() {
+export function AiQuoteForm({ ai }: { ai?: { claude: boolean; gemini: boolean; chatgpt: boolean } }) {
   const router = useRouter();
   const [adults, setAdults] = useState<number | null>(20);
   const [children, setChildren] = useState<number | null>(0);
@@ -69,6 +69,20 @@ export function AiQuoteForm() {
         Nhập thông tin đoàn — hệ thống tự chọn 2–3 nơi ở trong kho đủ chỗ, tính giá đúng ngày, cộng xe, ăn, vé tham quan; AI viết tên chương trình và lịch trình từng ngày. Giá luôn do hệ thống tính, sau đó
         bạn sửa được mọi thứ trong trình soạn.
       </p>
+
+      {ai && (
+        <div className="mb-4 flex flex-wrap gap-1.5 text-[12px] font-semibold">
+          {([
+            ["Claude · viết báo giá (chính)", ai.claude],
+            ["Gemini · dự phòng + tra cứu", ai.gemini],
+            ["ChatGPT · vẽ ảnh", ai.chatgpt],
+          ] as const).map(([label, on]) => (
+            <span key={label} className={on ? "rounded-full bg-teal/10 px-2.5 py-1 text-teal" : "rounded-full bg-black/5 px-2.5 py-1 text-ink-muted"}>
+              {on ? "✓" : "○"} {label}{on ? "" : " — chưa cài"}
+            </span>
+          ))}
+        </div>
+      )}
 
       <form onSubmit={submit} className="space-y-4">
         <section className="rounded-2xl border border-border bg-white p-4">
