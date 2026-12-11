@@ -1,12 +1,11 @@
 // Link gửi khách + tin nhắn Zalo
 import type { QuoteInput } from "@/lib/quote-types";
 
-// Tên miền link gửi khách: đặt NEXT_PUBLIC_QUOTE_BASE_URL (VD https://baogia.vivatrip.vn) khi đã có tên miền riêng;
-// chưa đặt thì dùng chính tên miền đang mở web (hiện tại check.vivatrip.vn).
-const DEFAULT_BASE = "https://check.vivatrip.vn";
-const currentOrigin = () => (typeof window !== "undefined" && window.location?.origin ? window.location.origin : DEFAULT_BASE);
+// Tên miền link gửi khách: baogia.vivatrip.vn (giống link lịch trình tour) — khách chỉ xem, không cần đăng nhập,
+// không lần được trang nội bộ. Đổi được bằng NEXT_PUBLIC_QUOTE_BASE_URL.
+const DEFAULT_BASE = "https://baogia.vivatrip.vn";
 
-export function quoteUrl(code: string, base: string = process.env.NEXT_PUBLIC_QUOTE_BASE_URL || currentOrigin()): string {
+export function quoteUrl(code: string, base: string = process.env.NEXT_PUBLIC_QUOTE_BASE_URL || DEFAULT_BASE): string {
   return `${base.replace(/\/+$/, "")}/bg/${code}`;
 }
 

@@ -23,5 +23,5 @@ test("zaloMessage có chương trình, khoảng ngày và link ở cuối", () =
 
 test("chưa đặt NEXT_PUBLIC_QUOTE_BASE_URL: link dùng check.vivatrip.vn", () => {
   if (process.env.NEXT_PUBLIC_QUOTE_BASE_URL) return;
-  assert.equal(quoteUrl("ABC23456"), "https://check.vivatrip.vn/bg/ABC23456");
+  assert.equal(quoteUrl("ABC23456"), "https://baogia.vivatrip.vn/bg/ABC23456");
 });

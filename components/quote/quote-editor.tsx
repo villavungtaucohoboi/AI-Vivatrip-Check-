@@ -196,7 +196,7 @@ export function QuoteEditor({ id }: { id: string }) {
           <button className={tb} onClick={() => copyText(zaloMessage(q, url), "Đã copy tin nhắn — dán vào Zalo")}>
             <MessageCircle className="h-4 w-4" /> Copy tin Zalo
           </button>
-          <a className={tb} href={localUrl} target="_blank" rel="noopener noreferrer">
+          <a className={tb} href={url} target="_blank" rel="noopener noreferrer" title="Mở đúng link khách sẽ xem (baogia.vivatrip.vn)">
             <ExternalLink className="h-4 w-4" /> Bản khách xem
           </a>
           <a className={tb} href={localUrl} target="_blank" rel="noopener noreferrer" title="Mở bản khách xem rồi bấm Tải PDF">
