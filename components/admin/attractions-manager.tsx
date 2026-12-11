@@ -179,7 +179,7 @@ function Editor({ draft, onClose, onSaved }: { draft: Draft; onClose: () => void
       </div>
       <div>
         <p className="mb-1 text-[11.5px] font-semibold text-ink-muted">Ảnh (ảnh đầu hiện lớn trên slide lịch trình)</p>
-        <ImageListEditor images={d.images} onChange={(images) => set({ images })} max={20} upload={(files) => uploadImagesR2(`attraction/${d.slug || d.name || "diem"}`, files)} />
+        <ImageListEditor images={d.images} onChange={(images) => set({ images })} max={20} upload={(files) => uploadImagesR2(`attraction/${d.slug || d.name || "diem"}`, files)} aiSubject={[d.name, d.sub_area, d.area].filter(Boolean).join(", ")} aiFolder={`attraction/${d.slug || d.name || "diem"}`} />
       </div>
       <div className="flex justify-end gap-2">
         <button onClick={onClose} className="h-9 rounded-lg px-3 text-[13px] font-bold text-ink-muted">

@@ -41,7 +41,7 @@ export async function callAI(
   prompt: string,
   raw: string,
   maxTokens = 900,
-  opts: { image?: AIImage; images?: AIImage[]; json?: boolean; maxInput?: number } = {}
+  opts: { image?: AIImage; images?: AIImage[]; json?: boolean; maxInput?: number; smart?: boolean } = {}
 ): Promise<{ text: string | null; error?: string }> {
   const content = raw.trim()
     ? `${prompt}\n\nNỘI DUNG GỐC:\n"""\n${raw.slice(0, opts.maxInput ?? 20000)}\n"""`
@@ -51,12 +51,17 @@ export async function callAI(
 
   const claude = process.env.ANTHROPIC_API_KEY;
   if (claude) {
-    try {
+    // smart (báo giá/lịch trình): model Sonnet viết hay hơn; model không có (404/400) → thử model sau
+    const models = [
+      ...(opts.smart ? [process.env.ANTHROPIC_MODEL_SMART, "claude-sonnet-5-5", "claude-sonnet-4-5"] : []),
+      process.env.ANTHROPIC_MODEL || "claude-haiku-4-5",
+    ].filter((m, i, a): m is string => !!m && a.indexOf(m) === i);
+    for (const model of models) try {
       const res = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
         headers: { "content-type": "application/json", "x-api-key": claude, "anthropic-version": "2023-06-01" },
         body: JSON.stringify({
-          model: process.env.ANTHROPIC_MODEL || "claude-haiku-4-5",
+          model,
           max_tokens: maxTokens,
           messages: [
             {
@@ -79,9 +84,15 @@ export async function callAI(
         const data = (await res.json()) as { content?: { type: string; text?: string }[] };
         const out = data.content?.find((c) => c.type === "text")?.text?.trim();
         if (out) return { text: out };
-      } else error = `Claude lỗi ${res.status}`;
+        error = "Claude không trả nội dung";
+        break;
+      }
+      error = `Claude lỗi ${res.status}`;
+      if (res.status === 404 || res.status === 400) continue; // model chưa mở cho key này → thử model sau
+      break;
     } catch {
       error = "Không kết nối được Claude";
+      break;
     }
   }
 
@@ -141,7 +152,7 @@ export async function callAI(
     }
   }
 
-  if (!claude && !gemini) error = "Chưa cài GEMINI_API_KEY trên Vercel";
+  if (!claude && !gemini) error = "Chưa cài ANTHROPIC_API_KEY hoặc GEMINI_API_KEY trên Vercel";
   return { text: null, error };
 }
 

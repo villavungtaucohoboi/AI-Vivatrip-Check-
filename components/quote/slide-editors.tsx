@@ -81,7 +81,7 @@ export function ItineraryEditor({ days, onChange, from, to }: { days: QuoteDay[]
             </Field>
           </div>
           <p className="mb-1 mt-2 text-[11.5px] font-semibold text-ink-muted">Ảnh của ngày (tối đa 6 — ảnh đầu hiện lớn)</p>
-          <ImageListEditor images={d.images} onChange={(images) => set(d.id, { images })} max={6} coverLabel="Lớn" />
+          <ImageListEditor images={d.images} onChange={(images) => set(d.id, { images })} max={6} coverLabel="Lớn" aiSubject={d.places.join(", ") || d.title} aiFolder="quote-day" />
         </div>
       ))}
       <div className="flex flex-wrap gap-2">

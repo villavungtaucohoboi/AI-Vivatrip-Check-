@@ -108,7 +108,7 @@ export async function generateAiQuote(req: AiQuoteRequest, today: string): Promi
   let plan: Plan = { title: "", tagline: "", options: [], days: fallbackDays };
   let usedAI = false;
   let aiError: string | undefined;
-  const ai = await callAI(buildAiPrompt({ req, cands: shortlist, attractions, dayCount }), "", 3000, { json: true });
+  const ai = await callAI(buildAiPrompt({ req, cands: shortlist, attractions, dayCount }), "", 3000, { json: true, smart: true });
   if (ai.text) {
     const raw = extractJSON<unknown>(ai.text);
     if (raw) {

@@ -6,7 +6,7 @@ import { insertQuote, nowVN } from "@/lib/quote-db";
 // TẠO BÁO GIÁ BẰNG AI (chỉ Sale — /api/quotes/* đã được middleware khoá bằng mật khẩu sale / phiên Admin).
 // Giá luôn do code tính (giá thu về + lợi nhuận sale nhập); AI chỉ chọn phương án + viết lịch trình.
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 export async function POST(req: NextRequest) {
   const s = sanitizeAiRequest(await req.json().catch(() => null));

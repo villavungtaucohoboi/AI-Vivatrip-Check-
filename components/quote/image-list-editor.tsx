@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ImagePlus, Loader2, Plus, Star, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ImagePlus, Loader2, Plus, Sparkles, Star, X } from "lucide-react";
 import { toast } from "sonner";
 import { thumbOf } from "@/lib/img-url";
 import { fieldCls } from "@/components/quote/fields";
@@ -14,6 +14,8 @@ export function ImageListEditor({
   max = 12,
   upload,
   coverLabel = "Bìa",
+  aiSubject,
+  aiFolder = "quote",
 }: {
   images: string[];
   onChange: (images: string[]) => void;
@@ -21,9 +23,35 @@ export function ImageListEditor({
   /** Có → hiện nút tải ảnh từ máy (Admin) */
   upload?: (files: File[]) => Promise<string[]>;
   coverLabel?: string;
+  /** Có → hiện nút "Vẽ ảnh AI" (ChatGPT), gợi ý sẵn nội dung cần vẽ */
+  aiSubject?: string;
+  aiFolder?: string;
 }) {
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
+  const [drawing, setDrawing] = useState(false);
+  async function draw() {
+    const subject = window.prompt("Vẽ ảnh minh hoạ bằng ChatGPT — mô tả cảnh cần vẽ (sửa lại nếu muốn):", aiSubject ?? "");
+    if (!subject?.trim()) return;
+    const cover = /^bìa[:\s]/i.test(subject.trim());
+    setDrawing(true);
+    const t = toast.loading("ChatGPT đang vẽ ảnh (~20–60 giây)…");
+    try {
+      const res = await fetch("/api/quotes/ai-image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subject: subject.trim().replace(/^bìa[:\s]*/i, ""), style: cover ? "cover" : "photo", folder: aiFolder }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok || !j.url) throw new Error(j.error || "Vẽ ảnh lỗi");
+      add([j.url]);
+      toast.success("Đã thêm ảnh AI (ảnh minh hoạ — kiểm tra trước khi gửi khách)", { id: t });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Vẽ ảnh lỗi", { id: t });
+    } finally {
+      setDrawing(false);
+    }
+  }
   const fileRef = useRef<HTMLInputElement>(null);
   const move = (i: number, d: -1 | 1) => {
     const j = i + d;
@@ -91,6 +119,17 @@ export function ImageListEditor({
           >
             <Plus className="h-4 w-4" /> Thêm
           </button>
+          {aiSubject !== undefined && (
+            <button
+              type="button"
+              disabled={drawing}
+              onClick={draw}
+              title="Vẽ ảnh minh hoạ bằng ChatGPT. Gõ 'bìa: …' để vẽ ảnh bìa kiểu poster."
+              className="inline-flex h-9 items-center gap-1 rounded-lg bg-violet-600 px-2.5 text-[12.5px] font-bold text-white disabled:opacity-60"
+            >
+              {drawing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} Vẽ ảnh AI
+            </button>
+          )}
           {upload && (
             <>
               <button
