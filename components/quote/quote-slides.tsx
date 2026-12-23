@@ -289,7 +289,7 @@ function Cover({ s, theme }: { s: Extract<Slide, { kind: "cover" }>; theme: Quot
 }
 
 function Chip({ children }: { children: React.ReactNode }) {
-  return <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 ring-1 ring-white/35 backdrop-blur-md">{children}</span>;
+  return <span className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-3 py-1.5 text-white ring-1 ring-white/45 backdrop-blur-md">{children}</span>;
 }
 
 function Overview({ s, c }: { s: Extract<Slide, { kind: "overview" }>; c: Ctx }) {

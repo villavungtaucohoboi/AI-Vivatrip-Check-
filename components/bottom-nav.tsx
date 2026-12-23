@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, CalendarClock, Dices, FileText, Globe2, MoreHorizontal, PartyPopper, Plus, Search, Settings, Ship } from "lucide-react";
+import { Building2, CalendarClock, Dices, FileText, Globe2, MapPin, MoreHorizontal, PartyPopper, Plus, Search, Settings, Ship } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useClientRole } from "@/lib/use-client-role";
 import type { UserRole } from "@/lib/types";
@@ -34,6 +34,7 @@ export function BottomNav({ role: initialRole }: { role: UserRole }) {
       ? [
           { href: "/admin/products", label: "Quản lý", icon: Settings },
           { href: "/admin/tours", label: "Quản lý tour", icon: Globe2 },
+          { href: "/admin/attractions", label: "Điểm tham quan", icon: MapPin },
         ]
       : []),
   ];
@@ -45,7 +46,7 @@ export function BottomNav({ role: initialRole }: { role: UserRole }) {
       {role === "admin" && !onHolidayFunds && (
         <Link
           href="/admin/products/new"
-          className="fixed bottom-20 right-4 z-30 flex items-center justify-center rounded-full bg-teal text-white shadow-float sm:hidden"
+          className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-30 flex items-center justify-center rounded-full bg-teal text-white shadow-float sm:hidden"
           style={{ height: "3.25rem", width: "3.25rem" }}
           aria-label="Thêm sản phẩm"
         >

@@ -9,6 +9,19 @@
   body {
     @apply bg-paper text-ink antialiased;
   }
+  /* Điện thoại: chữ ô nhập ≥16px → iPhone không tự phóng to trang khi bấm vào ô */
+  @media (max-width: 767px) {
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
   ::selection {
     @apply bg-teal-light text-teal-dark;
   }

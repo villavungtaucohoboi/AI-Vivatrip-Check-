@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Loader2, Plus, Sparkles, X } from "lucide-react";
 import { SearchBar } from "@/components/search-bar";
-import { NameQuickSearch } from "@/components/name-quick-search";
 import { FilterSheet } from "@/components/filter-sheet";
 import { FilterBar } from "@/components/filter-bar";
 import { ProductGrid } from "@/components/product-grid";
@@ -50,27 +49,28 @@ export function SearchExperience({
   areas,
   hasAnyProducts,
   isAdmin: initialIsAdmin,
+  initial,
 }: {
   areas: string[];
   hasAnyProducts: boolean;
   isAdmin: boolean;
+  /** 9 villa đầu có sẵn từ máy chủ */
+  initial?: { results: RankedProduct[]; total: number } | null;
 }) {
   const isAdmin = useClientRole(initialIsAdmin ? "admin" : "sale") === "admin";
 
-  const saved = useRef(loadSavedState()).current;
-
-  const [query, setQuery] = useState(saved?.query ?? "");
-  const [filters, setFilters] = useState<SearchFilters>(saved?.filters ?? {});
-  const [resolvedFilters, setResolvedFilters] = useState<SearchFilters>(saved?.filters ?? {});
+  const [query, setQuery] = useState("");
+  const [filters, setFilters] = useState<SearchFilters>({});
+  const [resolvedFilters, setResolvedFilters] = useState<SearchFilters>({});
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
 
-  const [results, setResults] = useState<RankedProduct[]>(saved?.results ?? []);
-  const [total, setTotal] = useState(saved?.total ?? 0);
+  const [results, setResults] = useState<RankedProduct[]>(initial?.results ?? []);
+  const [total, setTotal] = useState(initial?.total ?? 0);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [hasSearched, setHasSearched] = useState(saved?.hasSearched ?? false);
-  const [lastQuery, setLastQuery] = useState(saved?.lastQuery ?? "");
-  const [suggestedRegions, setSuggestedRegions] = useState<string[]>(saved?.suggestedRegions ?? []);
+  const [hasSearched, setHasSearched] = useState(false);
+  const [lastQuery, setLastQuery] = useState("");
+  const [suggestedRegions, setSuggestedRegions] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
 
@@ -78,11 +78,22 @@ export function SearchExperience({
     setRecentSearches(getRecentSearches());
   }, []);
 
-  useEffect(() => {
-    if (saved?.scrollY) {
-      requestAnimationFrame(() => window.scrollTo(0, saved.scrollY));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  // Vừa xem 1 căn rồi bấm Quay lại → hiện lại y nguyên kết quả cũ + đúng chỗ đang cuộn.
+  // Làm SAU khi trang gắn xong (không đọc bộ nhớ lúc vẽ lần đầu) để khớp với bản máy chủ gửi về.
+  const restored = useRef(false);
+  useLayoutEffect(() => {
+    const saved = loadSavedState();
+    if (!saved || !(saved.hasSearched || saved.results?.length)) return;
+    restored.current = true;
+    setQuery(saved.query ?? "");
+    setFilters(saved.filters ?? {});
+    setResolvedFilters(saved.filters ?? {});
+    setResults(saved.results ?? []);
+    setTotal(saved.total ?? 0);
+    setHasSearched(!!saved.hasSearched);
+    setLastQuery(saved.lastQuery ?? "");
+    setSuggestedRegions(saved.suggestedRegions ?? []);
+    if (saved.scrollY) requestAnimationFrame(() => window.scrollTo({ top: saved.scrollY, behavior: "instant" as ScrollBehavior }));
   }, []);
 
   function persist(next: Partial<SavedState>) {
@@ -114,10 +125,12 @@ export function SearchExperience({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   });
 
+  const seqRef = useRef(0);
   const runSearch = useCallback(
     async (opts: { query: string; filters: SearchFilters; offset: number; append: boolean; browse?: boolean }) => {
       opts.append ? setLoadingMore(true) : setLoading(true);
       setError(null);
+      const seq = ++seqRef.current; // bấm tìm liên tiếp → chỉ nhận kết quả của lần CUỐI
 
       try {
         // Trang này CHỈ dành cho Villa — khoá cứng phạm vi loại sản phẩm ở
@@ -138,6 +151,7 @@ export function SearchExperience({
 
         if (!res.ok) throw new Error("Tìm kiếm thất bại");
         const data: SearchResponseBody = await res.json();
+        if (seq !== seqRef.current) return;
 
         const nextResults = opts.append ? [...results, ...data.results] : data.results;
         const nextSuggested = opts.append ? suggestedRegions : data.suggestedRegions ?? [];
@@ -159,10 +173,12 @@ export function SearchExperience({
           scrollY: 0,
         });
       } catch {
-        setError("Có lỗi khi tìm sản phẩm. Vui lòng thử lại.");
+        if (seq === seqRef.current) setError("Có lỗi khi tìm sản phẩm. Vui lòng thử lại.");
       } finally {
-        setLoading(false);
-        setLoadingMore(false);
+        if (seq === seqRef.current) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -218,7 +234,7 @@ export function SearchExperience({
 
   // Trang chủ: chưa tìm gì thì hiện sẵn toàn bộ villa, xếp từ 5★ trở xuống.
   useEffect(() => {
-    if (!saved?.hasSearched && !(saved?.results?.length)) {
+    if (!restored.current && !initial?.results.length) {
       runSearch({ query: "", filters: {}, offset: 0, append: false, browse: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -262,16 +278,13 @@ export function SearchExperience({
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-[22px] font-bold tracking-tight text-ink">Tìm sản phẩm phù hợp</h1>
-        <p className="mt-0.5 text-[13.5px] text-ink-muted">
-          Nhập nhu cầu khách hoặc sử dụng bộ lọc
-        </p>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">Tìm Villa</h1>
+          <p className="mt-0.5 hidden text-[13.5px] text-ink-muted sm:block">Gõ tên căn để mở ngay, hoặc gõ nhu cầu khách rồi bấm Tìm.</p>
+        </div>
+        <MotivationButton />
       </div>
-
-      <MotivationButton />
-
-      <NameQuickSearch scope="villa" />
 
       <div className="space-y-3">
         <SearchBar
@@ -280,8 +293,11 @@ export function SearchExperience({
           onSubmit={handleSubmitQuery}
           onOpenFilters={() => setFilterSheetOpen(true)}
           activeFilterCount={activeFilterCount}
+          nameScope="villa"
+          loading={loading}
+          hideFilterOnDesktop
         />
-        <FilterBar areas={areas} value={filters} onApply={handleApplyFilters} hideTypeFilter />
+        <FilterBar areas={areas} value={filters} onApply={handleApplyFilters} onMore={() => setFilterSheetOpen(true)} activeCount={activeFilterCount} hideTypeFilter />
 
         {!hasSearched && (
           <div className="flex flex-wrap items-center gap-1.5">
@@ -291,7 +307,7 @@ export function SearchExperience({
             {(recentSearches.length > 0 ? recentSearches : QUICK_QUERIES).map((q) => (
               <span
                 key={q}
-                className="group inline-flex items-center gap-1 rounded-full border border-border bg-white pl-3 pr-1.5 py-1 text-[11.5px] text-ink-muted hover:bg-paper-dim hover:text-ink"
+                className="group inline-flex min-h-9 items-center gap-1 rounded-full border border-border bg-white pl-3.5 pr-2 text-[12.5px] text-ink-muted hover:bg-paper-dim hover:text-ink"
               >
                 <button
                   onClick={() => {
@@ -308,7 +324,7 @@ export function SearchExperience({
                       e.stopPropagation();
                       setRecentSearches(removeRecentSearch(q));
                     }}
-                    className="rounded-full p-0.5 text-ink-muted/60 hover:text-danger"
+                    className="-mr-1 rounded-full p-2 text-ink-muted/60 hover:text-danger"
                     aria-label="Xóa"
                   >
                     <X className="h-3 w-3" />
@@ -331,14 +347,16 @@ export function SearchExperience({
       />
 
       {loading && (
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="aspect-[16/10] sm:aspect-square" />
+            <Skeleton key={i} className="aspect-[3/4] rounded-card sm:aspect-square" />
           ))}
         </div>
       )}
 
-      {!loading && error && <EmptyState title="Không tìm được" description={error} />}
+      {!loading && error && <EmptyState title="Không tìm được" description={error}>
+          <Button className="mt-4" onClick={() => runSearch({ query, filters, offset: 0, append: false, browse: !hasSearched })}>Thử lại</Button>
+        </EmptyState>}
 
       {!loading && !error && hasSearched && results.length === 0 && (
         <div className="space-y-4">

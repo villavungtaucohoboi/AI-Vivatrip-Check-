@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
 import { formatVND } from "@/lib/format";
+import { thumbOf } from "@/lib/img-url";
 import { canShareImages, copyImagesCollage, prepareImageFiles } from "@/lib/cruise-images";
 import { buildCruiseCardImage } from "@/lib/cruise-card-image";
 import {
@@ -455,6 +456,7 @@ export function CruiseSaleView({ cruises, single = false }: { cruises: Cruise[];
             {starsShown.map((n) => {
               const on = stars.has(n);
               const cnt = countStar(n);
+              if (cnt === 0 && !on) return null; // không có tàu hạng này → khỏi hiện nút bấm không được
               return (
                 <button
                   key={n}
@@ -531,12 +533,21 @@ export function CruiseSaleView({ cruises, single = false }: { cruises: Cruise[];
               const imgs = (c.images.length ? c.images : g.rows.flatMap((r) => r.images)).map((i) => i.url);
               return (
                 <Card key={g.key} className="overflow-hidden transition-shadow hover:shadow-float">
+                  {single && imgs.length > 0 && (
+                    <button type="button" onClick={() => setLightbox({ images: imgs, index: 0 })} className="relative block aspect-[16/10] w-full bg-paper-dim" aria-label="Xem ảnh">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={imgs[0]} alt={c.name} fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />
+                      <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[12px] font-bold text-white">
+                        <ImageIcon className="h-3.5 w-3.5" /> {imgs.length} ảnh
+                      </span>
+                    </button>
+                  )}
                   <div className="flex gap-3 p-3">
-                    <div className="relative h-[104px] w-[104px] shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-teal-dark to-teal">
+                    <div className={`relative h-[104px] w-[104px] shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-teal-dark to-teal ${single ? "hidden" : ""}`}>
                       {imgs.length > 0 && (
                         <button type="button" onClick={() => setLightbox({ images: imgs, index: 0 })} className="absolute inset-0 block" aria-label="Xem ảnh">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={imgs[0]} alt={c.name} loading="lazy" className="h-full w-full object-cover" />
+                          <img src={thumbOf(imgs[0])} alt={c.name} loading="lazy" onError={(e) => { if (e.currentTarget.src !== imgs[0]) e.currentTarget.src = imgs[0]; }} className="h-full w-full object-cover" />
                           <span className="absolute bottom-1 left-1 flex items-center gap-0.5 rounded-full bg-black/60 px-1.5 py-0.5 text-[10px] font-bold text-white">
                             <ImageIcon className="h-2.5 w-2.5" /> {imgs.length}
                           </span>
@@ -694,12 +705,12 @@ export function CruiseSaleView({ cruises, single = false }: { cruises: Cruise[];
                         </Section>
                       )}
                       {imgs.length > 1 && (
-                        <Section title="Ảnh" hint={`${imgs.length} ảnh`}>
+                        <Section title="Ảnh" hint={`${imgs.length} ảnh`} defaultOpen={single}>
                           <div className="flex gap-1.5 overflow-x-auto">
                             {imgs.map((u, ii) => (
                               <button key={u} type="button" onClick={() => setLightbox({ images: imgs, index: ii })} className="shrink-0">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={u} alt="" loading="lazy" className="h-12 w-[68px] rounded-md object-cover" />
+                                <img src={thumbOf(u)} alt="" loading="lazy" onError={(e) => { if (e.currentTarget.src !== u) e.currentTarget.src = u; }} className={single ? "h-20 w-28 rounded-lg object-cover" : "h-12 w-[68px] rounded-md object-cover"} />
                               </button>
                             ))}
                           </div>

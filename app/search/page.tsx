@@ -1,4 +1,5 @@
 import { createPublicClient } from "@/lib/supabase/public-client";
+import { searchProducts } from "@/lib/product-search";
 import { SearchExperience } from "@/components/search-experience";
 import { normalizeAreaName } from "@/lib/normalize-area";
 
@@ -13,9 +14,13 @@ export default async function SearchPage() {
   // cookie nên Next.js bỏ qua revalidate, lần nào mở cũng truy vấn lại).
   const supabase = createPublicClient();
 
-  const [{ data: areaRows }, { count }] = await Promise.all([
+  const [{ data: areaRows }, { count }, initial] = await Promise.all([
     supabase.rpc("get_distinct_areas"),
     supabase.from("products").select("id", { count: "exact", head: true }),
+    // Có sẵn 9 villa đầu trong trang → mở là thấy ngay, không phải chờ gọi API. Lỗi thì trình duyệt tự gọi lại.
+    searchProducts({ query: "", filters: { types: ["villa"] }, offset: 0, limit: 9 })
+      .then((r) => ({ results: r.results, total: r.total }))
+      .catch(() => null),
   ]);
 
   // Gộp các biến thể hoa/thường của cùng 1 khu vực về 1 dòng duy nhất trong
@@ -30,8 +35,8 @@ export default async function SearchPage() {
   const areas = [...areaSet.values()].sort((a, b) => a.localeCompare(b, "vi"));
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-      <SearchExperience areas={areas} hasAnyProducts={(count ?? 0) > 0} isAdmin={false} />
+    <main className="mx-auto max-w-6xl px-4 py-4 sm:px-6 sm:py-7">
+      <SearchExperience areas={areas} hasAnyProducts={(count ?? 0) > 0} isAdmin={false} initial={initial} />
     </main>
   );
 }

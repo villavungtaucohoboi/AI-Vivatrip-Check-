@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { MessageCircle, Send, X } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
+import { useClientRole } from "@/lib/use-client-role";
 import { getLastSeenAt, getNickname, setLastSeenAt, setNickname } from "@/lib/chat-identity";
 import type { ChatMessage } from "@/lib/chat-types";
 
@@ -168,13 +170,32 @@ export function ChatWidget() {
     }
   }
 
+  // Điện thoại: đang cuộn xuống đọc thì giấu nút chat (khỏi che giá, nút bấm); cuộn lên / ở đầu trang thì hiện lại
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - last) < 8) return;
+      setTucked(y > last && y > 80);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  const role = useClientRole();
+
   if (pathname === "/admin/login") return null;
 
   return (
     <>
       <button
         onClick={handleToggleOpen}
-        className="fixed bottom-36 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-teal text-white shadow-float transition-transform hover:scale-105 sm:bottom-5 sm:right-5"
+        className={cn(
+          "fixed right-3 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-teal text-white shadow-float transition-all duration-200 hover:scale-105 sm:bottom-5 sm:right-5 sm:h-14 sm:w-14",
+          role === "admin" ? "bottom-[calc(9rem+env(safe-area-inset-bottom))]" : "bottom-[calc(4.75rem+env(safe-area-inset-bottom))]",
+          tucked && !open && "max-sm:pointer-events-none max-sm:translate-x-20 max-sm:opacity-0"
+        )}
         aria-label="Mở chat chung"
       >
         {open ? <X className="h-6 w-6" /> : <MessageCircle className="h-6 w-6" />}

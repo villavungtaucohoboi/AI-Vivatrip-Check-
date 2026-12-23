@@ -1,27 +1,30 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
-import { MotivationModal } from "@/components/motivation/motivation-modal";
+
+// Hộp nội dung chỉ tải khi bấm → trang tìm kiếm mở nhẹ hơn
+const MotivationModal = dynamic(() => import("@/components/motivation/motivation-modal").then((m) => m.MotivationModal), { ssr: false });
 
 export function MotivationButton() {
   const [open, setOpen] = useState(false);
+  const [used, setUsed] = useState(false);
 
   return (
     <>
       <button
-        onClick={() => setOpen(true)}
-        className="flex w-full items-center justify-between gap-3 rounded-2xl border border-teal/20 bg-gradient-to-br from-teal-light to-white px-4 py-3.5 text-left transition-shadow hover:shadow-md"
+        onClick={() => {
+          setUsed(true);
+          setOpen(true);
+        }}
+        className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-teal/20 bg-teal-light px-3.5 text-[12.5px] font-bold text-teal-dark transition-shadow hover:shadow-md"
+        title="Khi áp lực nhất, bấm vào đây — dành 15 giây cho chính mình"
       >
-        <div>
-          <p className="flex items-center gap-1.5 text-[13.5px] font-bold text-teal-dark">
-            ❤️ Khi áp lực nhất, bấm vào đây
-          </p>
-          <p className="mt-0.5 text-[11.5px] text-ink-muted">Dành 15 giây cho chính mình</p>
-        </div>
-        <span className="text-lg text-teal-dark">→</span>
+        ❤️ <span className="sm:hidden">Xả áp lực</span>
+        <span className="hidden sm:inline">Khi áp lực nhất, bấm vào đây</span>
       </button>
 
-      <MotivationModal open={open} onClose={() => setOpen(false)} />
+      {used && <MotivationModal open={open} onClose={() => setOpen(false)} />}
     </>
   );
 }

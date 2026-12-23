@@ -42,12 +42,12 @@ export function ProductImage({
   }
 
   // Điện thoại (≤ 767px): LUÔN dùng ảnh nhỏ 480px (~30KB) — thẻ chỉ rộng ~190px nên vẫn nét;
-  // màn hình lớn: ảnh gốc. (Không dùng srcset vì iPhone màn x3 sẽ tự chọn ảnh to.)
+  // máy tính màn hình thường (1x): thẻ ~370px → ảnh nhỏ vẫn nét; màn hình nét cao (retina): ảnh gốc. (Không dùng srcset vì iPhone màn x3 sẽ tự chọn ảnh to.)
   const t = thumbOf(src);
   if (responsive && t !== src && !useFull) {
     return (
       <picture>
-        <source media="(max-width: 767px)" srcSet={t} />
+        <source media="(max-width: 767px), (max-resolution: 1.25dppx)" srcSet={t} />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={src!}

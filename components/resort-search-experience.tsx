@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, Sparkles, TrendingUp } from "lucide-react";
 import { SearchBar } from "@/components/search-bar";
-import { NameQuickSearch } from "@/components/name-quick-search";
 import { ResortGridCard } from "@/components/resort/resort-grid-card";
 import { EmptyState } from "@/components/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -44,7 +43,7 @@ function loadSaved(): Saved | null {
 }
 const QUICK = ["Khách sạn Hạ Long phòng 2 người tầm 1tr2/đêm 10-12/11", "Resort Đại Lải 4 khách cuối tuần"];
 
-export function ResortSearchExperience({ areas }: { areas: string[] }) {
+export function ResortSearchExperience({ areas, initial }: { areas: string[]; initial?: ResortSearchResponse | null }) {
   const [query, setQuery] = useState("");
   const [typeChip, setTypeChip] = useState<ProductType | "">("");
   const [area, setArea] = useState("");
@@ -55,14 +54,18 @@ export function ResortSearchExperience({ areas }: { areas: string[] }) {
   const [star, setStar] = useState(0);
   const [showFilters, setShowFilters] = useState(false);
 
-  const [data, setData] = useState<ResortSearchResponse | null>(null);
-  const [results, setResults] = useState<ResortResult[]>([]);
+  const [data, setData] = useState<ResortSearchResponse | null>(initial ?? null);
+  const [results, setResults] = useState<ResortResult[]>(initial?.results ?? []);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState(false);
+  const seqRef = useRef(0);
 
   const runSearch = useCallback(
     async (opts: { append?: boolean; q?: string } = {}) => {
       opts.append ? setLoadingMore(true) : setLoading(true);
+      setError(false);
+      const seq = ++seqRef.current; // bấm tìm liên tiếp → chỉ nhận kết quả của lần CUỐI
       const filters: SearchFilters = {
         ...(typeChip ? { type: typeChip } : {}),
         ...(area ? { area } : {}),
@@ -78,11 +81,18 @@ export function ResortSearchExperience({ areas }: { areas: string[] }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ query: opts.q ?? query, filters, offset: opts.append ? results.length : 0, limit: PAGE_SIZE }),
         });
+        if (!res.ok) throw new Error("Tìm kiếm thất bại");
         const d: ResortSearchResponse = await res.json();
+        if (seq !== seqRef.current) return;
         setData(d);
         setResults((prev) => (opts.append ? [...prev, ...d.results] : d.results));
+      } catch {
+        if (seq === seqRef.current) setError(true);
       } finally {
-        opts.append ? setLoadingMore(false) : setLoading(false);
+        if (seq === seqRef.current) {
+          setLoadingMore(false);
+          setLoading(false);
+        }
       }
     },
     [query, typeChip, area, checkin, checkout, guests, budget, star, results.length]
@@ -120,8 +130,8 @@ export function ResortSearchExperience({ areas }: { areas: string[] }) {
       requestAnimationFrame(tick);
       return;
     }
-    runSearch();
-  }, [runSearch]);
+    if (!initial) runSearch();
+  }, [runSearch, initial]);
 
   // Lưu lại mỗi khi kết quả / bộ lọc thay đổi
   useEffect(() => {
@@ -199,14 +209,14 @@ export function ResortSearchExperience({ areas }: { areas: string[] }) {
     <div className="space-y-4">
       <div>
         <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">Tìm Resort / Khách sạn</h1>
-        <p className="mt-1 text-[13.5px] text-ink-muted">Gõ tên, hoặc nhu cầu khách: khu vực · số người/phòng · ngân sách/đêm · ngày ở.</p>
+        <p className="mt-1 hidden text-[13.5px] text-ink-muted sm:block">Gõ tên để mở ngay, hoặc nhu cầu khách: khu vực · số người/phòng · ngân sách/đêm · ngày ở.</p>
       </div>
 
-      <NameQuickSearch scope="resort" placeholder="Tìm nhanh theo tên resort / khách sạn…" />
-
       <SearchBar value={query} onChange={setQuery} onSubmit={() => runSearch()} onOpenFilters={() => setShowFilters((v) => !v)}
-        placeholder="VD: Khách sạn Hạ Long 2 người 1tr2/đêm 10-12/11"
-        activeFilterCount={[typeChip, area, checkin, checkout, guests, budget].filter(Boolean).length}
+        placeholder="Tên, nhu cầu khách…"
+        nameScope="resort"
+        loading={loading}
+        activeFilterCount={[typeChip, area, checkin, checkout, guests, budget, star].filter(Boolean).length}
       />
       {!data && (
         <div className="flex flex-wrap gap-1.5">
@@ -298,13 +308,20 @@ export function ResortSearchExperience({ areas }: { areas: string[] }) {
         </div>
       )}
 
-      {loading && !data ? (
+      {error && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 px-3.5 py-2.5 text-[13px] font-semibold text-amber-800">
+          Không tải được kết quả — kiểm tra mạng rồi thử lại.
+          <Button size="sm" onClick={() => runSearch()}>Thử lại</Button>
+        </div>
+      )}
+
+      {loading ? (
         <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
             <Skeleton key={i} className="aspect-[3/4] rounded-card" />
           ))}
         </div>
-      ) : !data ? (
+      ) : !data ? error ? null : (
         <EmptyState title="Nhập nhu cầu để bắt đầu" description='VD: "Khách sạn Hạ Long phòng 2 người tầm 1tr2/đêm 10-12/11"' />
       ) : results.length === 0 ? (
         <EmptyState title="Không tìm thấy kết quả phù hợp" description="Thử đổi khu vực, bỏ bớt điều kiện hoặc tăng ngân sách." />

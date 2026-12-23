@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import { Globe, Loader2, MapPin, Pencil, Plus, Save, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { Attraction, ServicePrice } from "@/lib/ai-quote";
-import { uploadImagesR2 } from "@/lib/r2-upload";
+import { uploadImagesSafe } from "@/lib/bulk-upload";
+import { r2Folder } from "@/lib/r2-upload";
 import { thumbOf } from "@/lib/img-url";
 import { vnd } from "@/lib/tour-utils";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -207,7 +208,10 @@ function Editor({ draft, onClose, onSaved }: { draft: Draft; onClose: () => void
       </div>
       <div>
         <p className="mb-1 text-[11.5px] font-semibold text-ink-muted">Ảnh (ảnh đầu hiện lớn trên slide lịch trình)</p>
-        <ImageListEditor images={d.images} onChange={(images) => set({ images })} max={20} upload={(files) => uploadImagesR2(`attraction/${d.slug || d.name || "diem"}`, files)} aiSubject={[d.name, d.sub_area, d.area].filter(Boolean).join(", ")} aiFolder={`attraction/${d.slug || d.name || "diem"}`} />
+        <ImageListEditor images={d.images} onChange={(images) => set({ images })} max={20} upload={(files) => {
+            const folder = r2Folder(`attraction/${d.slug || d.name || "diem"}`);
+            return uploadImagesSafe(folder, folder, files);
+          }} aiSubject={[d.name, d.sub_area, d.area].filter(Boolean).join(", ")} aiFolder={`attraction/${d.slug || d.name || "diem"}`} />
       </div>
       <div className="flex flex-wrap justify-end gap-2">
         <button type="button" onClick={lookup} disabled={looking || !d.name.trim()} title="Gemini tìm trên Google: mô tả, điểm nổi bật, giá vé, thời gian — chỉ điền ô còn trống" className="mr-auto inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-white px-3 text-[13px] font-bold text-ink disabled:opacity-50">

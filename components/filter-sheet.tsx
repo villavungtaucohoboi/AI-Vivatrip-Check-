@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { createClient } from "@/lib/supabase/client";
+import { useSubRegions } from "@/lib/use-sub-regions";
 import { PRODUCT_TYPE_LABEL, type SearchFilters } from "@/lib/types";
 
 const AMENITIES: {
@@ -41,27 +41,11 @@ export function FilterSheet({
   hideTypeFilter?: boolean;
 }) {
   const [draft, setDraft] = useState<SearchFilters>(value);
-  const [subRegions, setSubRegions] = useState<string[]>([]);
+  const subRegions = useSubRegions(draft.area);
 
   useEffect(() => {
     if (open) setDraft(value);
   }, [open, value]);
-
-  useEffect(() => {
-    if (!draft.area) {
-      setSubRegions([]);
-      return;
-    }
-    let cancelled = false;
-    createClient()
-      .rpc("get_sub_regions_for_area", { p_area: draft.area })
-      .then(({ data }) => {
-        if (!cancelled) setSubRegions(((data ?? []) as { sub_region: string }[]).map((r) => r.sub_region));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [draft.area]);
 
   function set<K extends keyof SearchFilters>(key: K, val: SearchFilters[K]) {
     setDraft((d) => ({ ...d, [key]: val }));

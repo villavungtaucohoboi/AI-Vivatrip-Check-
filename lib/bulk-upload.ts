@@ -43,15 +43,20 @@ export function sanitizeFileName(name: string): string {
 
 /** Ảnh sản phẩm: up lên kho R2 (anh.vivatrip.vn, kèm ảnh nhỏ). R2 lỗi / chưa cài mã thì tạm up lên Supabase như cũ. */
 export async function uploadProductImages(productId: string, files: File[]): Promise<string[]> {
+  return uploadImagesSafe(`product/${productId}`, productId, files);
+}
+
+/** Up ảnh vào thư mục bất kỳ: ưu tiên R2, lỗi thì tự chuyển sang Supabase (thư mục `sbFolder`). */
+export async function uploadImagesSafe(folder: string, sbFolder: string, files: File[]): Promise<string[]> {
   try {
-    return await uploadImagesR2(`product/${productId}`, files);
+    return await uploadImagesR2(folder, files);
   } catch (e) {
     console.warn("R2 lỗi, up tạm lên Supabase:", e);
   }
   const urls: string[] = [];
   for (const file of files) {
     const compressed = await compressImage(file);
-    const path = `${productId}/${Date.now()}-${sanitizeFileName(compressed.name)}`;
+    const path = `${sbFolder}/${Date.now()}-${sanitizeFileName(compressed.name)}`;
     try {
       urls.push(await sbUpload(path, compressed));
     } catch (e) {

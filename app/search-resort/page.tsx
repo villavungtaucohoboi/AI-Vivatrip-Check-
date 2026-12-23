@@ -1,4 +1,5 @@
 import { createPublicClient } from "@/lib/supabase/public-client";
+import { searchResorts } from "@/lib/resort-search";
 import { ResortSearchExperience } from "@/components/resort-search-experience";
 import { normalizeAreaName } from "@/lib/normalize-area";
 
@@ -9,7 +10,11 @@ export default async function SearchResortPage() {
   // cookie nên Next.js bỏ qua revalidate, lần nào mở cũng truy vấn lại).
   const supabase = createPublicClient();
 
-  const { data: areaRows } = await supabase.rpc("get_distinct_areas");
+  const [{ data: areaRows }, initial] = await Promise.all([
+    supabase.rpc("get_distinct_areas"),
+    // Có sẵn 10 nơi đầu trong trang → mở là thấy ngay. Lỗi thì trình duyệt tự gọi lại.
+    searchResorts({ limit: 10 }).catch(() => null),
+  ]);
 
   const areaSet = new Map<string, string>();
   (areaRows ?? []).forEach((r: { area: string }) => {
@@ -20,8 +25,8 @@ export default async function SearchResortPage() {
   const areas = [...areaSet.values()].sort((a, b) => a.localeCompare(b, "vi"));
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-      <ResortSearchExperience areas={areas} />
+    <main className="mx-auto max-w-6xl px-4 py-4 sm:px-6 sm:py-7">
+      <ResortSearchExperience areas={areas} initial={initial} />
     </main>
   );
 }

@@ -108,6 +108,10 @@ export function ToursExperience({ tours, today, loadError }: { tours: TourWithDe
   }, [routes, fromEff, country, month, pq, today, remote, termsKey]);
   const fullCount = list.filter((r) => r.hits === pq.terms.length).length;
 
+  // Hiện dần 20 tour/lần → điện thoại không phải vẽ cả trăm tour, cuộn nhẹ hơn. Đổi bộ lọc thì quay về 20 tour đầu.
+  const [limit, setLimit] = useState(20);
+  useEffect(() => setLimit(20), [q, from, country, month]);
+
   const froms = useMemo(() => [...new Set(tours.map((t) => t.from_city))].sort(), [tours]);
   const countries = useMemo(() => [...new Set(tours.map((t) => t.country).filter(Boolean))].sort(), [tours]);
   const months = useMemo(
@@ -143,7 +147,7 @@ export function ToursExperience({ tours, today, loadError }: { tours: TourWithDe
   };
 
   const chip = (on: boolean) =>
-    cn("rounded-full px-3 py-1.5 text-[12.5px] font-semibold transition-colors", on ? "bg-teal text-white" : "border border-border bg-white text-ink-muted hover:text-ink");
+    cn("shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[12.5px] font-semibold transition-colors", on ? "bg-teal text-white" : "border border-border bg-white text-ink-muted hover:text-ink");
 
   return (
     <div className="space-y-4">
@@ -220,7 +224,7 @@ export function ToursExperience({ tours, today, loadError }: { tours: TourWithDe
           )}
 
           <div className="space-y-2 lg:max-h-[calc(100vh-330px)] lg:overflow-y-auto lg:pr-1">
-            {list.map((r) => {
+            {list.slice(0, limit).map((r) => {
               const t = r.best;
               const fromP = minFrom(t.departures, today, month);
               const next = upcoming(t.departures, today).filter((d) => !isFull(d) && (!month || d.depart_date.slice(0, 7) === month));
@@ -288,6 +292,11 @@ export function ToursExperience({ tours, today, loadError }: { tours: TourWithDe
                 </button>
               );
             })}
+            {list.length > limit && (
+              <button type="button" onClick={() => setLimit((n) => n + 20)} className="h-11 w-full rounded-xl border border-border bg-white text-[13px] font-bold text-teal-dark hover:bg-paper-dim">
+                Xem thêm {Math.min(20, list.length - limit)} tour (còn {list.length - limit})
+              </button>
+            )}
             {!list.length && (
               <p className="rounded-2xl border border-dashed border-border bg-white p-6 text-center text-[13px] text-ink-muted">
                 {tours.length ? "Chưa có tour khớp. Thử bớt điểm đến hoặc đổi nơi khởi hành." : "Chưa có tour nào. Admin bấm “Thêm tour” để AI đọc link lịch trình của đối tác."}
@@ -328,7 +337,8 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   return (
     <div>
       <p className="mb-1 text-[10.5px] font-extrabold uppercase tracking-wider text-ink-muted">{label}</p>
-      <div className="flex flex-wrap gap-1.5">{children}</div>
+      {/* điện thoại: 1 hàng vuốt ngang cho gọn; máy tính: xuống dòng như cũ */}
+      <div className="no-scrollbar -mx-3 flex gap-1.5 overflow-x-auto px-3 lg:mx-0 lg:flex-wrap lg:px-0">{children}</div>
     </div>
   );
 }
