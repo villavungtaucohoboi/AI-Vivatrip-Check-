@@ -221,3 +221,10 @@ nhuận, làm tròn lên nghìn; VAT như cũ. Kết quả là 1 báo giá nháp
 - Key AI (Vercel): `ANTHROPIC_API_KEY` (tuỳ chọn `ANTHROPIC_MODEL`) hoặc `GEMINI_API_KEY`.
 - Code: `lib/ai-quote.ts` (logic thuần), `lib/ai-quote-server.ts`, `lib/quote-profit.ts`, `lib/quote-slides.ts`,
   `components/quote/quote-slides.tsx`, `components/quote/slide-editors.tsx`.
+
+## Đồng bộ bảng giá đối tác (/admin/gia-doi-tac)
+
+- Dán link Google Sheet của đối tác 1 lần (file mở quyền "ai có link đều xem được") → bấm **Cập nhật**: web đọc bảng mới nhất, so với giá đang lưu, hiện giá cũ → giá mới. Chỉ ghi khi bấm **Áp dụng**; có **Lịch sử → Hoàn tác**.
+- Khách sạn: 1 khách sạn = 1 tab. `price_tabs.snapshot` là bản chụp bảng giá ứng với giá đang lưu → so TỪNG Ô bằng quy tắc (`lib/price-sync/hotel.ts`), không tốn AI. Đối tác thêm giai đoạn / đổi bố cục → nút **AI đọc lại**.
+- Tour: `lib/price-sync/tour.ts` đọc ngày đi, giá, com, số chỗ; ghép tour theo link lịch trình + tên + số ngày.
+- SQL: `supabase/migrations/0040_price_sync.sql` (chỉ service role đọc/ghi).

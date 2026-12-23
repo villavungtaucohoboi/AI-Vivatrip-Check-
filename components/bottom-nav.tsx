@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, CalendarClock, Dices, FileText, Globe2, MapPin, MoreHorizontal, PartyPopper, Plus, Search, Settings, Ship } from "lucide-react";
+import { Building2, CalendarClock, Dices, FileText, Globe2, MapPin, MoreHorizontal, PartyPopper, Plus, RefreshCw, Search, Settings, Ship } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useClientRole } from "@/lib/use-client-role";
 import type { UserRole } from "@/lib/types";
@@ -34,6 +34,7 @@ export function BottomNav({ role: initialRole }: { role: UserRole }) {
       ? [
           { href: "/admin/products", label: "Quản lý", icon: Settings },
           { href: "/admin/tours", label: "Quản lý tour", icon: Globe2 },
+          { href: "/admin/gia-doi-tac", label: "Đồng bộ giá", icon: RefreshCw },
           { href: "/admin/attractions", label: "Điểm tham quan", icon: MapPin },
         ]
       : []),
@@ -43,7 +44,7 @@ export function BottomNav({ role: initialRole }: { role: UserRole }) {
 
   return (
     <>
-      {role === "admin" && !onHolidayFunds && (
+      {role === "admin" && !onHolidayFunds && !pathname.startsWith("/admin/gia-doi-tac") && (
         <Link
           href="/admin/products/new"
           className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-30 flex items-center justify-center rounded-full bg-teal text-white shadow-float sm:hidden"

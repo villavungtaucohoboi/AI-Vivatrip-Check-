@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Building2, CalendarClock, ChevronDown, Dices, FileText, Globe2, Lock, MapPin, PartyPopper, Plus, Search, Settings, Ship } from "lucide-react";
+import { Building2, CalendarClock, ChevronDown, Dices, FileText, Globe2, Lock, MapPin, PartyPopper, Plus, RefreshCw, Search, Settings, Ship } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { resetClientRole, useClientRole } from "@/lib/use-client-role";
 import type { UserRole } from "@/lib/types";
@@ -46,6 +46,7 @@ export function Header({ role: initialRole }: { role: UserRole }) {
       ? [
           { href: "/admin/products", label: "Quản lý sản phẩm", icon: Settings },
           { href: "/admin/tours", label: "Quản lý tour nước ngoài", icon: Globe2 },
+          { href: "/admin/gia-doi-tac", label: "Đồng bộ bảng giá", icon: RefreshCw },
           { href: "/admin/attractions", label: "Điểm tham quan & giá DV", icon: MapPin },
         ]
       : []),
