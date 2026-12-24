@@ -15,7 +15,7 @@ const ChatWidget = dynamic(() => import("@/components/chat/chat-widget").then((m
  */
 export function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "";
-  if (pathname.startsWith("/bg/") || pathname.startsWith("/lich-trinh/") || /^\/cruises\/[^/]+$/.test(pathname) || pathname === "/lt" || pathname.startsWith("/lt/")) return <>{children}</>; // trang gửi khách: không menu nội bộ
+  if (pathname.startsWith("/bg/") || pathname.startsWith("/lich-trinh/") || /^\/cruises\/[^/]+$/.test(pathname) || pathname === "/lt" || pathname.startsWith("/lt/") || pathname === "/khoa") return <>{children}</>; // trang gửi khách: không menu nội bộ
   return (
     <>
       <div className="contents print:hidden">

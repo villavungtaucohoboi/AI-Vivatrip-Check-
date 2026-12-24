@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_COOKIE_NAME } from "@/lib/admin-auth";
 import { decideRoute } from "@/lib/route-guard";
 import { LT_COOKIE, LT_MESSAGE, SALE_COOKIE, isSaleTokenValid } from "@/lib/sale-auth";
+import { SITE_COOKIE, SITE_COOKIE_MAX_AGE, SITE_MESSAGE, currentSiteLockHash, isSiteLockOpenPath } from "@/lib/site-lock";
 
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -22,11 +23,47 @@ export async function middleware(request: NextRequest) {
   if (decision.action === "rewrite") return NextResponse.rewrite(new URL(decision.to + search, request.url));
   if (decision.action === "redirect") return NextResponse.redirect(new URL(decision.to, request.url));
 
+  // 1b) KHOÁ TOÀN TRANG NỘI BỘ: mọi trang (trừ trang gửi khách + file tĩnh) cần khoá chung.
+  //     Tên miền báo giá cho khách đã lọc ở trên (chỉ mở /bg, /lt) → không áp khoá.
+  //     Phiên Admin được vào thẳng (để Admin luôn đổi được khoá).
+  const quoteHost = (process.env.QUOTE_HOST || "baogia.vivatrip.vn").toLowerCase();
+  const host = (request.headers.get("host") ?? "").toLowerCase().split(":")[0].replace(/\.+$/, "");
+  let refreshSiteCookie: string | null = null;
+  if (host !== quoteHost && !isSiteLockOpenPath(pathname) && !isAdmin) {
+    const cookie = request.cookies.get(SITE_COOKIE)?.value;
+    const valid = async (h: string | null) => !!h && (await isSaleTokenValid(cookie, h, SITE_MESSAGE));
+    let lockHash = await currentSiteLockHash();
+    let ok = await valid(lockHash);
+    // Không khớp bản nhớ → có thể khoá vừa đổi: đọc lại DB rồi kiểm tra lần nữa
+    if (!ok && lockHash !== null && cookie) {
+      lockHash = await currentSiteLockHash({ fresh: true });
+      ok = await valid(lockHash);
+    }
+    if (lockHash !== null) {
+      if (!ok) {
+        if (pathname.startsWith("/api/")) return NextResponse.json({ error: "Chưa nhập khoá trang" }, { status: 401 });
+        const url = request.nextUrl.clone();
+        url.pathname = "/khoa";
+        url.search = "";
+        if (pathname !== "/") url.searchParams.set("next", pathname + search);
+        return NextResponse.redirect(url);
+      }
+      // Gia hạn cookie khi mở trang (trình duyệt giới hạn ~400 ngày) → nhớ đăng nhập đến khi đổi khoá
+      if (!pathname.startsWith("/api/") && request.method === "GET") refreshSiteCookie = cookie!;
+    }
+  }
+  const pass = () => {
+    const res = NextResponse.next();
+    if (refreshSiteCookie)
+      res.cookies.set(SITE_COOKIE, refreshSiteCookie, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: SITE_COOKIE_MAX_AGE });
+    return res;
+  };
+
   // 2) Khu Admin (giữ nguyên như trước)
   const isAdminArea = pathname.startsWith("/admin") || pathname.startsWith("/api/admin");
   // Trang tìm sản phẩm / chi tiết sản phẩm: mở tự do, không cần mật khẩu.
   if (!isAdminArea) {
-    return NextResponse.next();
+    return pass();
   }
 
   // Trang / API đăng nhập Admin, và API kiểm tra phiên (dùng để hiện/ẩn nút
@@ -36,7 +73,7 @@ export async function middleware(request: NextRequest) {
     pathname === "/api/admin/login" ||
     pathname === "/api/admin/session"
   ) {
-    return NextResponse.next();
+    return pass();
   }
 
   if (!isAdmin) {
@@ -50,7 +87,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  return NextResponse.next();
+  return pass();
 }
 
 export const config = {
