@@ -80,3 +80,12 @@ test("lichtrinh.vivatrip.vn: chỉ mở lịch trình gửi khách, link ngắn"
   assert.deepEqual(go("/tau/genting-melaka.webp"), { action: "next" });
   for (const p of ["/admin", "/admin/products", "/api/search", "/lt", "/lt/login", "/login"]) assert.deepEqual(go(p), { action: "notfound" }, p);
 });
+
+test("tàu cao cấp: check tự chuyển sang baogia, baogia có link ngắn", () => {
+  assert.deepEqual(at("check.vivatrip.vn", "/lt/tau-cao-cap"), { action: "redirect", to: "https://baogia.vivatrip.vn/tau-cao-cap" });
+  assert.deepEqual(at("check.vivatrip.vn", "/lt/tau-cao-cap/genting-dream-tet", { search: "?di=2027-02-13" }), { action: "redirect", to: "https://baogia.vivatrip.vn/tau-cao-cap/genting-dream-tet?di=2027-02-13" });
+  assert.deepEqual(at("check.vivatrip.vn", "/tau/merlion.webp"), { action: "next" });
+  assert.deepEqual(at(QH, "/tau-cao-cap"), { action: "rewrite", to: "/lt/tau-cao-cap" });
+  assert.deepEqual(at(QH, "/tau-cao-cap/genting-dream-tet"), { action: "rewrite", to: "/lt/tau-cao-cap/genting-dream-tet" });
+  assert.deepEqual(at(QH, "/lt/tau-cao-cap"), { action: "next" });
+});

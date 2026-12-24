@@ -6,7 +6,7 @@ import { SlideReveal } from "@/components/quote/slide-reveal";
 import { cn } from "@/lib/utils";
 
 // Các mảnh ghép dùng chung của trang LỊCH TRÌNH TÀU CAO CẤP (gửi khách) — không có gì nội bộ.
-export const BASE = "/lt/tau-cao-cap";
+export const BASE = "/lt/tau-cao-cap"; // khách mở baogia.vivatrip.vn/tau-cao-cap
 export const ZALO = `https://zalo.me/${HOTLINE}`;
 export const TEL = `tel:${HOTLINE}`;
 export const HOTLINE_TEXT = "0942 988 699";

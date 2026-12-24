@@ -34,6 +34,12 @@ export function decideRoute(
   }
 
   const isQuoteHost = host === quoteHost.toLowerCase().replace(/\.+$/, "");
+  // Trang tàu cao cấp gửi khách nằm ở tên miền báo giá: link cũ bên check tự chuyển sang; có thêm link ngắn /tau-cao-cap
+  if (host === "check.vivatrip.vn" && under(pathname.replace(/^\/lt(?=\/)/, ""), "/tau-cao-cap")) {
+    return { action: "redirect", to: `https://${quoteHost}${pathname.replace(/^\/lt(?=\/)/, "")}${input.search}` };
+  }
+  if (isQuoteHost && under(pathname, "/tau-cao-cap")) return { action: "rewrite", to: `/lt${pathname}` };
+
   // Danh sách lịch trình (/lt, trang chủ tên miền báo giá) → cần mật khẩu; 1 tour (/lt/<tên>) → mở tự do
   const ltIndex = pathname === "/lt" || pathname === "/lt/" || (isQuoteHost && pathname === "/");
   if (ltIndex) {
