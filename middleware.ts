@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_COOKIE_NAME } from "@/lib/admin-auth";
+import { isCrmRequest } from "@/lib/crm-auth";
 import { decideRoute } from "@/lib/route-guard";
 import { LT_COOKIE, LT_MESSAGE, SALE_COOKIE, isSaleTokenValid } from "@/lib/sale-auth";
 import { SITE_COOKIE, SITE_COOKIE_MAX_AGE, SITE_MESSAGE, currentSiteLockHash, isSiteLockOpenPath } from "@/lib/site-lock";
@@ -29,7 +30,8 @@ export async function middleware(request: NextRequest) {
   const quoteHost = (process.env.QUOTE_HOST || "baogia.vivatrip.vn").toLowerCase();
   const host = (request.headers.get("host") ?? "").toLowerCase().split(":")[0].replace(/\.+$/, "");
   let refreshSiteCookie: string | null = null;
-  if (host !== quoteHost && !isSiteLockOpenPath(pathname) && !isAdmin) {
+  //     Máy chủ CRM lấy căn (có chữ ký, lib/crm-auth.ts) cũng vào thẳng.
+  if (host !== quoteHost && !isSiteLockOpenPath(pathname) && !isAdmin && !(await isCrmRequest(request.method, pathname, request.headers))) {
     const cookie = request.cookies.get(SITE_COOKIE)?.value;
     const valid = async (h: string | null) => !!h && (await isSaleTokenValid(cookie, h, SITE_MESSAGE));
     let lockHash = await currentSiteLockHash();
