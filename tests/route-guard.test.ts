@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decideRoute } from "@/lib/route-guard";
+import { decideRoute, isCustomerPath } from "@/lib/route-guard";
 
 const QH = "baogia.vivatrip.vn";
 const at = (host: string, pathname: string, o: { sale?: boolean; admin?: boolean; search?: string; lt?: boolean } = {}) =>
@@ -70,17 +70,6 @@ test("lịch trình tour cho khách: link 1 tour mở tự do, danh sách cần 
   for (const bad of ["//evil.com", "https://x", "/bao-gia", "/lt/../admin", null]) assert.equal(ltNext(bad as string | null), "/lt", String(bad));
 });
 
-test("lichtrinh.vivatrip.vn: chỉ mở lịch trình gửi khách, link ngắn", () => {
-  const go = (pathname: string) => decideRoute({ host: "lichtrinh.vivatrip.vn", pathname, search: "", sale: true, admin: true }, "baogia.vivatrip.vn");
-  assert.deepEqual(go("/"), { action: "redirect", to: "/tau-cao-cap" });
-  assert.deepEqual(go("/tau-cao-cap"), { action: "rewrite", to: "/lt/tau-cao-cap" });
-  assert.deepEqual(go("/tau-cao-cap/genting-dream-tet"), { action: "rewrite", to: "/lt/tau-cao-cap/genting-dream-tet" });
-  assert.deepEqual(go("/lt/tau-cao-cap"), { action: "rewrite", to: "/lt/tau-cao-cap" });
-  assert.deepEqual(go("/dubai-6n5d/pdf"), { action: "rewrite", to: "/lt/dubai-6n5d/pdf" });
-  assert.deepEqual(go("/tau/genting-melaka.webp"), { action: "next" });
-  for (const p of ["/admin", "/admin/products", "/api/search", "/lt", "/lt/login", "/login"]) assert.deepEqual(go(p), { action: "notfound" }, p);
-});
-
 test("tàu cao cấp: check tự chuyển sang baogia, baogia có link ngắn", () => {
   assert.deepEqual(at("check.vivatrip.vn", "/lt/tau-cao-cap"), { action: "redirect", to: "https://baogia.vivatrip.vn/tau-cao-cap" });
   assert.deepEqual(at("check.vivatrip.vn", "/lt/tau-cao-cap/genting-dream-tet", { search: "?di=2027-02-13" }), { action: "redirect", to: "https://baogia.vivatrip.vn/tau-cao-cap/genting-dream-tet?di=2027-02-13" });
@@ -88,4 +77,9 @@ test("tàu cao cấp: check tự chuyển sang baogia, baogia có link ngắn", 
   assert.deepEqual(at(QH, "/tau-cao-cap"), { action: "rewrite", to: "/lt/tau-cao-cap" });
   assert.deepEqual(at(QH, "/tau-cao-cap/genting-dream-tet"), { action: "rewrite", to: "/lt/tau-cao-cap/genting-dream-tet" });
   assert.deepEqual(at(QH, "/lt/tau-cao-cap"), { action: "next" });
+});
+
+test("trang gửi khách không hiện thanh công cụ nội bộ", () => {
+  for (const p of ["/tau-cao-cap", "/tau-cao-cap/genting-dream-tet", "/lt", "/lt/tau-cao-cap", "/lt/dubai-6n5d", "/bg/ABC23456", "/cruises/abc"]) assert.equal(isCustomerPath(p), true, p);
+  for (const p of ["/", "/search", "/cruises", "/admin", "/bao-gia", "/tau-khac"]) assert.equal(isCustomerPath(p), false, p);
 });

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Header } from "@/components/header";
 import { BottomNav } from "@/components/bottom-nav";
 import { UsageAlert } from "@/components/usage-alert";
+import { isCustomerPath } from "@/lib/route-guard";
 
 // Chat tải SAU khi trang đã hiện (kèm thư viện Supabase ~50KB) → không làm chậm lúc mở trang
 const ChatWidget = dynamic(() => import("@/components/chat/chat-widget").then((m) => m.ChatWidget), { ssr: false });
@@ -15,7 +16,7 @@ const ChatWidget = dynamic(() => import("@/components/chat/chat-widget").then((m
  */
 export function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "";
-  if (pathname.startsWith("/bg/") || pathname.startsWith("/lich-trinh/") || /^\/cruises\/[^/]+$/.test(pathname) || pathname === "/lt" || pathname.startsWith("/lt/") || pathname === "/khoa") return <>{children}</>; // trang gửi khách: không menu nội bộ
+  if (isCustomerPath(pathname) || pathname === "/khoa") return <>{children}</>; // trang gửi khách + trang nhập khoá: không menu nội bộ
   return (
     <>
       <div className="contents print:hidden">

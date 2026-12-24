@@ -40,8 +40,8 @@ export default function LuxuryCruisePage() {
           <h1 className="lx-serif mt-2 max-w-3xl text-[33px] font-bold leading-[1.12] drop-shadow-lg sm:text-[62px]">Ngủ một đêm, thức dậy ở thành phố khác</h1>
           <p className="mt-4 max-w-xl text-[16px] leading-relaxed text-white/95 sm:text-[18px]">4 hành trình du thuyền 5 sao trọn gói từ TP.HCM, giá từ {vndK(Math.min(...OPTIONS.map(minPrice)))}/khách.</p>
           <div className="mt-6 flex flex-wrap gap-2.5">
-            <a href="#phuong-an" className="flex h-12 items-center gap-1.5 rounded-full bg-gradient-to-r from-teal to-coral px-4 sm:px-6 text-[15px] font-bold shadow-lg">Xem 4 phương án <ChevronDown className="h-4 w-4" /></a>
-            <a href="#lich" className="flex h-12 items-center rounded-full bg-white/15 px-4 sm:px-6 text-[15px] font-bold ring-1 ring-white/60 backdrop-blur">Lịch khởi hành</a>
+            <a href="#phuong-an" className="flex h-12 items-center gap-1.5 rounded-full bg-gradient-to-r from-teal to-coral px-3.5 text-[14px] sm:px-6 sm:text-[15px] font-bold shadow-lg">Xem 4 phương án <ChevronDown className="h-4 w-4" /></a>
+            <a href="#lich" className="flex h-12 items-center rounded-full bg-white/15 px-3.5 text-[14px] sm:px-6 sm:text-[15px] font-bold ring-1 ring-white/60 backdrop-blur">Lịch khởi hành</a>
           </div>
         </div>
       </header>

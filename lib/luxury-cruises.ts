@@ -1,5 +1,5 @@
 /**
- * LỊCH TRÌNH TÀU CAO CẤP — trang gửi khách (/lt/tau-cao-cap, tên miền lichtrinh.vivatrip.vn/tau-cao-cap).
+ * LỊCH TRÌNH TÀU CAO CẤP — trang gửi khách (/lt/tau-cao-cap, link khách: baogia.vivatrip.vn/tau-cao-cap).
  * Nội dung tĩnh: 4 phương án + lịch khởi hành. Sửa giá / ngày: sửa ngay trong file này.
  * Ảnh nằm ở public/tau/<tên>.webp (bản nhỏ <tên>_t.webp).
  */

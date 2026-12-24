@@ -15,23 +15,17 @@ const QUOTE_HOST_ALLOW = [/^\/bg\//, /^\/lt(\/|$)/, /^\/api\/lt\/login$/, /^\/_n
 
 const under = (pathname: string, prefix: string) => pathname === prefix || pathname.startsWith(prefix + "/");
 
+/** Trang gửi khách: không hiện menu, thanh dưới, chat nội bộ. Gồm cả link ngắn /tau-cao-cap trên trình duyệt. */
+export const isCustomerPath = (p: string) =>
+  p.startsWith("/bg/") || p.startsWith("/lich-trinh/") || /^\/cruises\/[^/]+$/.test(p) || under(p, "/lt") || under(p, "/tau-cao-cap");
+
 export function decideRoute(
   input: { host: string; pathname: string; search: string; sale: boolean; admin: boolean; lt?: boolean },
-  quoteHost: string,
-  tripHost = "lichtrinh.vivatrip.vn"
+  quoteHost: string
 ): RouteDecision {
   // Bỏ cổng và dấu chấm cuối ("baogia.vivatrip.vn." cũng là cùng tên miền)
   const host = input.host.toLowerCase().split(":")[0].replace(/\.+$/, "");
   const { pathname } = input;
-
-  // lichtrinh.vivatrip.vn: chỉ mở lịch trình gửi khách, link ngắn không có "/lt": /tau-cao-cap, /dubai-6n5d
-  if (host === tripHost.toLowerCase()) {
-    if (pathname === "/") return { action: "redirect", to: "/tau-cao-cap" };
-    if (/^\/(_next|brand|icons|tau)\/|^\/favicon\.ico$/.test(pathname)) return { action: "next" };
-    const short = pathname.replace(/^\/lt(?=\/)/, "");
-    if (/^\/[a-z0-9-]+(\/(pdf|[a-z0-9-]+))?\/?$/.test(short) && !/^\/(lt|login|api|admin)(\/|$)/.test(short)) return { action: "rewrite", to: `/lt${short}` };
-    return { action: "notfound" };
-  }
 
   const isQuoteHost = host === quoteHost.toLowerCase().replace(/\.+$/, "");
   // Trang tàu cao cấp gửi khách nằm ở tên miền báo giá: link cũ bên check tự chuyển sang; có thêm link ngắn /tau-cao-cap
