@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, Check, Moon, Phone, Plane, Ship, UtensilsCrossed, X } from "lucide-react";
+import { CalendarDays, Check, MapPin, Moon, Phone, Plane, Ship, UtensilsCrossed, X } from "lucide-react";
 import { HOTLINE, OPTIONS, minPrice, thumb, vndK, type CruiseImage, type CruiseOption } from "@/lib/luxury-cruises";
 import { slideFontVars } from "@/components/quote/slide-fonts";
 import { SlideReveal } from "@/components/quote/slide-reveal";
@@ -88,6 +88,10 @@ export function OptionCard({ o, n }: { o: CruiseOption; n: number }) {
       <div className="flex flex-1 flex-col p-4 sm:p-5">
         <h3 className="lx-serif text-[21px] font-bold leading-snug text-ink">{o.name}</h3>
         <p className="mt-1 text-[14px] text-ink-muted">{o.tagline}</p>
+        <p className="mt-3 flex items-start gap-2 rounded-xl bg-teal-light px-3 py-2 text-[14px] leading-snug text-ink">
+          <MapPin className="mt-px h-4.5 w-4.5 shrink-0 text-teal" />
+          <span>Khởi hành từ <b>TP.HCM</b><span className="block text-[13px] text-ink-muted">{o.start}</span></span>
+        </p>
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[13.5px] font-semibold text-ink">
           <span className="flex items-center gap-1.5"><Ship className="h-4 w-4 text-teal" /> {o.ship}</span>
           <span className="flex items-center gap-1.5"><Moon className="h-4 w-4 text-teal" /> {o.duration}</span>

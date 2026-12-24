@@ -59,8 +59,9 @@ export default function LuxuryCruisePage() {
 
       <section id="lich" className="scroll-mt-16 px-4 py-12 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-6xl">
-          <Heading kicker="Lịch khởi hành" title="Tháng 1 đến tháng 5/2027" />
+          <Heading kicker="Lịch khởi hành" title="Từ TP.HCM, tháng 1 đến tháng 5/2027" />
           <div className="qs-rv mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-[13.5px] text-ink-muted">
+            <span className="w-full text-[15px] text-ink">Tất cả các chuyến khởi hành từ <b>TP.HCM</b>. Ngày ghi dưới đây là ngày đi từ TP.HCM.</span>
             <span className="flex items-center gap-2"><i className="h-3 w-3 rounded-full bg-teal" /> Đã có lịch trình và giá trọn gói</span>
             <span className="flex items-center gap-2"><i className="h-3 w-3 rounded-full border-2 border-coral bg-white" /> Dự kiến theo lịch tàu, VivaTrip xác nhận giá và chỗ</span>
           </div>

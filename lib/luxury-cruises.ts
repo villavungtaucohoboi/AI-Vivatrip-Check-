@@ -26,8 +26,7 @@ export const IMG = {
   universal: im("universal", "Universal Studios Singapore"),
   oceanarium: im("oceanarium", "Thế giới đại dương tại Sentosa"),
   sentosa: im("sentosa", "Đảo Sentosa nhìn từ cáp treo Mount Faber"),
-  dutch: im("quang-truong-ha-lan", "Nhà thờ đỏ, Quảng trường Hà Lan – Melaka"),
-  dutch2: im("melaka-do", "Khu phố đỏ Melaka"),
+  dutch: im("melaka-do", "Quảng trường Hà Lan, Melaka"),
   jonker: im("jonker", "Phố cổ Jonker Walk, Melaka"),
   temple: im("cheng-hoon-teng", "Đền cổ Cheng Hoon Teng, Melaka"),
   hkNight: im("hong-kong-dem", "Cảng Victoria về đêm, Hong Kong"),
@@ -65,6 +64,8 @@ export interface CruiseOption {
   to: string;
   duration: string;
   route: string[];
+  /** Điểm khởi hành, hiện nổi bật cho khách */
+  start: string;
   air: string;
   badge?: string;
   cover: CruiseImage;
@@ -89,7 +90,7 @@ const MELAKA: Omit<CruiseDay, "date"> = {
     { d: "Dạo Jonker Walk: dãy nhà cổ, cửa hàng lưu niệm và ẩm thực địa phương. Ăn trưa tại nhà hàng." },
     { t: "17:00", d: "Trở lại tàu. 19:00 tàu rời Melaka về Singapore, ăn tối và nghỉ đêm trên du thuyền." },
   ],
-  images: [IMG.dutch, IMG.jonker, IMG.dutch2, IMG.temple],
+  images: [IMG.dutch, IMG.jonker, IMG.temple],
 };
 const GENTING_IN = [
   "Vé máy bay khứ hồi TP.HCM – Singapore, thuế sân bay hai đầu và phí an ninh",
@@ -158,6 +159,7 @@ export const OPTIONS: CruiseOption[] = [
     from: "2027-01-16",
     to: "2027-01-19",
     duration: "4 ngày 3 đêm",
+    start: "Sân bay Tân Sơn Nhất",
     route: ["TP.HCM", "Singapore", "Melaka", "Singapore", "TP.HCM"],
     air: "Vietnam Airlines",
     cover: IMG.genting,
@@ -179,6 +181,7 @@ export const OPTIONS: CruiseOption[] = [
     from: "2027-02-07",
     to: "2027-02-10",
     duration: "4 ngày 3 đêm",
+    start: "Sân bay Tân Sơn Nhất",
     route: ["TP.HCM", "Singapore", "Melaka", "Singapore", "TP.HCM"],
     air: "Singapore Airlines",
     badge: "Tết 2027",
@@ -237,9 +240,10 @@ export const OPTIONS: CruiseOption[] = [
     from: "2027-03-20",
     to: "2027-03-23",
     duration: "4 ngày 3 đêm",
+    start: "Sân bay Tân Sơn Nhất",
     route: ["TP.HCM", "Singapore", "Melaka", "Singapore", "TP.HCM"],
     air: "Vietnam Airlines",
-    cover: IMG.dutch,
+    cover: IMG.gardens,
     hero: IMG.marinaNight,
     highlights: ["2 đêm trên du thuyền 5 sao Genting Dream", "Trọn vẹn Universal Studios Singapore", "Gardens by the Bay và Cloud Forest"],
     cabins: GENTING_CABINS(32_999_000, 34_999_000),
@@ -259,6 +263,7 @@ export const OPTIONS: CruiseOption[] = [
     from: "2027-03-19",
     to: "2027-03-24",
     duration: "5 ngày 5 đêm",
+    start: "Trung tâm TP.HCM, xe đưa ra cảng Phước An",
     route: ["TP.HCM", "Cảng Phước An", "Cam Ranh", "Hong Kong", "Thâm Quyến", "TP.HCM"],
     air: "Shenzhen Airlines (chiều về)",
     badge: "Duy nhất 1 chuyến",

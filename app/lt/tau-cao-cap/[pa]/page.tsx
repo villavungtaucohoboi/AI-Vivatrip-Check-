@@ -24,8 +24,9 @@ export default async function LuxuryCruiseDetail({ params, searchParams }: P) {
   const di = (await searchParams).di;
   // Khách bấm từ 1 ngày "dự kiến" trên lịch → nói rõ lịch dưới đây là chương trình mẫu
   const plan = di ? upcomingDepartures(todayVN()).find((d) => d.date === di && d.state === "tau") : undefined;
-  const facts = [
-    { I: CalendarDays, k: "Khởi hành", v: plan ? `${dm(plan.date)} (dự kiến)` : o.dates },
+  const facts: { I: typeof MapPin; k: string; v: string; s?: string }[] = [
+    { I: MapPin, k: "Khởi hành từ", v: "TP.HCM", s: o.start },
+    { I: CalendarDays, k: "Ngày đi", v: plan ? `${dm(plan.date)} (dự kiến)` : o.dates },
     { I: Moon, k: "Thời gian", v: o.duration },
     { I: Ship, k: "Du thuyền", v: `${o.ship} · 5 sao` },
     { I: Plane, k: "Hàng không", v: o.air },
@@ -53,13 +54,13 @@ export default async function LuxuryCruiseDetail({ params, searchParams }: P) {
       </header>
 
       <section className="border-b border-border bg-white px-4 sm:px-6">
-        <dl className="mx-auto grid max-w-6xl grid-cols-2 gap-x-4 gap-y-4 py-5 sm:grid-cols-4 sm:py-7">
-          {facts.map(({ I, k, v }) => (
+        <dl className="mx-auto grid max-w-6xl grid-cols-2 gap-x-4 gap-y-4 py-5 sm:grid-cols-5 sm:py-7">
+          {facts.map(({ I, k, v, s }) => (
             <div key={k} className="flex gap-2.5">
               <I className="mt-0.5 h-5 w-5 shrink-0 text-teal" />
               <div className="min-w-0">
                 <dt className="text-[12.5px] text-ink-muted">{k}</dt>
-                <dd className="text-[15px] font-bold leading-snug text-ink">{v}</dd>
+                <dd className="text-[15px] font-bold leading-snug text-ink">{v}{s && <span className="block text-[13px] font-medium text-ink-muted">{s}</span>}</dd>
               </div>
             </div>
           ))}
