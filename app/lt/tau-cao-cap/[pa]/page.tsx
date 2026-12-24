@@ -1,0 +1,173 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { BadgeCheck, CalendarDays, MapPin, Moon, Plane, Ship } from "lucide-react";
+import { BASE, Heading, List, Meals, OptionCard, OptionTabs, Photo, Shell, ZALO } from "@/components/luxury/parts";
+import { OPTIONS, POLICY, minPrice, optionOf, thumb, upcomingDepartures, vndK } from "@/lib/luxury-cruises";
+import { todayVN } from "@/lib/tour-utils";
+import { cn } from "@/lib/utils";
+
+type P = { params: Promise<{ pa: string }>; searchParams: Promise<{ di?: string }> };
+
+export async function generateMetadata({ params }: P): Promise<Metadata> {
+  const o = optionOf((await params).pa);
+  if (!o) return { title: "Lịch trình tàu cao cấp – VivaTrip", robots: { index: false, follow: false } };
+  const title = `${o.ship}: ${o.name} (${o.dates}) – VivaTrip`;
+  const description = `${o.duration} trọn gói từ ${vndK(minPrice(o))}/khách. ${o.highlights.join(" · ")}`;
+  return { title, description, robots: { index: false, follow: false }, openGraph: { title, description, siteName: "VivaTrip", images: [{ url: thumb(o.cover) }] } };
+}
+
+const dm = (s: string) => `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}`;
+
+export default async function LuxuryCruiseDetail({ params, searchParams }: P) {
+  const o = optionOf((await params).pa);
+  if (!o) notFound();
+  const di = (await searchParams).di;
+  // Khách bấm từ 1 ngày "dự kiến" trên lịch → nói rõ lịch dưới đây là chương trình mẫu
+  const plan = di ? upcomingDepartures(todayVN()).find((d) => d.date === di && d.state === "tau") : undefined;
+  const facts = [
+    { I: CalendarDays, k: "Khởi hành", v: plan ? `${dm(plan.date)} (dự kiến)` : o.dates },
+    { I: Moon, k: "Thời gian", v: o.duration },
+    { I: Ship, k: "Du thuyền", v: `${o.ship} · 5 sao` },
+    { I: Plane, k: "Hàng không", v: o.air },
+  ];
+  return (
+    <Shell>
+      <OptionTabs current={o.slug} />
+      <header className="relative isolate flex min-h-[72svh] flex-col justify-end overflow-hidden text-white sm:min-h-[70vh]">
+        <div className="absolute inset-0 -z-10 overflow-hidden">
+          <Photo i={o.hero ?? o.cover} eager sizes="100vw" className="qs-kenburns object-[60%_100%]" />
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(25,10,8,.4)_0%,rgba(25,10,8,.05)_30%,rgba(43,21,18,.55)_62%,rgba(43,21,18,.97)_100%)]" />
+        </div>
+        <div className="absolute inset-x-0 top-0 mx-auto w-full max-w-6xl px-5 pt-5 sm:px-6">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/vivatrip-logo-white.png" alt="VivaTrip" className="h-10 w-auto drop-shadow-[0_2px_8px_rgba(0,0,0,.45)] sm:h-12" />
+        </div>
+        <div className="mx-auto w-full max-w-6xl px-5 pb-9 pt-24 sm:px-6 sm:pb-14">
+          <p className="lx-script text-[29px] leading-none sm:text-[40px]">Du thuyền {o.ship}</p>
+          <h1 className="lx-serif mt-2 max-w-3xl text-[34px] font-bold leading-[1.12] drop-shadow-lg sm:text-[56px]">{o.name}</h1>
+          <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14.5px] font-semibold text-white/95">
+            <MapPin className="h-4 w-4 text-sand" />
+            {o.route.map((r, i) => <span key={i}>{i > 0 && <span className="mr-2 text-white/60">→</span>}{r}</span>)}
+          </p>
+        </div>
+      </header>
+
+      <section className="border-b border-border bg-white px-4 sm:px-6">
+        <dl className="mx-auto grid max-w-6xl grid-cols-2 gap-x-4 gap-y-4 py-5 sm:grid-cols-4 sm:py-7">
+          {facts.map(({ I, k, v }) => (
+            <div key={k} className="flex gap-2.5">
+              <I className="mt-0.5 h-5 w-5 shrink-0 text-teal" />
+              <div className="min-w-0">
+                <dt className="text-[12.5px] text-ink-muted">{k}</dt>
+                <dd className="text-[15px] font-bold leading-snug text-ink">{v}</dd>
+              </div>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      {plan && (
+        <p className="mx-auto mt-5 max-w-6xl px-4 sm:px-6">
+          <span className="block rounded-2xl border border-dashed border-sand bg-sand-light p-4 text-[14.5px] leading-relaxed text-ink">
+            <b>Chuyến {dm(plan.date)} – {dm(plan.back)} là ngày dự kiến theo lịch tàu.</b> Lịch trình và giá dưới đây lấy theo chuyến {o.dates}. VivaTrip sẽ báo giá, giờ bay và chỗ chính xác khi bạn <a href={ZALO} target="_blank" rel="noopener noreferrer" className="font-bold text-teal-dark underline">nhắn Zalo</a>.
+          </span>
+        </p>
+      )}
+
+      <section className="px-4 py-12 sm:px-6 sm:py-20">
+        <div className="mx-auto max-w-6xl">
+          <Heading kicker="Từng ngày một" title="Lịch trình chi tiết" />
+          <ol className="mt-8 space-y-12 sm:mt-12 sm:space-y-20">
+            {o.days.map((d, i) => {
+              const [big, ...rest] = d.images;
+              return (
+                <li key={i} className="grid items-center gap-5 sm:grid-cols-2 sm:gap-12">
+                  <div className={cn("qs-rv", i % 2 && "sm:order-2")}>
+                    {big && (
+                      <div className="aspect-[4/3] overflow-hidden rounded-3xl shadow-[0_18px_50px_-24px_rgba(60,20,15,0.5)]"><Photo i={big} /></div>
+                    )}
+                    {rest.length > 0 && (
+                      <div className={cn("mt-2.5 grid gap-2.5", rest.length === 1 ? "grid-cols-1" : rest.length === 2 ? "grid-cols-2" : "grid-cols-3")}>
+                        {rest.map((x) => (
+                          <div key={x.src} className={cn("overflow-hidden rounded-2xl", rest.length === 1 ? "aspect-[21/9]" : "aspect-[4/3]")}><Photo i={x} sizes="(max-width: 640px) 33vw, 17vw" /></div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div className="qs-rv" style={{ ["--d" as string]: "120ms" }}>
+                    <p className="flex items-baseline gap-3">
+                      <span className="lx-script text-[32px] leading-none text-teal sm:text-[38px]">Ngày {i + 1}</span>
+                      {d.date && !plan && <span className="text-[14px] font-bold text-ink-muted">{d.date}</span>}
+                    </p>
+                    <h3 className="lx-serif mt-1.5 text-[24px] font-bold leading-snug text-ink sm:text-[30px]">{d.title}</h3>
+                    <div className="mt-3"><Meals text={d.meals} /></div>
+                    <ul className="mt-4 space-y-3 border-l-2 border-teal-light pl-4">
+                      {d.items.map((x) => (
+                        <li key={x.d} className="relative text-[15.5px] leading-relaxed text-ink">
+                          <i className="absolute -left-[21px] top-2.5 h-2 w-2 rounded-full bg-teal" />
+                          {x.t && <b className="mr-1.5 text-teal-dark">{x.t}</b>}
+                          {x.d}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </section>
+
+      <section id="gia" className="scroll-mt-16 bg-[linear-gradient(180deg,#fff4ef,#fff)] px-4 py-12 sm:px-6 sm:py-20">
+        <div className="mx-auto max-w-6xl">
+          <Heading kicker="Giá trọn gói" title="Chọn hạng cabin" center />
+          <div className={cn("mx-auto mt-8 grid gap-4 sm:gap-6", o.cabins.length === 3 ? "sm:grid-cols-3" : "max-w-3xl sm:grid-cols-2")}>
+            {o.cabins.map((c, i) => {
+              const top = i === o.cabins.length - 1;
+              return (
+                <div key={c.name} className={cn("qs-rv rounded-3xl p-6", top ? "bg-gradient-to-br from-teal to-coral text-white shadow-lg" : "bg-white ring-1 ring-border shadow-card")}>
+                  <h3 className="lx-serif text-[22px] font-bold">{c.name}</h3>
+                  <p className={cn("mt-0.5 text-[14px]", top ? "text-white/90" : "text-ink-muted")}>{c.note}</p>
+                  <p className="lx-serif mt-5 text-[32px] font-bold leading-none">{vndK(c.price)}</p>
+                  <p className={cn("mt-1.5 text-[14px]", top ? "text-white/90" : "text-ink-muted")}>mỗi khách, ở 2 khách/cabin</p>
+                  <p className={cn("mt-4 border-t pt-3 text-[14px]", top ? "border-white/30" : "border-border")}>Ở một mình, thêm <b>{vndK(c.single)}</b></p>
+                </div>
+              );
+            })}
+          </div>
+          <ul className="mx-auto mt-6 max-w-3xl space-y-1 text-center text-[14px] text-ink-muted">
+            {o.priceNotes.map((x) => <li key={x}>{x}</li>)}
+          </ul>
+        </div>
+      </section>
+
+      <section className="px-4 py-12 sm:px-6 sm:py-16">
+        <div className="mx-auto grid max-w-6xl gap-10 sm:grid-cols-2 sm:gap-14">
+          <div><h2 className="lx-serif mb-4 text-[26px] font-bold text-ink">Giá đã gồm</h2><List items={o.includes} ok /></div>
+          <div>
+            <h2 className="lx-serif mb-4 text-[26px] font-bold text-ink">Chưa gồm</h2><List items={o.excludes} />
+            <p className="mt-6 flex gap-2.5 rounded-2xl bg-teal-light p-4 text-[14.5px] leading-relaxed text-ink"><BadgeCheck className="mt-0.5 h-5 w-5 shrink-0 text-teal" /> {o.visa}</p>
+          </div>
+        </div>
+        <div className="mx-auto mt-10 max-w-6xl divide-y divide-border border-y border-border">
+          {[["Đặt chỗ và thanh toán", POLICY.book], ["Quy định huỷ", POLICY.cancel], ["Giấy tờ và lưu ý", POLICY.papers]].map(([t, l]) => (
+            <details key={t as string} className="group py-4">
+              <summary className="flex cursor-pointer list-none items-center justify-between text-[17px] font-bold text-ink">{t as string}<span className="text-[24px] font-normal leading-none text-teal transition-transform group-open:rotate-45">+</span></summary>
+              <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed text-ink-muted">{(l as string[]).map((x) => <li key={x}>{x}</li>)}</ul>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <section className="bg-[#fff4ef] px-4 py-12 sm:px-6 sm:py-20">
+        <div className="mx-auto max-w-6xl">
+          <Heading kicker="Hành trình khác" title="Xem thêm phương án" />
+          <div className="mt-8 grid gap-5 sm:grid-cols-3">
+            {OPTIONS.map((x, i) => (x.slug === o.slug ? null : <OptionCard key={x.slug} o={x} n={i} />))}
+          </div>
+          <a href={`${BASE}#lich`} className="mt-8 inline-flex h-12 items-center rounded-full border-2 border-teal px-6 text-[15px] font-bold text-teal-dark">Xem toàn bộ lịch khởi hành</a>
+        </div>
+      </section>
+    </Shell>
+  );
+}

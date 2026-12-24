@@ -8,19 +8,30 @@ export type RouteDecision =
   | { action: "next" }
   | { action: "notfound" }
   | { action: "redirect"; to: string }
+  | { action: "rewrite"; to: string }
   | { action: "unauthorized" };
 
-const QUOTE_HOST_ALLOW = [/^\/bg\//, /^\/lt(\/|$)/, /^\/api\/lt\/login$/, /^\/_next\//, /^\/brand\//, /^\/icons\//, /^\/favicon\.ico$/, /^\/manifest\.webmanifest$/];
+const QUOTE_HOST_ALLOW = [/^\/bg\//, /^\/lt(\/|$)/, /^\/api\/lt\/login$/, /^\/_next\//, /^\/brand\//, /^\/icons\//, /^\/tau\//, /^\/favicon\.ico$/, /^\/manifest\.webmanifest$/];
 
 const under = (pathname: string, prefix: string) => pathname === prefix || pathname.startsWith(prefix + "/");
 
 export function decideRoute(
   input: { host: string; pathname: string; search: string; sale: boolean; admin: boolean; lt?: boolean },
-  quoteHost: string
+  quoteHost: string,
+  tripHost = "lichtrinh.vivatrip.vn"
 ): RouteDecision {
   // Bỏ cổng và dấu chấm cuối ("baogia.vivatrip.vn." cũng là cùng tên miền)
   const host = input.host.toLowerCase().split(":")[0].replace(/\.+$/, "");
   const { pathname } = input;
+
+  // lichtrinh.vivatrip.vn: chỉ mở lịch trình gửi khách, link ngắn không có "/lt": /tau-cao-cap, /dubai-6n5d
+  if (host === tripHost.toLowerCase()) {
+    if (pathname === "/") return { action: "redirect", to: "/tau-cao-cap" };
+    if (/^\/(_next|brand|icons|tau)\/|^\/favicon\.ico$/.test(pathname)) return { action: "next" };
+    const short = pathname.replace(/^\/lt(?=\/)/, "");
+    if (/^\/[a-z0-9-]+(\/(pdf|[a-z0-9-]+))?\/?$/.test(short) && !/^\/(lt|login|api|admin)(\/|$)/.test(short)) return { action: "rewrite", to: `/lt${short}` };
+    return { action: "notfound" };
+  }
 
   const isQuoteHost = host === quoteHost.toLowerCase().replace(/\.+$/, "");
   // Danh sách lịch trình (/lt, trang chủ tên miền báo giá) → cần mật khẩu; 1 tour (/lt/<tên>) → mở tự do

@@ -1,0 +1,397 @@
+/**
+ * LỊCH TRÌNH TÀU CAO CẤP — trang gửi khách (/lt/tau-cao-cap, tên miền lichtrinh.vivatrip.vn/tau-cao-cap).
+ * Nội dung tĩnh: 4 phương án + lịch khởi hành. Sửa giá / ngày: sửa ngay trong file này.
+ * Ảnh nằm ở public/tau/<tên>.webp (bản nhỏ <tên>_t.webp).
+ */
+export const HOTLINE = "0942988699";
+
+export interface CruiseImage {
+  src: string;
+  alt: string;
+}
+const im = (name: string, alt: string): CruiseImage => ({ src: `/tau/${name}.webp`, alt });
+export const thumb = (i: CruiseImage) => i.src.replace(/\.webp$/, "_t.webp");
+
+export const IMG = {
+  genting: im("genting-melaka", "Du thuyền Genting Dream ngoài khơi Melaka"),
+  genting2: im("genting-bien", "Du thuyền Genting Dream trên biển"),
+  voyager: im("star-voyager", "Du thuyền Star Voyager tại Ocean Terminal, Hong Kong"),
+  marina: im("marina-bay", "Vịnh Marina, Singapore lúc hoàng hôn"),
+  marinaNight: im("marina-dem", "Marina Bay Sands về đêm"),
+  merlion: im("merlion", "Công viên Sư Tử Biển, Singapore"),
+  gardens: im("gardens", "Siêu cây tại Gardens by the Bay"),
+  domes: im("gardens-dem", "Hai nhà kính Gardens by the Bay về đêm"),
+  cloud: im("cloud-forest", "Bên trong nhà kính Cloud Forest"),
+  esplanade: im("esplanade", "Nhà hát Esplanade – “Trái Sầu Riêng”"),
+  universal: im("universal", "Universal Studios Singapore"),
+  oceanarium: im("oceanarium", "Thế giới đại dương tại Sentosa"),
+  sentosa: im("sentosa", "Đảo Sentosa nhìn từ cáp treo Mount Faber"),
+  dutch: im("quang-truong-ha-lan", "Nhà thờ đỏ, Quảng trường Hà Lan – Melaka"),
+  dutch2: im("melaka-do", "Khu phố đỏ Melaka"),
+  jonker: im("jonker", "Phố cổ Jonker Walk, Melaka"),
+  temple: im("cheng-hoon-teng", "Đền cổ Cheng Hoon Teng, Melaka"),
+  hkNight: im("hong-kong-dem", "Cảng Victoria về đêm, Hong Kong"),
+  hkPeak: im("hong-kong-hoang-hon", "Hong Kong lúc hoàng hôn"),
+  stars: im("dai-lo-ngoi-sao", "Đại lộ Ngôi Sao, Hong Kong"),
+  chilin: im("chi-lien", "Thiền viện Chí Liên, Hong Kong"),
+  shenzhen: im("tham-quyen", "Thâm Quyến lúc lên đèn"),
+  beach: im("nha-trang", "Biển Nha Trang – Khánh Hoà"),
+  voyager2: im("star-voyager-gan", "Boong và khoang cabin du thuyền Star Voyager"),
+  shenzhenBay: im("tham-quyen-vinh", "Vịnh Thâm Quyến"),
+} as const;
+
+export interface CruiseDay {
+  title: string;
+  date?: string;
+  meals: string;
+  items: { t?: string; d: string }[];
+  images: CruiseImage[];
+}
+export interface CabinPrice {
+  name: string;
+  note: string;
+  price: number;
+  single: number;
+}
+export interface CruiseOption {
+  slug: string;
+  /** Tên ngắn trên nút chọn */
+  short: string;
+  name: string;
+  tagline: string;
+  ship: string;
+  dates: string;
+  from: string;
+  to: string;
+  duration: string;
+  route: string[];
+  air: string;
+  badge?: string;
+  cover: CruiseImage;
+  /** Ảnh đầu trang chi tiết (không có thì dùng cover) */
+  hero?: CruiseImage;
+  highlights: string[];
+  cabins: CabinPrice[];
+  priceNotes: string[];
+  days: CruiseDay[];
+  includes: string[];
+  excludes: string[];
+  visa: string;
+}
+
+const MELAKA: Omit<CruiseDay, "date"> = {
+  title: "Melaka – Di sản Thế giới UNESCO",
+  meals: "Sáng, tối trên tàu · Trưa tại Melaka",
+  items: [
+    { t: "08:00", d: "Tàu cập cảng Melaka (Malaysia) sau bữa sáng trên du thuyền." },
+    { d: "Quảng trường Hà Lan với những công trình đỏ hồng đặc trưng bên dòng sông Melaka." },
+    { d: "Cheng Hoon Teng – ngôi đền Trung Hoa cổ nhất Melaka, xây từ những năm 1600." },
+    { d: "Dạo Jonker Walk: dãy nhà cổ, cửa hàng lưu niệm và ẩm thực địa phương. Ăn trưa tại nhà hàng." },
+    { t: "17:00", d: "Trở lại tàu. 19:00 tàu rời Melaka về Singapore, ăn tối và nghỉ đêm trên du thuyền." },
+  ],
+  images: [IMG.dutch, IMG.jonker, IMG.dutch2, IMG.temple],
+};
+const GENTING_IN = [
+  "Vé máy bay khứ hồi TP.HCM – Singapore, thuế sân bay hai đầu và phí an ninh",
+  "Hải trình 3 ngày 2 đêm trên du thuyền Genting Dream, 2 khách/cabin",
+  "1 đêm khách sạn 4 sao tại Singapore, 2 khách/phòng",
+  "Các bữa ăn và chương trình giải trí tiêu chuẩn trên tàu",
+  "Xe đón tiễn, vé tham quan Singapore và Melaka theo chương trình",
+  "Hướng dẫn viên suốt tuyến",
+  "Bảo hiểm du lịch nước ngoài, mức tối đa 1,2 tỷ đồng/khách/vụ",
+];
+const COMMON_EX = ["Hộ chiếu; visa tái nhập Việt Nam cho khách quốc tịch nước ngoài", "Bia rượu, điện thoại, giặt ủi, hành lý quá cước và chi phí cá nhân"];
+const GENTING_CABINS = (inner: number, balcony: number): CabinPrice[] => [
+  { name: "Cabin trong", note: "Interior · ấm cúng, không cửa sổ", price: inner, single: 8_000_000 },
+  { name: "Cabin ban công biển", note: "Ocean Balcony · ngắm biển riêng tư", price: balcony, single: 12_000_000 },
+];
+const GENTING_NOTES = ["Giá cho 1 khách, ở 2 khách/cabin, đã gồm thuế phí", "Trẻ em từ 2 tuổi tính bằng giá người lớn", "Áp dụng cho khách từ 2 đến 69 tuổi"];
+
+/** Chương trình có Universal Studios (tháng 1 và tháng 3) — chỉ khác ngày */
+const universalDays = (d: [string, string, string, string]): CruiseDay[] => [
+  {
+    title: "TP.HCM – Singapore, đảo quốc Sư Tử",
+    date: d[0],
+    meals: "Tối",
+    items: [
+      { t: "09:05", d: "Bay VN651 từ Tân Sơn Nhất, đến Singapore 12:10." },
+      { d: "Chụp hình tại Công viên Sư Tử Biển, nhà hát Victoria, Toà nhà Quốc Hội và Esplanade – “Nhà hát Trái Sầu Riêng”." },
+      { d: "Gardens by the Bay: siêu cây năng lượng mặt trời, nhà kính Flower Dome và thác nước 35 m trong Cloud Forest." },
+      { d: "Nhận phòng khách sạn 4 sao, nghỉ đêm tại Singapore." },
+    ],
+    images: [IMG.marina, IMG.cloud, IMG.gardens, IMG.merlion],
+  },
+  {
+    title: "Universal Studios – Lên du thuyền Genting Dream",
+    date: d[1],
+    meals: "Sáng, trưa, tối",
+    items: [
+      { d: "Trọn vẹn trải nghiệm Universal Studios Singapore trên đảo Sentosa: khu phim trường, trò chơi và các màn trình diễn." },
+      { d: "Ra cảng Marina Bay Cruise Centre làm thủ tục lên du thuyền Genting Dream." },
+      { t: "20:00", d: "Tàu rời cảng đi Melaka. Ăn tối tại nhà hàng trên tàu, nghỉ đêm trên biển." },
+    ],
+    images: [IMG.universal, IMG.genting2, IMG.marinaNight],
+  },
+  { ...MELAKA, date: d[2] },
+  {
+    title: "Singapore – TP.HCM",
+    date: d[3],
+    meals: "Sáng, trưa",
+    items: [
+      { t: "07:00", d: "Tàu cập cảng Singapore, ăn sáng buffet và rời tàu." },
+      { d: "Đồi Mount Faber ngắm toàn cảnh thành phố, cảng biển và đảo Sentosa. Ghé cửa hàng địa phương." },
+      { d: "Chùa Răng Phật giữa phố Chinatown, check-in dãy nhà sắc màu Haji Lane." },
+      { t: "18:25", d: "Bay VN654 từ Changi, về TP.HCM 19:40." },
+    ],
+    images: [IMG.sentosa, IMG.domes, IMG.esplanade],
+  },
+];
+
+export const OPTIONS: CruiseOption[] = [
+  {
+    slug: "genting-dream-thang-1",
+    short: "Tháng 1",
+    name: "Singapore – Universal Studios – Melaka",
+    tagline: "Khởi động năm mới trên biển",
+    ship: "Genting Dream",
+    dates: "16/01 – 19/01/2027",
+    from: "2027-01-16",
+    to: "2027-01-19",
+    duration: "4 ngày 3 đêm",
+    route: ["TP.HCM", "Singapore", "Melaka", "Singapore", "TP.HCM"],
+    air: "Vietnam Airlines",
+    cover: IMG.genting,
+    highlights: ["2 đêm trên du thuyền 5 sao Genting Dream", "Trọn vẹn Universal Studios Singapore", "Melaka – Di sản Thế giới UNESCO"],
+    cabins: GENTING_CABINS(32_999_000, 34_999_000),
+    priceNotes: GENTING_NOTES,
+    days: universalDays(["16/01", "17/01", "18/01", "19/01"]),
+    includes: GENTING_IN,
+    excludes: [...COMMON_EX, "Tiền bồi dưỡng hướng dẫn viên và tài xế địa phương: 140.000đ/khách/ngày"],
+    visa: "Khách quốc tịch Việt Nam được miễn visa Singapore và Malaysia.",
+  },
+  {
+    slug: "genting-dream-tet",
+    short: "Tết Nguyên Đán",
+    name: "Du xuân Đinh Mùi trên du thuyền 5 sao",
+    tagline: "Mùng 2 – Mùng 5 Tết, bay Singapore Airlines",
+    ship: "Genting Dream",
+    dates: "07/02 – 10/02/2027",
+    from: "2027-02-07",
+    to: "2027-02-10",
+    duration: "4 ngày 3 đêm",
+    route: ["TP.HCM", "Singapore", "Melaka", "Singapore", "TP.HCM"],
+    air: "Singapore Airlines",
+    badge: "Tết 2027",
+    cover: IMG.marina,
+    highlights: ["Khởi hành Mùng 2 Tết, lên tàu ngay ngày đầu", "Singapore Oceanarium và nhạc nước Wings of Time", "Bay Singapore Airlines khứ hồi"],
+    cabins: GENTING_CABINS(34_999_000, 38_999_000),
+    priceNotes: GENTING_NOTES,
+    days: [
+      {
+        title: "TP.HCM – Singapore – Lên du thuyền Genting Dream",
+        date: "07/02 · Mùng 2",
+        meals: "Tối",
+        items: [
+          { t: "12:15", d: "Bay SQ177 từ Tân Sơn Nhất, đến Singapore 15:20." },
+          { d: "Xe đưa đoàn ra cảng Marina Bay Cruise Centre làm thủ tục lên du thuyền Genting Dream." },
+          { t: "20:00", d: "Tàu rời cảng đi Melaka. Ăn tối tự chọn và nghỉ đêm trên du thuyền." },
+        ],
+        images: [IMG.genting2, IMG.marinaNight],
+      },
+      { ...MELAKA, date: "08/02 · Mùng 3" },
+      {
+        title: "Singapore – Gardens by the Bay – Wings of Time",
+        date: "09/02 · Mùng 4",
+        meals: "Sáng, trưa, tối",
+        items: [
+          { t: "07:00", d: "Tàu cập cảng Singapore, ăn sáng buffet và rời tàu." },
+          { d: "Gardens by the Bay: siêu cây năng lượng mặt trời, nhà kính Flower Dome và thác nước 35 m trong Cloud Forest." },
+          { d: "Singapore Oceanarium – thế giới đại dương sống động." },
+          { d: "Tối xem nhạc nước Wings of Time bên bờ biển. Nghỉ đêm tại khách sạn 4 sao." },
+        ],
+        images: [IMG.gardens, IMG.oceanarium, IMG.cloud, IMG.domes],
+      },
+      {
+        title: "Singapore – TP.HCM",
+        date: "10/02 · Mùng 5",
+        meals: "Sáng, trưa",
+        items: [
+          { d: "Công viên Sư Tử Biển, nhà hát Victoria, Toà nhà Quốc Hội và Esplanade – “Nhà hát Trái Sầu Riêng”." },
+          { d: "Chùa Răng Phật – công trình tráng lệ giữa phố Chinatown." },
+          { t: "17:30", d: "Bay SQ186 từ Changi, về TP.HCM 18:40." },
+        ],
+        images: [IMG.merlion, IMG.esplanade, IMG.marina],
+      },
+    ],
+    includes: GENTING_IN,
+    excludes: [...COMMON_EX, "Tiền bồi dưỡng hướng dẫn viên và tài xế địa phương: 140.000đ/khách/ngày"],
+    visa: "Khách quốc tịch Việt Nam được miễn visa Singapore và Malaysia.",
+  },
+  {
+    slug: "genting-dream-thang-3",
+    short: "Tháng 3",
+    name: "Singapore – Universal Studios – Melaka",
+    tagline: "Khởi hành thứ Bảy, trở về thứ Ba",
+    ship: "Genting Dream",
+    dates: "20/03 – 23/03/2027",
+    from: "2027-03-20",
+    to: "2027-03-23",
+    duration: "4 ngày 3 đêm",
+    route: ["TP.HCM", "Singapore", "Melaka", "Singapore", "TP.HCM"],
+    air: "Vietnam Airlines",
+    cover: IMG.dutch,
+    hero: IMG.marinaNight,
+    highlights: ["2 đêm trên du thuyền 5 sao Genting Dream", "Trọn vẹn Universal Studios Singapore", "Gardens by the Bay và Cloud Forest"],
+    cabins: GENTING_CABINS(32_999_000, 34_999_000),
+    priceNotes: GENTING_NOTES,
+    days: universalDays(["20/03", "21/03", "22/03", "23/03"]),
+    includes: GENTING_IN,
+    excludes: [...COMMON_EX, "Tiền bồi dưỡng hướng dẫn viên và tài xế địa phương: 140.000đ/khách/ngày"],
+    visa: "Khách quốc tịch Việt Nam được miễn visa Singapore và Malaysia.",
+  },
+  {
+    slug: "star-voyager-hong-kong",
+    short: "Hong Kong",
+    name: "Đồng Nai – Cam Ranh – Hong Kong – Thâm Quyến",
+    tagline: "Lên tàu ngay tại Việt Nam, vượt biển tới Hong Kong",
+    ship: "Star Voyager",
+    dates: "19/03 – 24/03/2027",
+    from: "2027-03-19",
+    to: "2027-03-24",
+    duration: "5 ngày 5 đêm",
+    route: ["TP.HCM", "Cảng Phước An", "Cam Ranh", "Hong Kong", "Thâm Quyến", "TP.HCM"],
+    air: "Shenzhen Airlines (chiều về)",
+    badge: "Duy nhất 1 chuyến",
+    cover: IMG.voyager,
+    hero: IMG.hkNight,
+    highlights: ["Lên tàu tại Đồng Nai, không cần bay chiều đi", "3 đêm trên du thuyền 5 sao Star Voyager", "Hong Kong và Thâm Quyến, không ghé điểm mua sắm bắt buộc"],
+    cabins: [
+      { name: "Cabin trong", note: "Interior · ấm cúng, không cửa sổ", price: 25_999_000, single: 6_000_000 },
+      { name: "Cabin cửa sổ biển", note: "Ocean View · cửa sổ nhìn ra biển", price: 26_999_000, single: 8_000_000 },
+      { name: "Cabin ban công biển", note: "Ocean Balcony · ngắm biển riêng tư", price: 28_999_000, single: 10_000_000 },
+    ],
+    priceNotes: [
+      "Giá cho 1 khách, ở 2 khách/cabin, đã gồm thuế phí",
+      "Trẻ dưới 12 tuổi và khách thứ 3, thứ 4 ở chung cabin: 22.999.000đ (cabin ban công 25.999.000đ)",
+      "Áp dụng cho khách từ 2 đến 69 tuổi",
+    ],
+    days: [
+      {
+        title: "TP.HCM – Cảng Phước An – Lên du thuyền Star Voyager",
+        date: "19/03",
+        meals: "Tối trên tàu",
+        items: [
+          { t: "09:00", d: "Tập trung tại trung tâm TP.HCM, khởi hành đi cảng Phước An (Đồng Nai)." },
+          { d: "Làm thủ tục lên du thuyền Star Voyager, nhận cabin." },
+          { t: "19:00", d: "Tàu rời cảng đi Cam Ranh. Ăn tối tại nhà hàng, nghỉ đêm trên biển." },
+        ],
+        images: [IMG.voyager],
+      },
+      {
+        title: "Vịnh Cam Ranh",
+        date: "20/03",
+        meals: "3 bữa trên tàu",
+        items: [
+          { t: "10:00", d: "Tàu cập cảng Cam Ranh – một trong những cảng nước sâu tự nhiên đẹp nhất thế giới." },
+          { d: "Tự do khám phá Cam Ranh, Nha Trang." },
+          { t: "17:00", d: "Trở lại tàu. 19:00 tàu rời Việt Nam đi Hong Kong." },
+        ],
+        images: [IMG.beach],
+      },
+      {
+        title: "Một ngày trọn vẹn trên biển",
+        date: "21/03",
+        meals: "3 bữa trên tàu",
+        items: [
+          { d: "Công viên nước, tường leo núi, lớp làm bánh, vẽ tranh, pha chế cocktail." },
+          { d: "Thư giãn tại spa, thưởng thức đồ uống ở Sky Bar, Pool Bar (chi phí tự túc)." },
+          { d: "Ẩm thực Á – Âu tại The Bistro, Silk Road, The Lido; tối xem biểu diễn tại nhà hát Zodiac." },
+        ],
+        images: [IMG.voyager2],
+      },
+      {
+        title: "Hong Kong – Thiền viện Chí Liên – Đại lộ Ngôi Sao",
+        date: "22/03",
+        meals: "Sáng, trưa, tối",
+        items: [
+          { t: "11:00", d: "Tàu cập bến Ocean Terminal, Cửu Long. Làm thủ tục rời tàu." },
+          { d: "Thiền viện Chí Liên với kiến trúc gỗ nhà Đường tinh xảo và khu vườn yên tĩnh." },
+          { d: "Tản bộ bên cảng Victoria, Đại lộ Ngôi Sao; tự do mua sắm tại Chợ Quý Bà." },
+          { d: "Ăn tối, nghỉ đêm tại khách sạn 4 sao ở Hong Kong." },
+        ],
+        images: [IMG.hkNight, IMG.chilin, IMG.stars, IMG.hkPeak],
+      },
+      {
+        title: "Tàu cao tốc sang Thâm Quyến – TP.HCM",
+        date: "23/03",
+        meals: "Sáng, trưa, tối",
+        items: [
+          { d: "Trải nghiệm tàu cao tốc từ Hong Kong sang Thâm Quyến." },
+          { d: "Làng văn hoá các dân tộc Trung Hoa, xem biểu diễn ca múa dân tộc." },
+          { d: "Tham quan, mua sắm tại khu Đông Môn sầm uất." },
+          { t: "23:45", d: "Bay ZH117 về TP.HCM, hạ cánh 01:30 ngày 24/03." },
+        ],
+        images: [IMG.shenzhen, IMG.shenzhenBay],
+      },
+    ],
+    includes: [
+      "Hải trình 4 ngày 3 đêm trên du thuyền Star Voyager từ Việt Nam đến Hong Kong, 2 khách/cabin",
+      "Vé máy bay một chiều Thâm Quyến – TP.HCM, thuế và phí an ninh",
+      "1 đêm khách sạn 4 sao tại Hong Kong, 2 khách/phòng",
+      "Visa Hong Kong và visa Trung Quốc 144 giờ",
+      "Các bữa ăn, giải trí tiêu chuẩn và tiền tip trên du thuyền",
+      "Xe đón tiễn, vé tham quan Hong Kong và Thâm Quyến theo chương trình",
+      "Hướng dẫn viên suốt tuyến",
+      "Bảo hiểm du lịch nước ngoài, mức tối đa 1,2 tỷ đồng/khách/vụ",
+    ],
+    excludes: [...COMMON_EX, "Tiền bồi dưỡng hướng dẫn viên và tài xế địa phương: 180.000đ/khách/ngày"],
+    visa: "Đã gồm visa Hong Kong và visa Trung Quốc 144 giờ. Nếu bị từ chối visa, khách chịu lệ phí 3.000.000đ.",
+  },
+];
+
+/**
+ * LỊCH KHỞI HÀNH. "chot" = đã có chương trình và giá; "tau" = hãng tàu có chuyến ghé Melaka đúng dịp này,
+ * giá vé máy bay và chỗ cần VivaTrip xác nhận. Ngày ghi là ngày bay từ TP.HCM (thứ Bảy, lên tàu Chủ nhật).
+ * Nguồn ngày tàu: lịch công bố của hãng (01–11/04) và lịch đại lý (25/04) — đối chiếu lại trước khi nhận cọc.
+ */
+export interface Departure {
+  date: string;
+  back: string;
+  option: string;
+  state: "chot" | "tau";
+}
+export const DEPARTURES: Departure[] = [
+  { date: "2027-01-09", back: "2027-01-12", option: "genting-dream-thang-1", state: "tau" },
+  { date: "2027-01-16", back: "2027-01-19", option: "genting-dream-thang-1", state: "chot" },
+  { date: "2027-01-23", back: "2027-01-26", option: "genting-dream-thang-1", state: "tau" },
+  { date: "2027-02-07", back: "2027-02-10", option: "genting-dream-tet", state: "chot" },
+  { date: "2027-02-13", back: "2027-02-16", option: "genting-dream-thang-1", state: "tau" },
+  { date: "2027-02-20", back: "2027-02-23", option: "genting-dream-thang-1", state: "tau" },
+  { date: "2027-03-06", back: "2027-03-09", option: "genting-dream-thang-3", state: "tau" },
+  { date: "2027-03-13", back: "2027-03-16", option: "genting-dream-thang-3", state: "tau" },
+  { date: "2027-03-19", back: "2027-03-24", option: "star-voyager-hong-kong", state: "chot" },
+  { date: "2027-03-20", back: "2027-03-23", option: "genting-dream-thang-3", state: "chot" },
+  { date: "2027-04-03", back: "2027-04-06", option: "genting-dream-thang-3", state: "tau" },
+  { date: "2027-04-10", back: "2027-04-13", option: "genting-dream-thang-3", state: "tau" },
+  { date: "2027-04-24", back: "2027-04-27", option: "genting-dream-thang-3", state: "tau" },
+];
+/** Tháng hiện trên lịch (kể cả tháng chưa có chuyến ghé Melaka) */
+export const MONTHS = ["2027-01", "2027-02", "2027-03", "2027-04", "2027-05"];
+
+export const POLICY = {
+  book: ["Đặt cọc 50% khi đăng ký (không hoàn lại)", "Thanh toán đủ trước ngày khởi hành 25 ngày"],
+  cancel: ["Huỷ sau khi đăng ký: mất tiền cọc", "Huỷ trước ngày đi dưới 20 ngày làm việc: phí 90% giá tour", "Huỷ sát ngày đi: phí 100% giá tour"],
+  papers: [
+    "Hộ chiếu bản gốc còn hạn trên 6 tháng tính từ ngày về, còn ít nhất 2 trang trắng liền nhau",
+    "Khách dưới 21 tuổi đi cùng bố mẹ mang bản gốc giấy khai sinh; đi cùng người thân cần giấy uỷ quyền",
+    "Khách từ 70 tuổi cần giấy xác nhận sức khoẻ và người thân dưới 60 tuổi đi cùng",
+    "Không nhận khách mang thai từ 5 tháng trở lên",
+    "Lịch trình có thể đổi theo chuyến bay và hải trình của tàu, xác nhận chính thức trước ngày đi 2–3 ngày",
+  ],
+};
+
+export const vndK = (n: number) => `${new Intl.NumberFormat("vi-VN").format(n)}đ`;
+export const minPrice = (o: CruiseOption) => Math.min(...o.cabins.map((c) => c.price));
+export const optionOf = (slug: string) => OPTIONS.find((o) => o.slug === slug) ?? null;
+/** Bỏ các ngày đã qua (giờ Việt Nam) */
+export const upcomingDepartures = (today: string) => DEPARTURES.filter((d) => d.date > today);

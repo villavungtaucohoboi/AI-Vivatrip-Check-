@@ -19,6 +19,7 @@ export async function middleware(request: NextRequest) {
   );
   if (decision.action === "notfound") return new NextResponse("Không tìm thấy trang", { status: 404 });
   if (decision.action === "unauthorized") return NextResponse.json({ error: "Chưa đăng nhập báo giá" }, { status: 401 });
+  if (decision.action === "rewrite") return NextResponse.rewrite(new URL(decision.to + search, request.url));
   if (decision.action === "redirect") return NextResponse.redirect(new URL(decision.to, request.url));
 
   // 2) Khu Admin (giữ nguyên như trước)

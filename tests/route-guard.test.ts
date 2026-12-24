@@ -69,3 +69,14 @@ test("lịch trình tour cho khách: link 1 tour mở tự do, danh sách cần 
   assert.equal(ltNext("/lt/dubai-6n5d"), "/lt/dubai-6n5d");
   for (const bad of ["//evil.com", "https://x", "/bao-gia", "/lt/../admin", null]) assert.equal(ltNext(bad as string | null), "/lt", String(bad));
 });
+
+test("lichtrinh.vivatrip.vn: chỉ mở lịch trình gửi khách, link ngắn", () => {
+  const go = (pathname: string) => decideRoute({ host: "lichtrinh.vivatrip.vn", pathname, search: "", sale: true, admin: true }, "baogia.vivatrip.vn");
+  assert.deepEqual(go("/"), { action: "redirect", to: "/tau-cao-cap" });
+  assert.deepEqual(go("/tau-cao-cap"), { action: "rewrite", to: "/lt/tau-cao-cap" });
+  assert.deepEqual(go("/tau-cao-cap/genting-dream-tet"), { action: "rewrite", to: "/lt/tau-cao-cap/genting-dream-tet" });
+  assert.deepEqual(go("/lt/tau-cao-cap"), { action: "rewrite", to: "/lt/tau-cao-cap" });
+  assert.deepEqual(go("/dubai-6n5d/pdf"), { action: "rewrite", to: "/lt/dubai-6n5d/pdf" });
+  assert.deepEqual(go("/tau/genting-melaka.webp"), { action: "next" });
+  for (const p of ["/admin", "/admin/products", "/api/search", "/lt", "/lt/login", "/login"]) assert.deepEqual(go(p), { action: "notfound" }, p);
+});

@@ -459,3 +459,13 @@
     display: none !important;
   }
 }
+
+/* ===== Lịch trình tàu cao cấp (/lt/tau-cao-cap) — dùng lại font của slide báo giá ===== */
+.lx-serif {
+  font-family: var(--qs-f-playfair), Georgia, serif;
+  font-variant-numeric: lining-nums;
+}
+.lx-script {
+  font-family: var(--qs-f-script), cursive;
+  font-weight: 700;
+}
