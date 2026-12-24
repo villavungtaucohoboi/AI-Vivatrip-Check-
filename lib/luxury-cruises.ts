@@ -13,15 +13,23 @@ const im = (name: string, alt: string): CruiseImage => ({ src: `/tau/${name}.web
 export const thumb = (i: CruiseImage) => i.src.replace(/\.webp$/, "_t.webp");
 
 export const IMG = {
-  genting: im("genting-melaka", "Du thuyền Genting Dream ngoài khơi Melaka"),
+  genting: im("genting-melaka", "Du thuyền Genting Dream trên biển xanh"),
   genting2: im("genting-bien", "Du thuyền Genting Dream trên biển"),
-  voyager: im("star-voyager", "Du thuyền Star Voyager tại Ocean Terminal, Hong Kong"),
+  voyager: im("star-voyager", "Du thuyền Star Voyager trên biển"),
+  gentingPool: im("genting-ho-boi", "Hồ bơi về đêm trên du thuyền Genting Dream"),
+  gentingDeck: im("genting-boong", "Boong tàu, hồ bơi và đường trượt nước trên Genting Dream"),
+  voyagerSuite: im("star-voyager-suite", "Phòng Suite trên du thuyền Star Voyager (hạng nâng cấp)"),
+  voyagerLobby: im("star-voyager-sanh", "Quầy cà phê tại sảnh du thuyền Star Voyager"),
+  marinaSunset: im("marina-hoang-hon", "Marina Bay Sands soi bóng lúc hoàng hôn"),
+  gardensDay: im("gardens-ngay", "Vườn siêu cây Gardens by the Bay ban ngày"),
+  wings: im("wings-of-time", "Nhạc nước Wings of Time, Sentosa"),
+  hkDay: im("cang-victoria", "Cảng Victoria, Hong Kong"),
   marina: im("marina-bay", "Vịnh Marina, Singapore lúc hoàng hôn"),
   marinaNight: im("marina-dem", "Marina Bay Sands về đêm"),
   merlion: im("merlion", "Công viên Sư Tử Biển, Singapore"),
   gardens: im("gardens", "Siêu cây tại Gardens by the Bay"),
   domes: im("gardens-dem", "Hai nhà kính Gardens by the Bay về đêm"),
-  cloud: im("cloud-forest", "Bên trong nhà kính Cloud Forest"),
+  cloud: im("cloud-forest", "Thác nước trong nhà kính Cloud Forest"),
   esplanade: im("esplanade", "Nhà hát Esplanade – “Trái Sầu Riêng”"),
   universal: im("universal", "Universal Studios Singapore"),
   oceanarium: im("oceanarium", "Thế giới đại dương tại Sentosa"),
@@ -35,7 +43,7 @@ export const IMG = {
   chilin: im("chi-lien", "Thiền viện Chí Liên, Hong Kong"),
   shenzhen: im("tham-quyen", "Thâm Quyến lúc lên đèn"),
   beach: im("nha-trang", "Biển Nha Trang – Khánh Hoà"),
-  voyager2: im("star-voyager-gan", "Boong và khoang cabin du thuyền Star Voyager"),
+  voyager2: im("star-voyager-gan", "Hồ bơi ngoài trời trên du thuyền Star Voyager"),
   shenzhenBay: im("tham-quyen-vinh", "Vịnh Thâm Quyến"),
 } as const;
 
@@ -71,6 +79,8 @@ export interface CruiseOption {
   cover: CruiseImage;
   /** Ảnh đầu trang chi tiết (không có thì dùng cover) */
   hero?: CruiseImage;
+  /** Ảnh trên tàu */
+  gallery: CruiseImage[];
   highlights: string[];
   cabins: CabinPrice[];
   priceNotes: string[];
@@ -120,7 +130,7 @@ const universalDays = (d: [string, string, string, string]): CruiseDay[] => [
       { d: "Gardens by the Bay: siêu cây năng lượng mặt trời, nhà kính Flower Dome và thác nước 35 m trong Cloud Forest." },
       { d: "Nhận phòng khách sạn 4 sao, nghỉ đêm tại Singapore." },
     ],
-    images: [IMG.marina, IMG.cloud, IMG.gardens, IMG.merlion],
+    images: [IMG.merlion, IMG.cloud, IMG.gardensDay, IMG.marinaSunset],
   },
   {
     title: "Universal Studios – Lên du thuyền Genting Dream",
@@ -131,7 +141,7 @@ const universalDays = (d: [string, string, string, string]): CruiseDay[] => [
       { d: "Ra cảng Marina Bay Cruise Centre làm thủ tục lên du thuyền Genting Dream." },
       { t: "20:00", d: "Tàu rời cảng đi Melaka. Ăn tối tại nhà hàng trên tàu, nghỉ đêm trên biển." },
     ],
-    images: [IMG.universal, IMG.genting2, IMG.marinaNight],
+    images: [IMG.universal, IMG.genting2, IMG.gentingPool],
   },
   { ...MELAKA, date: d[2] },
   {
@@ -159,6 +169,7 @@ export const OPTIONS: CruiseOption[] = [
     from: "2027-01-16",
     to: "2027-01-19",
     duration: "4 ngày 3 đêm",
+    gallery: [IMG.gentingPool, IMG.gentingDeck, IMG.genting2],
     start: "Sân bay Tân Sơn Nhất",
     route: ["TP.HCM", "Singapore", "Melaka", "Singapore", "TP.HCM"],
     air: "Vietnam Airlines",
@@ -181,11 +192,13 @@ export const OPTIONS: CruiseOption[] = [
     from: "2027-02-07",
     to: "2027-02-10",
     duration: "4 ngày 3 đêm",
+    gallery: [IMG.gentingPool, IMG.gentingDeck, IMG.genting2],
     start: "Sân bay Tân Sơn Nhất",
     route: ["TP.HCM", "Singapore", "Melaka", "Singapore", "TP.HCM"],
     air: "Singapore Airlines",
     badge: "Tết 2027",
-    cover: IMG.marina,
+    cover: IMG.genting2,
+    hero: IMG.marina,
     highlights: ["Khởi hành Mùng 2 Tết, lên tàu ngay ngày đầu", "Singapore Oceanarium và nhạc nước Wings of Time", "Bay Singapore Airlines khứ hồi"],
     cabins: GENTING_CABINS(34_999_000, 38_999_000),
     priceNotes: GENTING_NOTES,
@@ -199,7 +212,7 @@ export const OPTIONS: CruiseOption[] = [
           { d: "Xe đưa đoàn ra cảng Marina Bay Cruise Centre làm thủ tục lên du thuyền Genting Dream." },
           { t: "20:00", d: "Tàu rời cảng đi Melaka. Ăn tối tự chọn và nghỉ đêm trên du thuyền." },
         ],
-        images: [IMG.genting2, IMG.marinaNight],
+        images: [IMG.genting, IMG.gentingPool, IMG.marinaNight],
       },
       { ...MELAKA, date: "08/02 · Mùng 3" },
       {
@@ -212,7 +225,7 @@ export const OPTIONS: CruiseOption[] = [
           { d: "Singapore Oceanarium – thế giới đại dương sống động." },
           { d: "Tối xem nhạc nước Wings of Time bên bờ biển. Nghỉ đêm tại khách sạn 4 sao." },
         ],
-        images: [IMG.gardens, IMG.oceanarium, IMG.cloud, IMG.domes],
+        images: [IMG.cloud, IMG.gardensDay, IMG.oceanarium, IMG.wings],
       },
       {
         title: "Singapore – TP.HCM",
@@ -223,7 +236,7 @@ export const OPTIONS: CruiseOption[] = [
           { d: "Chùa Răng Phật – công trình tráng lệ giữa phố Chinatown." },
           { t: "17:30", d: "Bay SQ186 từ Changi, về TP.HCM 18:40." },
         ],
-        images: [IMG.merlion, IMG.esplanade, IMG.marina],
+        images: [IMG.merlion, IMG.esplanade, IMG.marinaSunset],
       },
     ],
     includes: GENTING_IN,
@@ -240,6 +253,7 @@ export const OPTIONS: CruiseOption[] = [
     from: "2027-03-20",
     to: "2027-03-23",
     duration: "4 ngày 3 đêm",
+    gallery: [IMG.gentingPool, IMG.gentingDeck, IMG.genting2],
     start: "Sân bay Tân Sơn Nhất",
     route: ["TP.HCM", "Singapore", "Melaka", "Singapore", "TP.HCM"],
     air: "Vietnam Airlines",
@@ -263,6 +277,7 @@ export const OPTIONS: CruiseOption[] = [
     from: "2027-03-19",
     to: "2027-03-24",
     duration: "5 ngày 5 đêm",
+    gallery: [IMG.voyager2, IMG.voyagerSuite, IMG.voyagerLobby],
     start: "Trung tâm TP.HCM, xe đưa ra cảng Phước An",
     route: ["TP.HCM", "Cảng Phước An", "Cam Ranh", "Hong Kong", "Thâm Quyến", "TP.HCM"],
     air: "Shenzhen Airlines (chiều về)",
@@ -324,7 +339,7 @@ export const OPTIONS: CruiseOption[] = [
           { d: "Tản bộ bên cảng Victoria, Đại lộ Ngôi Sao; tự do mua sắm tại Chợ Quý Bà." },
           { d: "Ăn tối, nghỉ đêm tại khách sạn 4 sao ở Hong Kong." },
         ],
-        images: [IMG.hkNight, IMG.chilin, IMG.stars, IMG.hkPeak],
+        images: [IMG.hkDay, IMG.chilin, IMG.stars, IMG.hkPeak],
       },
       {
         title: "Tàu cao tốc sang Thâm Quyến – TP.HCM",

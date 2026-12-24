@@ -152,8 +152,7 @@ function ContactBar() {
 
 /** Ghi nguồn ảnh — bắt buộc theo giấy phép Creative Commons */
 const CREDITS: [string, string, string][] = [
-  ["Actuall7, 任晏延", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"],
-  ["Marcin Konsek, Another Believer, Basile Morin, Maksym Kozlenko, Moheen Reeyad", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/"],
+  ["Marcin Konsek, Basile Morin, Maksym Kozlenko, Moheen Reeyad", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/"],
   ["Quân Chu Hoàng", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0/"],
 ];
 function Footer() {

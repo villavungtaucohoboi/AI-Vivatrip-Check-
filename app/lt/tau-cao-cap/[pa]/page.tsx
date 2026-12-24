@@ -36,7 +36,7 @@ export default async function LuxuryCruiseDetail({ params, searchParams }: P) {
       <OptionTabs current={o.slug} />
       <header className="relative isolate flex min-h-[72svh] flex-col justify-end overflow-hidden text-white sm:min-h-[70vh]">
         <div className="absolute inset-0 -z-10 overflow-hidden">
-          <Photo i={o.hero ?? o.cover} eager sizes="100vw" className="qs-kenburns object-[60%_100%]" />
+          <Photo i={o.hero ?? o.cover} eager sizes="100vw" className="qs-kenburns object-[60%_60%]" />
           <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(25,10,8,.4)_0%,rgba(25,10,8,.05)_30%,rgba(43,21,18,.55)_62%,rgba(43,21,18,.97)_100%)]" />
         </div>
         <div className="absolute inset-x-0 top-0 mx-auto w-full max-w-6xl px-5 pt-5 sm:px-6">
@@ -116,6 +116,20 @@ export default async function LuxuryCruiseDetail({ params, searchParams }: P) {
               );
             })}
           </ol>
+        </div>
+      </section>
+
+      <section className="px-4 pb-12 sm:px-6 sm:pb-20">
+        <div className="mx-auto max-w-6xl">
+          <Heading kicker="Trên du thuyền" title={`Khám phá ${o.ship}`} />
+          <div className="mt-6 grid gap-4 sm:mt-10 sm:grid-cols-3 sm:gap-6">
+            {o.gallery.map((x) => (
+              <figure key={x.src} className="qs-rv">
+                <div className="aspect-[4/3] overflow-hidden rounded-3xl"><Photo i={x} sizes="(max-width: 640px) 100vw, 33vw" /></div>
+                <figcaption className="mt-2.5 text-[14.5px] leading-snug text-ink-muted">{x.alt}</figcaption>
+              </figure>
+            ))}
+          </div>
         </div>
       </section>
 

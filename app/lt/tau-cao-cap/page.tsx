@@ -16,9 +16,9 @@ const WD = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 const wd = (s: string) => WD[new Date(`${s}T00:00:00Z`).getUTCDay()];
 
 const ONBOARD = [
-  { i: IMG.genting2, t: "Khách sạn 5 sao trên biển", d: "Cabin ấm cúng hoặc ban công riêng ngắm biển, ngủ một đêm là tới điểm đến mới." },
-  { i: IMG.dutch, t: "Mỗi sáng một thành phố", d: "Singapore hiện đại, Melaka cổ kính, Hong Kong rực rỡ. Không phải thu dọn hành lý mỗi ngày." },
-  { i: IMG.marinaNight, t: "Ăn uống, giải trí trọn gói", d: "Các bữa ăn tiêu chuẩn, nhà hát, hồ bơi và hoạt động trên tàu đã nằm trong giá." },
+  { i: IMG.gentingPool, t: "Khách sạn 5 sao trên biển", d: "Cabin ấm cúng hoặc ban công riêng ngắm biển, ngủ một đêm là tới điểm đến mới." },
+  { i: IMG.marinaSunset, t: "Mỗi sáng một thành phố", d: "Singapore hiện đại, Melaka cổ kính, Hong Kong rực rỡ. Không phải thu dọn hành lý mỗi ngày." },
+  { i: IMG.voyager2, t: "Ăn uống, giải trí trọn gói", d: "Các bữa ăn tiêu chuẩn, nhà hát, hồ bơi và hoạt động trên tàu đã nằm trong giá." },
 ];
 
 export default function LuxuryCruisePage() {
