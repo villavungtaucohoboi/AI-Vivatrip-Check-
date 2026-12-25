@@ -63,7 +63,7 @@ export function OptionTabs({ current }: { current?: string }) {
             className={cn("flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-bold", current === o.slug ? "bg-teal text-white" : "border border-border bg-white text-ink hover:border-teal")}
           >
             {o.short}
-            <span className={cn("font-medium", current === o.slug ? "text-white/85" : "text-ink-muted")}>{o.dates.slice(0, 5)}</span>
+            {/^\d/.test(o.dates) && <span className={cn("font-medium", current === o.slug ? "text-white/85" : "text-ink-muted")}>{o.dates.slice(0, 5)}</span>}
           </Link>
         ))}
       </div>

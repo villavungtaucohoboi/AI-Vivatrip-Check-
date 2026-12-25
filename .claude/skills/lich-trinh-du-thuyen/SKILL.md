@@ -10,6 +10,7 @@ Trang mẫu đã được duyệt: `https://baogia.vivatrip.vn/tau-cao-cap`. Là
 ## Cách làm việc với chủ dự án
 - Luôn trả lời **tiếng Việt có dấu**, ngắn, dễ hiểu, không thuật ngữ. Người dùng không đụng vào GitHub / Supabase: tự sửa, tự kiểm tra, tự đẩy `main` (Vercel tự lên web).
 - Việc chưa xong thì hiện "⏳ Đang làm: …", xong thì "✅ Xong" kèm link bấm được.
+- **Luôn giao bằng link web** (chủ dự án yêu cầu), kể cả khi họ gửi file Word / PDF và nói "làm lại file". Chưa có giá thì để "Liên hệ" cho họ tự điền ở `/admin/gia-tau`; chưa có ngày thì ghi `dates: "Khởi hành theo lịch tàu"`.
 - Mỗi lần làm xong gửi ảnh chụp máy tính + điện thoại.
 - Báo thẳng: ngày nào chắc chắn, ngày nào dự kiến, file nguồn sai ở đâu, còn thiếu gì.
 

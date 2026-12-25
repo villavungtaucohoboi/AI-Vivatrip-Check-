@@ -58,6 +58,11 @@ export const IMG = {
   navTube: im("navigator-ong-truot-kinh", "Ống trượt trong suốt vươn ra mặt biển"),
   navSea: im("navigator-bien-xanh", "Ngắm biển xanh từ boong tàu"),
   navCabin: im("navigator-cabin-bien", "Cabin cửa sổ biển trên Navigator of the Seas"),
+  penangArt: im("penang-tranh-tuong", "Tranh tường tại George Town, Penang"),
+  penangTown: im("penang-pho-co", "Phố cổ George Town, Penang"),
+  melakaRiver: im("melaka-song", "Du thuyền trên sông Melaka"),
+  toothTemple: im("chua-rang-phat", "Chùa Răng Phật, Singapore"),
+  gentingShow: im("genting-bieu-dien", "Chương trình biểu diễn trên Genting Dream"),
   kekLokSi: im("kek-lok-si", "Chùa Cực Lạc Kek Lok Si, Penang"),
 } as const;
 
@@ -180,6 +185,18 @@ const universalDays = (d: [string, string, string, string]): CruiseDay[] => [
     images: [IMG.sentosa, IMG.domes, IMG.esplanade],
   },
 ];
+
+/** Điều kiện dùng cho phương án chưa có quy định cọc / huỷ riêng */
+const ASK_POLICY: typeof POLICY = {
+  book: ["VivaTrip gửi giá, mức cọc và hạn thanh toán theo từng ngày đi khi xác nhận chỗ"],
+  cancel: ["Theo điều kiện hạng vé của hãng tàu, VivaTrip gửi bằng văn bản trước khi nhận cọc"],
+  papers: [
+    "Hộ chiếu bản gốc còn hạn trên 6 tháng tính từ ngày về",
+    "Trẻ em đi cùng bố mẹ mang theo giấy khai sinh; đi cùng người thân cần giấy uỷ quyền",
+    "Khách mang thai và trẻ sơ sinh: báo trước để VivaTrip kiểm tra quy định của hãng tàu",
+    "Giờ cập cảng và điểm đến có thể đổi theo thời tiết và quyết định của hãng tàu",
+  ],
+};
 
 export const OPTIONS: CruiseOption[] = [
   {
@@ -497,16 +514,102 @@ export const OPTIONS: CruiseOption[] = [
       "Thuế và phí cảng: VivaTrip ghi rõ trong báo giá",
     ],
     visa: "Khách quốc tịch Việt Nam được miễn visa Singapore, Malaysia và Thái Lan khi đi du lịch ngắn ngày.",
-    policy: {
-      book: ["VivaTrip gửi giá, mức cọc và hạn thanh toán theo từng ngày đi khi xác nhận chỗ"],
-      cancel: ["Theo điều kiện hạng vé của hãng tàu, VivaTrip gửi bằng văn bản trước khi nhận cọc"],
-      papers: [
-        "Hộ chiếu bản gốc còn hạn trên 6 tháng tính từ ngày về",
-        "Trẻ em đi cùng bố mẹ mang theo giấy khai sinh; đi cùng người thân cần giấy uỷ quyền",
-        "Khách mang thai và trẻ sơ sinh: báo trước để VivaTrip kiểm tra quy định của hãng tàu",
-        "Giờ cập cảng và điểm đến có thể đổi theo thời tiết và quyết định của hãng tàu",
-      ],
-    },
+    policy: ASK_POLICY,
+  },
+  {
+    slug: "genting-dream-penang",
+    leg: "Singapore – Penang – Melaka",
+    short: "Penang – Melaka",
+    name: "Singapore – Penang – Melaka",
+    tagline: "3 đêm trên tàu, 2 thành phố di sản UNESCO",
+    ship: "Genting Dream",
+    dates: "Khởi hành theo lịch tàu",
+    from: "",
+    to: "",
+    duration: "5 ngày 4 đêm",
+    gallery: [IMG.gentingPool, IMG.gentingDeck, IMG.gentingShow],
+    start: "Sân bay Tân Sơn Nhất",
+    route: ["TP.HCM", "Singapore", "Penang", "Melaka", "Singapore", "TP.HCM"],
+    air: "Vietnam Airlines",
+    badge: "Mới",
+    cover: IMG.penangArt,
+    hero: IMG.genting,
+    highlights: ["3 đêm trên du thuyền 5 sao Genting Dream", "Phố cổ George Town và tranh tường Penang", "Đi thuyền trên sông Melaka, dạo phố Jonker"],
+    cabins: [
+      { name: "Cabin trong", note: "Interior · ấm cúng, không cửa sổ" },
+      { name: "Cabin cửa sổ biển", note: "Ocean View · cửa sổ nhìn ra biển" },
+      { name: "Cabin ban công biển", note: "Ocean Balcony · ngắm biển riêng tư" },
+    ],
+    priceNotes: ["Giá theo ngày khởi hành và hạng cabin, VivaTrip báo khi xác nhận chỗ"],
+    days: [
+      {
+        title: "TP.HCM – Singapore",
+        meals: "Trưa, tối",
+        items: [
+          { t: "06:00", d: "Có mặt tại sân bay Tân Sơn Nhất. Chuyến bay dự kiến VN651 cất cánh 08:55, đến Singapore 12:10." },
+          { d: "Ăn trưa tại nhà hàng địa phương, tham quan Gardens by the Bay với những Siêu cây khổng lồ toả sáng về đêm." },
+          { d: "Chùa Răng Phật theo phong cách kiến trúc thời Đường, đồng thời là bảo tàng nghệ thuật Phật giáo." },
+          { d: "Ăn tối, nhận phòng khách sạn, nghỉ đêm tại Singapore." },
+        ],
+        images: [IMG.gardensDay, IMG.toothTemple, IMG.marinaSunset],
+      },
+      {
+        title: "Singapore – Lên du thuyền Genting Dream",
+        meals: "Sáng, trưa, tối",
+        items: [
+          { t: "08:00", d: "Ăn sáng, trả phòng. Chụp hình tại Công viên Sư Tử Biển, Toà nhà Quốc Hội, nhà hát Victoria và Esplanade – “Nhà hát Trái Sầu Riêng”." },
+          { t: "10:00", d: "Ra cảng Marina Bay Cruise Centre làm thủ tục lên du thuyền Genting Dream." },
+          { t: "13:00", d: "Tàu rời bến. Tự do khám phá các tiện ích trên tàu." },
+          { d: "Ăn tối, xem biểu diễn tại nhà hát lớn, nghỉ đêm trên biển." },
+        ],
+        images: [IMG.merlion, IMG.gentingPool, IMG.gentingShow],
+      },
+      {
+        title: "Penang – Phố cổ George Town",
+        meals: "Sáng, trưa, tối",
+        items: [
+          { t: "10:00", d: "Tàu cập cảng Swettenham, Penang. 10:30 xe đón đoàn tham quan." },
+          { d: "Phố cổ George Town – Di sản Thế giới UNESCO, kiến trúc giao thoa Đông và Tây." },
+          { d: "Đường Kapitan Keling – “Con đường Hoà Thuận”: nhà thờ Thánh George, chùa Quan Âm, đền Sri Mahamariamman và thánh đường Kapitan Keling. Ăn trưa tại nhà hàng địa phương." },
+          { d: "Khu Street Art với những bức tranh tường nổi tiếng." },
+          { t: "15:30", d: "Trở lại tàu. 17:00 tàu rời Penang. Tối dự tiệc Formal Night (trang phục sang trọng hoặc truyền thống)." },
+        ],
+        images: [IMG.penangArt, IMG.penangTown],
+      },
+      {
+        title: "Melaka – Di sản Thế giới UNESCO",
+        meals: "Sáng, trưa, tối",
+        items: [
+          { t: "08:00", d: "Tàu cập cảng Melaka (Malaysia), hướng dẫn viên đưa đoàn vào trung tâm." },
+          { d: "Đi thuyền trên sông Melaka (đã bao gồm), Quảng trường Đỏ với toà thị chính cổ Stadthuys và nhà thờ Christ Church, pháo đài A Famosa." },
+          { d: "Dạo phố Jonker, tự do thưởng thức Nyonya Laksa, cá nấu cay Asam Pedas, cơm Nasi Lemak." },
+          { t: "17:00", d: "Trở lại tàu, vui chơi tại công viên nước 6 đường trượt, zipline, mini-golf, bowling." },
+          { t: "20:00", d: "Tàu rời Melaka. Ăn tối, xem biểu diễn, nghỉ đêm trên du thuyền." },
+        ],
+        images: [IMG.melakaRiver, IMG.dutch, IMG.jonker],
+      },
+      {
+        title: "Singapore – TP.HCM",
+        meals: "Sáng, trưa",
+        items: [
+          { d: "Ăn sáng, ăn trưa và mua sắm tại cửa hàng miễn thuế trên tàu." },
+          { t: "15:00", d: "Tàu cập cảng Singapore, xe đón đoàn ra sân bay." },
+          { t: "20:45", d: "Chuyến bay dự kiến VN656, về TP.HCM 22:00." },
+        ],
+        images: [IMG.gentingDeck, IMG.marina, IMG.esplanade],
+      },
+    ],
+    includes: [
+      "Vé máy bay khứ hồi TP.HCM – Singapore theo chương trình",
+      "Hải trình 3 đêm trên du thuyền Genting Dream, 2 khách/cabin",
+      "1 đêm khách sạn tại Singapore, 2 khách/phòng",
+      "Các bữa ăn theo chương trình",
+      "Xe đón tiễn và hướng dẫn viên theo chương trình",
+      "Vé đi thuyền trên sông Melaka",
+    ],
+    excludes: ["Hộ chiếu và chi phí cá nhân", "Các dịch vụ không ghi trong chương trình: VivaTrip nêu rõ trong báo giá"],
+    visa: "Khách quốc tịch Việt Nam được miễn visa Singapore và Malaysia.",
+    policy: ASK_POLICY,
   },
 ];
 
