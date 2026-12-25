@@ -85,6 +85,12 @@ test("tour: đọc mọi kiểu ghi ngày", () => {
   assert.deepEqual(d("Tết Âm Lịch: 6/2, 7/2, 8/2"), ["2027-02-06", "2027-02-07", "2027-02-08"]);
   assert.deepEqual(d("Tháng 12: 30/12 - Tết Dương"), ["2026-12-30"]);
   assert.deepEqual(d("28/02/27"), ["2027-02-28"]);
+  // dấu "/" ngăn các ngày trong cùng tháng (dấu hai chấm kiểu Trung Quốc)
+  assert.deepEqual(d("THÁNG 1：3/4/10/11"), ["2027-01-03", "2027-01-04", "2027-01-10", "2027-01-11"]);
+  assert.deepEqual(d("Tháng 02: 7/8"), ["2027-02-07", "2027-02-08"]);
+  assert.deepEqual(d("Tháng 12: 29/30/31"), ["2026-12-29", "2026-12-30", "2026-12-31"]);
+  assert.deepEqual(d("Tháng 12: 30/12"), ["2026-12-30"]);
+  assert.deepEqual(d("Tháng 12: 1/12/26"), ["2026-12-01"]);
 });
 
 test("tour: đọc bảng, ghép tour, so ngày", () => {

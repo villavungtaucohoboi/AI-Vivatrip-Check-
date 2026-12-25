@@ -99,6 +99,12 @@ export function parseDates(cell: string, today: string): string[] {
       for (const d of mo[3].matchAll(/\d{1,2}/g)) push(Number(d[0]), Number(mo[1]), mo[2] ? Number(mo[2]) : undefined);
       continue;
     }
+    // "THÁNG 1：3/4/10/11/17" → dấu "/" ngăn các NGÀY trong tháng đó (không phải ngày/tháng)
+    const list = mo && /^\s*\d{1,2}(\s*\/\s*\d{1,2})+\s*$/.test(mo[3]) ? mo[3].split("/").map(Number) : null;
+    if (mo && list && list.every((d, i) => d <= 31 && (!i || d > list[i - 1])) && !(list[1] === Number(mo[1]) && (list.length === 2 || (list.length === 3 && Math.abs(list[2] - (ty % 100)) <= 1)))) {
+      for (const d of list) push(d, Number(mo[1]), mo[2] ? Number(mo[2]) : undefined);
+      continue;
+    }
     const body = mo ? mo[3] : line;
     const yCtx = mo?.[2] ? Number(mo[2]) : undefined;
     // khoảng "19/12 - 23/12" → chỉ lấy ngày đi
