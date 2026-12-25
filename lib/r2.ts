@@ -21,8 +21,10 @@ const enc = (s: string) => encodeURIComponent(s).replace(/[!'()*]/g, (c) => `%${
 const hmac = (key: crypto.BinaryLike, s: string) => crypto.createHmac("sha256", key).update(s).digest();
 const sha256 = (s: string) => crypto.createHash("sha256").update(s).digest("hex");
 
-/** Link PUT ký sẵn (AWS SigV4, chuẩn S3) — hết hạn sau `expires` giây. */
-export function presignPut(key: string, expires = 3600): string {
+export const presignPut = (key: string, expires = 3600) => presign("PUT", key, expires);
+
+/** Link ký sẵn (AWS SigV4, chuẩn S3) — hết hạn sau `expires` giây. */
+export function presign(method: "PUT" | "GET", key: string, expires = 3600): string {
   const ak = process.env.R2_ACCESS_KEY_ID!;
   const sk = process.env.R2_SECRET_ACCESS_KEY!;
   const host = `${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
@@ -43,7 +45,7 @@ export function presignPut(key: string, expires = 3600): string {
     .sort((a, b) => (a[0] < b[0] ? -1 : 1))
     .map(([k, v]) => `${k}=${v}`)
     .join("&");
-  const canonical = ["PUT", path, qs, `host:${host}`, "", "host", "UNSIGNED-PAYLOAD"].join("\n");
+  const canonical = [method, path, qs, `host:${host}`, "", "host", "UNSIGNED-PAYLOAD"].join("\n");
   const toSign = ["AWS4-HMAC-SHA256", amzDate, scope, sha256(canonical)].join("\n");
   const kSigning = hmac(hmac(hmac(hmac(`AWS4${sk}`, date), "auto"), "s3"), "aws4_request");
   const sig = crypto.createHmac("sha256", kSigning).update(toSign).digest("hex");

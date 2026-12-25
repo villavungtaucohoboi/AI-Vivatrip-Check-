@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, Heart, KeyRound, MessageCircle, Plus, Table2, Upload } from "lucide-react";
+import { CalendarDays, Heart, KeyRound, Ship, MessageCircle, Plus, Table2, Upload } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/fetch-all";
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,12 @@ export default async function AdminProductsPage() {
               <Button variant="outline">
                 <Heart className="h-4 w-4" />
                 Nội dung động lực
+              </Button>
+            </Link>
+            <Link href="/admin/gia-tau">
+              <Button variant="outline">
+                <Ship className="h-4 w-4" />
+                Giá tàu cao cấp
               </Button>
             </Link>
             <Link href="/admin/khoa">

@@ -1,6 +1,7 @@
 /**
  * LỊCH TRÌNH TÀU CAO CẤP — trang gửi khách (/lt/tau-cao-cap, link khách: baogia.vivatrip.vn/tau-cao-cap).
- * Nội dung tĩnh: các phương án + lịch khởi hành. Sửa giá / ngày: sửa ngay trong file này.
+ * Nội dung tĩnh: các phương án + lịch khởi hành. Sửa ngày / chữ: sửa ngay trong file này.
+ * GIÁ: Admin sửa ở /admin/gia-tau và ghi đè giá trong file này (lib/cruise-prices.ts). Trang khách phải lấy phương án qua getOptions().
  * Ảnh nằm ở public/tau/<tên>.webp (bản nhỏ <tên>_t.webp).
  */
 export const HOTLINE = "0942988699";
@@ -106,6 +107,8 @@ export interface CruiseOption {
   city?: string;
   /** Chặng hiện trên lịch khởi hành */
   leg: string;
+  /** Tiêu đề bảng giá (không ghi = "Chọn hạng cabin") */
+  priceTitle?: string;
   /** Hải trình chỉ gồm vé tàu, ngày cố định theo hãng, giá báo khi hỏi: có điều kiện riêng thay cho POLICY */
   policy?: typeof POLICY;
 }
@@ -412,11 +415,11 @@ export const OPTIONS: CruiseOption[] = [
     hero: IMG.navHero,
     highlights: ["5 đêm trên du thuyền Royal Caribbean", "Penang, Langkawi (Malaysia) và Phuket (Thái Lan)", "Máng trượt nước, lướt sóng FlowRider, biểu diễn trượt băng"],
     cabins: [
-      { name: "Cabin trong", note: "Interior · ấm cúng, không cửa sổ" },
-      { name: "Cabin cửa sổ biển", note: "Ocean View · cửa sổ nhìn ra biển" },
-      { name: "Cabin ban công biển", note: "Balcony · ngắm biển riêng tư" },
+      { name: "Khởi hành 23/01/2027", note: "Thứ Bảy · về Singapore 28/01", price: 22_428_000 },
+      { name: "Khởi hành 21/03/2027", note: "Chủ nhật · về Singapore 26/03", price: 24_828_000 },
     ],
-    priceNotes: ["Giá vé tàu thay đổi theo ngày đặt và số cabin còn lại", "Cho VivaTrip biết ngày đi, số khách và tuổi trẻ em để nhận giá chính xác"],
+    priceTitle: "Chọn ngày khởi hành",
+    priceNotes: ["Giá từ, cho hạng cabin thấp nhất; cabin cửa sổ biển và ban công VivaTrip báo giá riêng", "Giá và chỗ cần xác nhận lại với hãng tàu tại thời điểm đặt"],
     days: [
       {
         title: "Singapore – Lên du thuyền Navigator of the Seas",
@@ -518,12 +521,14 @@ export interface Departure {
   back: string;
   option: string;
   state: "chot" | "tau";
+  /** Giá riêng của ngày này: tên dòng trong cabins của phương án */
+  cabin?: string;
 }
 export const DEPARTURES: Departure[] = [
   { date: "2027-01-09", back: "2027-01-12", option: "genting-dream-thang-1", state: "tau" },
   { date: "2027-01-16", back: "2027-01-19", option: "genting-dream-thang-1", state: "chot" },
   { date: "2027-01-23", back: "2027-01-26", option: "genting-dream-thang-1", state: "tau" },
-  { date: "2027-01-23", back: "2027-01-28", option: "navigator-of-the-seas", state: "tau" },
+  { date: "2027-01-23", back: "2027-01-28", option: "navigator-of-the-seas", state: "tau", cabin: "Khởi hành 23/01/2027" },
   { date: "2027-02-07", back: "2027-02-10", option: "genting-dream-tet", state: "chot" },
   { date: "2027-02-13", back: "2027-02-16", option: "genting-dream-thang-1", state: "tau" },
   { date: "2027-02-20", back: "2027-02-23", option: "genting-dream-thang-1", state: "tau" },
@@ -531,7 +536,7 @@ export const DEPARTURES: Departure[] = [
   { date: "2027-03-13", back: "2027-03-16", option: "genting-dream-thang-3", state: "tau" },
   { date: "2027-03-19", back: "2027-03-24", option: "star-voyager-hong-kong", state: "chot" },
   { date: "2027-03-20", back: "2027-03-23", option: "genting-dream-thang-3", state: "chot" },
-  { date: "2027-03-21", back: "2027-03-26", option: "navigator-of-the-seas", state: "tau" },
+  { date: "2027-03-21", back: "2027-03-26", option: "navigator-of-the-seas", state: "tau", cabin: "Khởi hành 21/03/2027" },
   { date: "2027-04-03", back: "2027-04-06", option: "genting-dream-thang-3", state: "tau" },
   { date: "2027-04-10", back: "2027-04-13", option: "genting-dream-thang-3", state: "tau" },
   { date: "2027-04-24", back: "2027-04-27", option: "genting-dream-thang-3", state: "tau" },

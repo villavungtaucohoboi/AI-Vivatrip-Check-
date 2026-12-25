@@ -17,6 +17,7 @@ Trang mẫu đã được duyệt: `https://baogia.vivatrip.vn/tau-cao-cap`. Là
 | File | Việc |
 |---|---|
 | `lib/luxury-cruises.ts` | Toàn bộ nội dung: ảnh `IMG`, phương án `OPTIONS`, ngày đi `DEPARTURES`, `MONTHS`, chính sách `POLICY`. Sửa giá / ngày / chữ ở đây. |
+| `/admin/gia-tau` trên check.vivatrip.vn | Admin tự sửa giá. Giá lưu ở R2 `cau-hinh/gia-tau.json` và **ghi đè** giá trong code: khi người dùng nhờ đổi giá mà Admin đã sửa phương án đó, phải sửa cả ở đây. |
 | `app/lt/tau-cao-cap/page.tsx` | Trang chính (ảnh bìa, thẻ phương án, lịch theo tháng) |
 | `app/lt/tau-cao-cap/[pa]/page.tsx` | Trang chi tiết 1 phương án |
 | `components/luxury/parts.tsx` | Mảnh dùng chung, thanh Gọi / Zalo, chân trang, ghi nguồn ảnh |

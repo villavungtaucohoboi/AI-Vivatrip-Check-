@@ -2,25 +2,29 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BadgeCheck, CalendarDays, MapPin, Moon, Plane, Ship } from "lucide-react";
 import { BASE, Heading, List, Meals, OptionCard, OptionTabs, Photo, Shell, ZALO } from "@/components/luxury/parts";
-import { OPTIONS, POLICY, cityOf, minPrice, optionOf, thumb, upcomingDepartures, vndK } from "@/lib/luxury-cruises";
+import { POLICY, cityOf, minPrice, thumb, upcomingDepartures, vndK } from "@/lib/luxury-cruises";
+import { getOptions } from "@/lib/cruise-prices";
 import { todayVN } from "@/lib/tour-utils";
 import { cn } from "@/lib/utils";
 
 type P = { params: Promise<{ pa: string }>; searchParams: Promise<{ di?: string }> };
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
-  const o = optionOf((await params).pa);
+  const { pa } = await params;
+  const o = (await getOptions()).find((x) => x.slug === pa);
   if (!o) return { title: "Lịch trình tàu cao cấp – VivaTrip", robots: { index: false, follow: false } };
   const price = minPrice(o);
   const title = `${o.ship}: ${o.name} (${o.dates}) – VivaTrip`;
-  const description = `${o.duration}${price ? ` trọn gói từ ${vndK(price)}/khách` : ` từ ${cityOf(o)}`}. ${o.highlights.join(" · ")}`;
+  const description = `${o.duration}${price ? `${o.city ? "" : " trọn gói"}, giá từ ${vndK(price)}/khách` : ` từ ${cityOf(o)}`}. ${o.highlights.join(" · ")}`;
   return { title, description, robots: { index: false, follow: false }, openGraph: { title, description, siteName: "VivaTrip", images: [{ url: thumb(o.cover) }] } };
 }
 
 const dm = (s: string) => `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}`;
 
 export default async function LuxuryCruiseDetail({ params, searchParams }: P) {
-  const o = optionOf((await params).pa);
+  const { pa } = await params;
+  const options = await getOptions();
+  const o = options.find((x) => x.slug === pa);
   if (!o) notFound();
   const di = (await searchParams).di;
   // Khách bấm từ 1 ngày "dự kiến" trên lịch → nói rõ lịch dưới đây là chương trình mẫu
@@ -137,7 +141,7 @@ export default async function LuxuryCruiseDetail({ params, searchParams }: P) {
 
       <section id="gia" className="scroll-mt-16 bg-[linear-gradient(180deg,#fff4ef,#fff)] px-4 py-12 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-6xl">
-          <Heading kicker={minPrice(o) ? "Giá trọn gói" : "Giá vé tàu"} title="Chọn hạng cabin" center />
+          <Heading kicker={o.city ? "Giá vé tàu" : "Giá trọn gói"} title={o.priceTitle ?? "Chọn hạng cabin"} center />
           <div className={cn("mx-auto mt-8 grid gap-4 sm:gap-6", o.cabins.length === 3 ? "sm:grid-cols-3" : "max-w-3xl sm:grid-cols-2")}>
             {o.cabins.map((c, i) => {
               const top = i === o.cabins.length - 1;
@@ -180,7 +184,7 @@ export default async function LuxuryCruiseDetail({ params, searchParams }: P) {
         <div className="mx-auto max-w-6xl">
           <Heading kicker="Hành trình khác" title="Xem thêm phương án" />
           <div className="mt-8 grid gap-5 sm:grid-cols-3">
-            {OPTIONS.map((x, i) => (x.slug === o.slug ? null : <OptionCard key={x.slug} o={x} n={i} />))}
+            {options.map((x, i) => (x.slug === o.slug ? null : <OptionCard key={x.slug} o={x} n={i} />))}
           </div>
           <a href={`${BASE}#lich`} className="mt-8 inline-flex h-12 items-center rounded-full border-2 border-teal px-6 text-[15px] font-bold text-teal-dark">Xem toàn bộ lịch khởi hành</a>
         </div>

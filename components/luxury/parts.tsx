@@ -105,7 +105,7 @@ export function OptionCard({ o, n }: { o: CruiseOption; n: number }) {
         </ul>
         <div className="mt-auto flex items-end justify-between gap-3 pt-4">
           <p className="leading-tight">
-            <span className="block text-[12.5px] text-ink-muted">{price ? "Trọn gói từ" : "Giá vé tàu"}</span>
+            <span className="block text-[12.5px] text-ink-muted">{!price ? "Giá" : o.city ? "Giá vé tàu từ" : "Trọn gói từ"}</span>
             <b className="lx-serif text-[25px] text-teal-dark">{price ? vndK(price) : "Liên hệ"}</b>
           </p>
           <span className="flex h-11 items-center rounded-full bg-gradient-to-r from-teal to-coral px-5 text-[14px] font-bold text-white">Xem lịch trình</span>

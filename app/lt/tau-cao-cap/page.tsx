@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { BASE, Heading, OptionCard, OptionTabs, Photo, Shell, ZALO } from "@/components/luxury/parts";
-import { IMG, MONTHS, OPTIONS, cityOf, minPrice, optionOf, upcomingDepartures, vndK } from "@/lib/luxury-cruises";
+import { IMG, MONTHS, OPTIONS, cityOf, minPrice, upcomingDepartures, vndK } from "@/lib/luxury-cruises";
+import { getOptions } from "@/lib/cruise-prices";
 import { todayVN } from "@/lib/tour-utils";
 import { cn } from "@/lib/utils";
 
-export const revalidate = 3600;
+export const revalidate = 300;
 const title = "Lịch trình tàu cao cấp 2027 – VivaTrip";
 const N = OPTIONS.length;
-const FROM = Math.min(...OPTIONS.flatMap((o) => minPrice(o) ?? []));
 const description = "Hành trình du thuyền 5 sao: Singapore – Melaka, Penang – Langkawi – Phuket, Hong Kong – Thâm Quyến. Lịch khởi hành tháng 1 đến tháng 5/2027.";
 export const metadata: Metadata = { title, description, robots: { index: false, follow: false }, openGraph: { title, description, siteName: "VivaTrip", images: [{ url: "/tau/genting-melaka_t.webp" }] } };
 
@@ -23,8 +23,10 @@ const ONBOARD = [
   { i: IMG.voyager2, t: "Ăn uống, giải trí trọn gói", d: "Các bữa ăn tiêu chuẩn, nhà hát, hồ bơi và hoạt động trên tàu đã nằm trong giá." },
 ];
 
-export default function LuxuryCruisePage() {
-  const other = OPTIONS.filter((o) => o.city);
+export default async function LuxuryCruisePage() {
+  const options = await getOptions();
+  const from = Math.min(...options.flatMap((o) => minPrice(o) ?? []));
+  const other = options.filter((o) => o.city);
   const deps = upcomingDepartures(todayVN());
   return (
     <Shell>
@@ -41,7 +43,7 @@ export default function LuxuryCruisePage() {
         <div className="mx-auto mt-auto w-full max-w-6xl px-5 pb-7 sm:px-6 sm:pb-9">
           <p className="lx-script text-[32px] leading-none drop-shadow sm:text-[46px]">Lịch trình tàu cao cấp</p>
           <h1 className="lx-serif mt-2 max-w-3xl text-[33px] font-bold leading-[1.12] drop-shadow-lg sm:text-[62px]">Ngủ một đêm, thức dậy ở thành phố khác</h1>
-          <p className="mt-4 max-w-xl text-[16px] leading-relaxed text-white/95 sm:text-[18px]">{N} hành trình du thuyền 5 sao. Trọn gói từ TP.HCM, giá từ {vndK(FROM)}/khách.</p>
+          <p className="mt-4 max-w-xl text-[16px] leading-relaxed text-white/95 sm:text-[18px]">{N} hành trình du thuyền 5 sao{Number.isFinite(from) && `, giá từ ${vndK(from)}/khách`}.</p>
           <div className="mt-6 flex flex-wrap gap-2.5">
             <a href="#phuong-an" className="flex h-12 items-center gap-1.5 rounded-full bg-gradient-to-r from-teal to-coral px-3.5 text-[14px] sm:px-6 sm:text-[15px] font-bold shadow-lg">Xem {N} phương án <ChevronDown className="h-4 w-4" /></a>
             <a href="#lich" className="flex h-12 items-center rounded-full bg-white/15 px-3.5 text-[14px] sm:px-6 sm:text-[15px] font-bold ring-1 ring-white/60 backdrop-blur">Lịch khởi hành</a>
@@ -55,7 +57,7 @@ export default function LuxuryCruisePage() {
         <div className="mx-auto max-w-6xl">
           <Heading kicker="Chọn hành trình" title={`${N} phương án cho chuyến đi của bạn`} center />
           <div className="mt-8 grid gap-5 sm:mt-12 sm:grid-cols-2 sm:gap-7 sm:[&>:last-child:nth-child(odd)]:col-span-2 sm:[&>:last-child:nth-child(odd)]:w-[calc(50%-0.875rem)] sm:[&>:last-child:nth-child(odd)]:justify-self-center">
-            {OPTIONS.map((o, i) => <OptionCard key={o.slug} o={o} n={i} />)}
+            {options.map((o, i) => <OptionCard key={o.slug} o={o} n={i} />)}
           </div>
         </div>
       </section>
@@ -80,9 +82,9 @@ export default function LuxuryCruisePage() {
                   {list.length ? (
                     <ul className="mt-3 space-y-2">
                       {list.map((d) => {
-                        const o = optionOf(d.option)!;
+                        const o = options.find((x) => x.slug === d.option)!;
                         const ok = d.state === "chot";
-                        const price = minPrice(o);
+                        const price = d.cabin ? o.cabins.find((c) => c.name === d.cabin)?.price : ok ? minPrice(o) : null;
                         const body = (
                           <>
                             <span className={cn("flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl leading-none", ok ? "bg-teal text-white" : "bg-sand-light text-sand-dark")}>
@@ -91,7 +93,7 @@ export default function LuxuryCruisePage() {
                             </span>
                             <span className="min-w-0 flex-1 text-[14px] leading-snug">
                               <b className="block text-ink">{o.leg}</b>
-                              <span className="text-[13px] text-ink-muted">{o.city && `Từ ${cityOf(o)} · `}Về {dm(d.back)} · {ok && price ? `từ ${vndK(price)}` : "giá báo khi xác nhận"}</span>
+                              <span className="text-[13px] text-ink-muted">{o.city && `Từ ${cityOf(o)} · `}Về {dm(d.back)} · {price ? `từ ${vndK(price)}` : "giá báo khi xác nhận"}</span>
                             </span>
                             <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
                           </>
