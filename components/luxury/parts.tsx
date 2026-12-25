@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CalendarDays, Check, MapPin, Moon, Phone, Plane, Ship, UtensilsCrossed, X } from "lucide-react";
-import { HOTLINE, OPTIONS, minPrice, thumb, vndK, type CruiseImage, type CruiseOption } from "@/lib/luxury-cruises";
+import { HOTLINE, OPTIONS, cityOf, minPrice, thumb, vndK, type CruiseImage, type CruiseOption } from "@/lib/luxury-cruises";
 import { slideFontVars } from "@/components/quote/slide-fonts";
 import { SlideReveal } from "@/components/quote/slide-reveal";
 import { cn } from "@/lib/utils";
@@ -72,6 +72,7 @@ export function OptionTabs({ current }: { current?: string }) {
 }
 
 export function OptionCard({ o, n }: { o: CruiseOption; n: number }) {
+  const price = minPrice(o);
   return (
     <Link href={`${BASE}/${o.slug}`} className="qs-rv group flex flex-col overflow-hidden rounded-3xl bg-white shadow-[0_18px_50px_-24px_rgba(60,20,15,0.45)] ring-1 ring-border transition-transform duration-300 hover:-translate-y-1" style={{ ["--d" as string]: `${n * 90}ms` }}>
       <div className="relative aspect-[16/10] overflow-hidden bg-paper-dim">
@@ -90,7 +91,7 @@ export function OptionCard({ o, n }: { o: CruiseOption; n: number }) {
         <p className="mt-1 text-[14px] text-ink-muted">{o.tagline}</p>
         <p className="mt-3 flex items-start gap-2 rounded-xl bg-teal-light px-3 py-2 text-[14px] leading-snug text-ink">
           <MapPin className="mt-px h-4.5 w-4.5 shrink-0 text-teal" />
-          <span>Khởi hành từ <b>TP.HCM</b><span className="block text-[13px] text-ink-muted">{o.start}</span></span>
+          <span>Khởi hành từ <b>{cityOf(o)}</b><span className="block text-[13px] text-ink-muted">{o.start}</span></span>
         </p>
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[13.5px] font-semibold text-ink">
           <span className="flex items-center gap-1.5"><Ship className="h-4 w-4 text-teal" /> {o.ship}</span>
@@ -104,8 +105,8 @@ export function OptionCard({ o, n }: { o: CruiseOption; n: number }) {
         </ul>
         <div className="mt-auto flex items-end justify-between gap-3 pt-4">
           <p className="leading-tight">
-            <span className="block text-[12.5px] text-ink-muted">Trọn gói từ</span>
-            <b className="lx-serif text-[25px] text-teal-dark">{vndK(minPrice(o))}</b>
+            <span className="block text-[12.5px] text-ink-muted">{price ? "Trọn gói từ" : "Giá vé tàu"}</span>
+            <b className="lx-serif text-[25px] text-teal-dark">{price ? vndK(price) : "Liên hệ"}</b>
           </p>
           <span className="flex h-11 items-center rounded-full bg-gradient-to-r from-teal to-coral px-5 text-[14px] font-bold text-white">Xem lịch trình</span>
         </div>
@@ -152,7 +153,7 @@ function ContactBar() {
 
 /** Ghi nguồn ảnh — bắt buộc theo giấy phép Creative Commons */
 const CREDITS: [string, string, string][] = [
-  ["Marcin Konsek, Basile Morin, Maksym Kozlenko, Moheen Reeyad", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/"],
+  ["Marcin Konsek, Basile Morin, Maksym Kozlenko, Moheen Reeyad, PenangLion", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/"],
   ["Quân Chu Hoàng", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0/"],
 ];
 function Footer() {

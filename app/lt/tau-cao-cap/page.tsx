@@ -2,13 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { BASE, Heading, OptionCard, OptionTabs, Photo, Shell, ZALO } from "@/components/luxury/parts";
-import { IMG, MONTHS, OPTIONS, minPrice, optionOf, upcomingDepartures, vndK } from "@/lib/luxury-cruises";
+import { IMG, MONTHS, OPTIONS, cityOf, minPrice, optionOf, upcomingDepartures, vndK } from "@/lib/luxury-cruises";
 import { todayVN } from "@/lib/tour-utils";
 import { cn } from "@/lib/utils";
 
 export const revalidate = 3600;
 const title = "Lịch trình tàu cao cấp 2027 – VivaTrip";
-const description = "4 hành trình du thuyền 5 sao trọn gói từ TP.HCM: Singapore – Melaka, Hong Kong – Thâm Quyến. Lịch khởi hành tháng 1 đến tháng 5/2027.";
+const N = OPTIONS.length;
+const FROM = Math.min(...OPTIONS.flatMap((o) => minPrice(o) ?? []));
+const description = "Hành trình du thuyền 5 sao: Singapore – Melaka, Penang – Langkawi – Phuket, Hong Kong – Thâm Quyến. Lịch khởi hành tháng 1 đến tháng 5/2027.";
 export const metadata: Metadata = { title, description, robots: { index: false, follow: false }, openGraph: { title, description, siteName: "VivaTrip", images: [{ url: "/tau/genting-melaka_t.webp" }] } };
 
 const dm = (s: string) => `${s.slice(8, 10)}/${s.slice(5, 7)}`;
@@ -22,6 +24,7 @@ const ONBOARD = [
 ];
 
 export default function LuxuryCruisePage() {
+  const other = OPTIONS.filter((o) => o.city);
   const deps = upcomingDepartures(todayVN());
   return (
     <Shell>
@@ -38,9 +41,9 @@ export default function LuxuryCruisePage() {
         <div className="mx-auto mt-auto w-full max-w-6xl px-5 pb-7 sm:px-6 sm:pb-9">
           <p className="lx-script text-[32px] leading-none drop-shadow sm:text-[46px]">Lịch trình tàu cao cấp</p>
           <h1 className="lx-serif mt-2 max-w-3xl text-[33px] font-bold leading-[1.12] drop-shadow-lg sm:text-[62px]">Ngủ một đêm, thức dậy ở thành phố khác</h1>
-          <p className="mt-4 max-w-xl text-[16px] leading-relaxed text-white/95 sm:text-[18px]">4 hành trình du thuyền 5 sao trọn gói từ TP.HCM, giá từ {vndK(Math.min(...OPTIONS.map(minPrice)))}/khách.</p>
+          <p className="mt-4 max-w-xl text-[16px] leading-relaxed text-white/95 sm:text-[18px]">{N} hành trình du thuyền 5 sao. Trọn gói từ TP.HCM, giá từ {vndK(FROM)}/khách.</p>
           <div className="mt-6 flex flex-wrap gap-2.5">
-            <a href="#phuong-an" className="flex h-12 items-center gap-1.5 rounded-full bg-gradient-to-r from-teal to-coral px-3.5 text-[14px] sm:px-6 sm:text-[15px] font-bold shadow-lg">Xem 4 phương án <ChevronDown className="h-4 w-4" /></a>
+            <a href="#phuong-an" className="flex h-12 items-center gap-1.5 rounded-full bg-gradient-to-r from-teal to-coral px-3.5 text-[14px] sm:px-6 sm:text-[15px] font-bold shadow-lg">Xem {N} phương án <ChevronDown className="h-4 w-4" /></a>
             <a href="#lich" className="flex h-12 items-center rounded-full bg-white/15 px-3.5 text-[14px] sm:px-6 sm:text-[15px] font-bold ring-1 ring-white/60 backdrop-blur">Lịch khởi hành</a>
           </div>
         </div>
@@ -50,8 +53,8 @@ export default function LuxuryCruisePage() {
 
       <section id="phuong-an" className="scroll-mt-16 bg-[linear-gradient(180deg,#fff,#fff4ef)] px-4 py-12 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-6xl">
-          <Heading kicker="Chọn hành trình" title="4 phương án cho chuyến đi của bạn" center />
-          <div className="mt-8 grid gap-5 sm:mt-12 sm:grid-cols-2 sm:gap-7">
+          <Heading kicker="Chọn hành trình" title={`${N} phương án cho chuyến đi của bạn`} center />
+          <div className="mt-8 grid gap-5 sm:mt-12 sm:grid-cols-2 sm:gap-7 sm:[&>:last-child:nth-child(odd)]:col-span-2 sm:[&>:last-child:nth-child(odd)]:w-[calc(50%-0.875rem)] sm:[&>:last-child:nth-child(odd)]:justify-self-center">
             {OPTIONS.map((o, i) => <OptionCard key={o.slug} o={o} n={i} />)}
           </div>
         </div>
@@ -59,9 +62,9 @@ export default function LuxuryCruisePage() {
 
       <section id="lich" className="scroll-mt-16 px-4 py-12 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-6xl">
-          <Heading kicker="Lịch khởi hành" title="Từ TP.HCM, tháng 1 đến tháng 5/2027" />
+          <Heading kicker="Lịch khởi hành" title="Tháng 1 đến tháng 5/2027" />
           <div className="qs-rv mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-[13.5px] text-ink-muted">
-            <span className="w-full text-[15px] text-ink">Tất cả các chuyến khởi hành từ <b>TP.HCM</b>. Ngày ghi dưới đây là ngày đi từ TP.HCM.</span>
+            <span className="w-full text-[15px] text-ink">Các chuyến khởi hành từ <b>TP.HCM</b>{other.map((o) => <span key={o.slug}>, riêng {o.ship} lên tàu tại <b>{o.city}</b></span>)}. Ngày ghi dưới đây là ngày khởi hành.</span>
             <span className="flex items-center gap-2"><i className="h-3 w-3 rounded-full bg-teal" /> Đã có lịch trình và giá trọn gói</span>
             <span className="flex items-center gap-2"><i className="h-3 w-3 rounded-full border-2 border-coral bg-white" /> Dự kiến theo lịch tàu, VivaTrip xác nhận giá và chỗ</span>
           </div>
@@ -79,7 +82,7 @@ export default function LuxuryCruisePage() {
                       {list.map((d) => {
                         const o = optionOf(d.option)!;
                         const ok = d.state === "chot";
-                        const star = o.slug === "star-voyager-hong-kong";
+                        const price = minPrice(o);
                         const body = (
                           <>
                             <span className={cn("flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl leading-none", ok ? "bg-teal text-white" : "bg-sand-light text-sand-dark")}>
@@ -87,16 +90,16 @@ export default function LuxuryCruisePage() {
                               <span className="mt-0.5 text-[11px] font-semibold">{wd(d.date)}</span>
                             </span>
                             <span className="min-w-0 flex-1 text-[14px] leading-snug">
-                              <b className="block text-ink">{star ? "Cam Ranh – Hong Kong" : "Singapore – Melaka"}</b>
-                              <span className="text-[13px] text-ink-muted">Về {dm(d.back)} · {ok ? `từ ${vndK(minPrice(o))}` : "giá báo khi xác nhận"}</span>
+                              <b className="block text-ink">{o.leg}</b>
+                              <span className="text-[13px] text-ink-muted">{o.city && `Từ ${cityOf(o)} · `}Về {dm(d.back)} · {ok && price ? `từ ${vndK(price)}` : "giá báo khi xác nhận"}</span>
                             </span>
                             <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
                           </>
                         );
                         const cls = cn("flex items-center gap-3 rounded-2xl p-2 pr-3 transition-colors", ok ? "bg-teal-light hover:bg-[#ffdfe1]" : "border border-dashed border-sand hover:bg-sand-light/60");
                         return (
-                          <li key={d.date}>
-                            <Link href={`${BASE}/${d.option}${ok ? "" : `?di=${d.date}`}`} className={cls}>{body}</Link>
+                          <li key={d.date + d.option}>
+                            <Link href={`${BASE}/${d.option}${ok || o.policy ? "" : `?di=${d.date}`}`} className={cls}>{body}</Link>
                           </li>
                         );
                       })}

@@ -1,6 +1,6 @@
 /**
  * LỊCH TRÌNH TÀU CAO CẤP — trang gửi khách (/lt/tau-cao-cap, link khách: baogia.vivatrip.vn/tau-cao-cap).
- * Nội dung tĩnh: 4 phương án + lịch khởi hành. Sửa giá / ngày: sửa ngay trong file này.
+ * Nội dung tĩnh: các phương án + lịch khởi hành. Sửa giá / ngày: sửa ngay trong file này.
  * Ảnh nằm ở public/tau/<tên>.webp (bản nhỏ <tên>_t.webp).
  */
 export const HOTLINE = "0942988699";
@@ -45,6 +45,19 @@ export const IMG = {
   beach: im("nha-trang", "Biển Nha Trang – Khánh Hoà"),
   voyager2: im("star-voyager-gan", "Hồ bơi ngoài trời trên du thuyền Star Voyager"),
   shenzhenBay: im("tham-quyen-vinh", "Vịnh Thâm Quyến"),
+  navHero: im("navigator-tu-tren-cao", "Du thuyền Navigator of the Seas nhìn từ trên cao"),
+  navSail: im("navigator-ra-khoi", "Navigator of the Seas rẽ sóng ra khơi"),
+  navTop: im("navigator-toan-canh", "Toàn cảnh boong tàu Navigator of the Seas"),
+  navNight: im("navigator-boong-dem", "Boong tàu Navigator of the Seas lên đèn"),
+  navPool: im("navigator-ho-boi", "Khu hồ bơi trung tâm trên boong"),
+  navPool2: im("navigator-ho-boi-gan", "Thư giãn tại hồ bơi trên tàu"),
+  navSlide: im("navigator-mang-truot", "Máng trượt phao bên mạn tàu"),
+  navSlide2: im("navigator-mang-truot-mau", "Máng trượt nước nhiều màu trên boong"),
+  navDeck: im("navigator-boong-vong", "Võng nghỉ và máng trượt nhìn từ trên cao"),
+  navTube: im("navigator-ong-truot-kinh", "Ống trượt trong suốt vươn ra mặt biển"),
+  navSea: im("navigator-bien-xanh", "Ngắm biển xanh từ boong tàu"),
+  navCabin: im("navigator-cabin-bien", "Cabin cửa sổ biển trên Navigator of the Seas"),
+  kekLokSi: im("kek-lok-si", "Chùa Cực Lạc Kek Lok Si, Penang"),
 } as const;
 
 export interface CruiseDay {
@@ -57,8 +70,9 @@ export interface CruiseDay {
 export interface CabinPrice {
   name: string;
   note: string;
-  price: number;
-  single: number;
+  /** Bỏ trống = chưa có giá, trang hiện "Liên hệ" */
+  price?: number;
+  single?: number;
 }
 export interface CruiseOption {
   slug: string;
@@ -88,6 +102,12 @@ export interface CruiseOption {
   includes: string[];
   excludes: string[];
   visa: string;
+  /** Nơi khởi hành (không ghi = TP.HCM) */
+  city?: string;
+  /** Chặng hiện trên lịch khởi hành */
+  leg: string;
+  /** Hải trình chỉ gồm vé tàu, ngày cố định theo hãng, giá báo khi hỏi: có điều kiện riêng thay cho POLICY */
+  policy?: typeof POLICY;
 }
 
 const MELAKA: Omit<CruiseDay, "date"> = {
@@ -161,6 +181,7 @@ const universalDays = (d: [string, string, string, string]): CruiseDay[] => [
 export const OPTIONS: CruiseOption[] = [
   {
     slug: "genting-dream-thang-1",
+    leg: "Singapore – Melaka",
     short: "Tháng 1",
     name: "Singapore – Universal Studios – Melaka",
     tagline: "Khởi động năm mới trên biển",
@@ -184,6 +205,7 @@ export const OPTIONS: CruiseOption[] = [
   },
   {
     slug: "genting-dream-tet",
+    leg: "Singapore – Melaka",
     short: "Tết Nguyên Đán",
     name: "Du xuân Đinh Mùi trên du thuyền 5 sao",
     tagline: "Mùng 2 – Mùng 5 Tết, bay Singapore Airlines",
@@ -245,6 +267,7 @@ export const OPTIONS: CruiseOption[] = [
   },
   {
     slug: "genting-dream-thang-3",
+    leg: "Singapore – Melaka",
     short: "Tháng 3",
     name: "Singapore – Universal Studios – Melaka",
     tagline: "Khởi hành thứ Bảy, trở về thứ Ba",
@@ -269,6 +292,7 @@ export const OPTIONS: CruiseOption[] = [
   },
   {
     slug: "star-voyager-hong-kong",
+    leg: "Cam Ranh – Hong Kong",
     short: "Hong Kong",
     name: "Đồng Nai – Cam Ranh – Hong Kong – Thâm Quyến",
     tagline: "Lên tàu ngay tại Việt Nam, vượt biển tới Hong Kong",
@@ -367,11 +391,126 @@ export const OPTIONS: CruiseOption[] = [
     excludes: [...COMMON_EX, "Tiền bồi dưỡng hướng dẫn viên và tài xế địa phương: 180.000đ/khách/ngày"],
     visa: "Đã gồm visa Hong Kong và visa Trung Quốc 144 giờ. Nếu bị từ chối visa, khách chịu lệ phí 3.000.000đ.",
   },
+  {
+    slug: "navigator-of-the-seas",
+    leg: "Penang – Langkawi – Phuket",
+    short: "Navigator",
+    name: "Singapore – Penang – Langkawi – Phuket",
+    tagline: "3 điểm đến, 2 quốc gia, một lần xếp hành lý",
+    ship: "Navigator of the Seas",
+    dates: "23/01 và 21/03/2027",
+    from: "2027-01-23",
+    to: "2027-01-28",
+    duration: "6 ngày 5 đêm",
+    gallery: [IMG.navPool, IMG.navCabin, IMG.navTop],
+    city: "Singapore",
+    start: "Cảng Marina Bay Cruise Centre",
+    route: ["Singapore", "Penang", "Langkawi", "Phuket", "Singapore"],
+    air: "Chưa gồm vé máy bay",
+    badge: "Mới",
+    cover: IMG.navSail,
+    hero: IMG.navHero,
+    highlights: ["5 đêm trên du thuyền Royal Caribbean", "Penang, Langkawi (Malaysia) và Phuket (Thái Lan)", "Máng trượt nước, lướt sóng FlowRider, biểu diễn trượt băng"],
+    cabins: [
+      { name: "Cabin trong", note: "Interior · ấm cúng, không cửa sổ" },
+      { name: "Cabin cửa sổ biển", note: "Ocean View · cửa sổ nhìn ra biển" },
+      { name: "Cabin ban công biển", note: "Balcony · ngắm biển riêng tư" },
+    ],
+    priceNotes: ["Giá vé tàu thay đổi theo ngày đặt và số cabin còn lại", "Cho VivaTrip biết ngày đi, số khách và tuổi trẻ em để nhận giá chính xác"],
+    days: [
+      {
+        title: "Singapore – Lên du thuyền Navigator of the Seas",
+        meals: "Tối trên tàu",
+        items: [
+          { d: "Có mặt tại cảng Marina Bay Cruise Centre làm thủ tục lên tàu, nhận cabin. Nên đến Singapore từ hôm trước hoặc bay chuyến sớm nhất trong ngày." },
+          { t: "16:00", d: "Tàu rời cảng, ngắm Singapore lùi dần từ boong tàu." },
+          { d: "Ăn tối tại nhà hàng, xem biểu diễn và nghỉ đêm trên biển." },
+        ],
+        images: [IMG.navSail, IMG.marinaSunset, IMG.merlion],
+      },
+      {
+        title: "Penang – Phố cổ George Town",
+        meals: "3 bữa trên tàu",
+        items: [
+          { d: "Buổi sáng thư giãn trên biển: hồ bơi, máng trượt nước, lớp học và trò chơi trên tàu." },
+          { t: "14:30", d: "Tàu đến Penang (Malaysia), khách tự do lên bờ." },
+          { d: "Gợi ý: dạo phố cổ George Town – Di sản Thế giới UNESCO, tìm tranh tường trên phố Armenian, viếng chùa Cực Lạc Kek Lok Si và thử ẩm thực đường phố." },
+          { t: "21:00", d: "Tàu rời Penang đi Langkawi." },
+        ],
+        images: [IMG.kekLokSi, IMG.navPool2, IMG.navDeck],
+      },
+      {
+        title: "Langkawi – Đảo Đại Bàng",
+        meals: "3 bữa trên tàu",
+        items: [
+          { t: "08:00", d: "Tàu đến Langkawi (Malaysia), khách tự do lên bờ." },
+          { d: "Gợi ý: đi cáp treo lên núi Mat Cincang, bước trên cầu treo cong Langkawi Sky Bridge giữa mây núi." },
+          { d: "Chụp hình tại Quảng trường Đại Bàng hoặc tắm biển Pantai Cenang." },
+          { t: "18:00", d: "Tàu rời Langkawi đi Phuket." },
+        ],
+        images: [IMG.navSea],
+      },
+      {
+        title: "Phuket – Thiên đường biển Thái Lan",
+        meals: "3 bữa trên tàu",
+        items: [
+          { t: "07:00", d: "Tàu thả neo ngoài khơi Phuket, khách vào bờ bằng tàu nhỏ của hãng." },
+          { d: "Gợi ý: tắm biển Patong, dạo phố cổ Phuket với những dãy nhà sắc màu, viếng chùa Wat Chalong." },
+          { t: "20:00", d: "Tàu rời Phuket, bắt đầu chặng về Singapore." },
+        ],
+        images: [IMG.navNight],
+      },
+      {
+        title: "Một ngày trọn vẹn trên biển",
+        meals: "3 bữa trên tàu",
+        items: [
+          { d: "Hai máng trượt nước The Blaster và Riptide, sân lướt sóng FlowRider, tường leo núi." },
+          { d: "Xem trượt băng nghệ thuật tại Studio B, nhạc kịch tại nhà hát Royal Theater." },
+          { d: "Khu nước Splashaway Bay cho trẻ nhỏ; spa, quầy bar và nhà hàng đặc sản (chi phí tự túc)." },
+        ],
+        images: [IMG.navSlide, IMG.navSlide2, IMG.navTube],
+      },
+      {
+        title: "Về đến Singapore",
+        meals: "Sáng trên tàu",
+        items: [
+          { t: "07:00", d: "Tàu cập cảng Singapore, ăn sáng và làm thủ tục rời tàu." },
+          { d: "Tự do tham quan Singapore hoặc ra sân bay. Nên chọn chuyến bay từ buổi trưa trở đi." },
+        ],
+        images: [IMG.marina, IMG.gardensDay, IMG.esplanade],
+      },
+    ],
+    includes: [
+      "5 đêm trên du thuyền Navigator of the Seas, 2 khách/cabin",
+      "Các bữa ăn tại nhà hàng chính và buffet trên tàu",
+      "Hồ bơi, máng trượt nước, biểu diễn và hoạt động tiêu chuẩn trên tàu",
+    ],
+    excludes: [
+      "Vé máy bay đến và về từ Singapore, xe đưa đón, khách sạn trước và sau chuyến tàu",
+      "Tiền phục vụ thuyền viên theo mức của hãng tàu",
+      "Tham quan trên bờ tại Penang, Langkawi, Phuket",
+      "Nhà hàng đặc sản, đồ uống có cồn và nước ngọt, wifi, spa",
+      "Bảo hiểm du lịch, hộ chiếu và chi phí cá nhân",
+      "Thuế và phí cảng: VivaTrip ghi rõ trong báo giá",
+    ],
+    visa: "Khách quốc tịch Việt Nam được miễn visa Singapore, Malaysia và Thái Lan khi đi du lịch ngắn ngày.",
+    policy: {
+      book: ["VivaTrip gửi giá, mức cọc và hạn thanh toán theo từng ngày đi khi xác nhận chỗ"],
+      cancel: ["Theo điều kiện hạng vé của hãng tàu, VivaTrip gửi bằng văn bản trước khi nhận cọc"],
+      papers: [
+        "Hộ chiếu bản gốc còn hạn trên 6 tháng tính từ ngày về",
+        "Trẻ em đi cùng bố mẹ mang theo giấy khai sinh; đi cùng người thân cần giấy uỷ quyền",
+        "Khách mang thai và trẻ sơ sinh: báo trước để VivaTrip kiểm tra quy định của hãng tàu",
+        "Giờ cập cảng và điểm đến có thể đổi theo thời tiết và quyết định của hãng tàu",
+      ],
+    },
+  },
 ];
 
 /**
  * LỊCH KHỞI HÀNH. "chot" = đã có chương trình và giá; "tau" = hãng tàu có chuyến ghé Melaka đúng dịp này,
- * giá vé máy bay và chỗ cần VivaTrip xác nhận. Ngày ghi là ngày bay từ TP.HCM (thứ Bảy, lên tàu Chủ nhật).
+ * giá vé máy bay và chỗ cần VivaTrip xác nhận. Ngày ghi là ngày bay từ TP.HCM (thứ Bảy, lên tàu Chủ nhật);
+ * riêng Navigator of the Seas là ngày lên tàu tại Singapore.
  * Nguồn ngày tàu: lịch công bố của hãng (01–11/04) và lịch đại lý (25/04) — đối chiếu lại trước khi nhận cọc.
  */
 export interface Departure {
@@ -384,6 +523,7 @@ export const DEPARTURES: Departure[] = [
   { date: "2027-01-09", back: "2027-01-12", option: "genting-dream-thang-1", state: "tau" },
   { date: "2027-01-16", back: "2027-01-19", option: "genting-dream-thang-1", state: "chot" },
   { date: "2027-01-23", back: "2027-01-26", option: "genting-dream-thang-1", state: "tau" },
+  { date: "2027-01-23", back: "2027-01-28", option: "navigator-of-the-seas", state: "tau" },
   { date: "2027-02-07", back: "2027-02-10", option: "genting-dream-tet", state: "chot" },
   { date: "2027-02-13", back: "2027-02-16", option: "genting-dream-thang-1", state: "tau" },
   { date: "2027-02-20", back: "2027-02-23", option: "genting-dream-thang-1", state: "tau" },
@@ -391,6 +531,7 @@ export const DEPARTURES: Departure[] = [
   { date: "2027-03-13", back: "2027-03-16", option: "genting-dream-thang-3", state: "tau" },
   { date: "2027-03-19", back: "2027-03-24", option: "star-voyager-hong-kong", state: "chot" },
   { date: "2027-03-20", back: "2027-03-23", option: "genting-dream-thang-3", state: "chot" },
+  { date: "2027-03-21", back: "2027-03-26", option: "navigator-of-the-seas", state: "tau" },
   { date: "2027-04-03", back: "2027-04-06", option: "genting-dream-thang-3", state: "tau" },
   { date: "2027-04-10", back: "2027-04-13", option: "genting-dream-thang-3", state: "tau" },
   { date: "2027-04-24", back: "2027-04-27", option: "genting-dream-thang-3", state: "tau" },
@@ -411,7 +552,12 @@ export const POLICY = {
 };
 
 export const vndK = (n: number) => `${new Intl.NumberFormat("vi-VN").format(n)}đ`;
-export const minPrice = (o: CruiseOption) => Math.min(...o.cabins.map((c) => c.price));
+/** Giá thấp nhất; null khi phương án chưa có giá */
+export const minPrice = (o: CruiseOption): number | null => {
+  const p = o.cabins.flatMap((c) => (c.price ? [c.price] : []));
+  return p.length ? Math.min(...p) : null;
+};
+export const cityOf = (o: CruiseOption) => o.city ?? "TP.HCM";
 export const optionOf = (slug: string) => OPTIONS.find((o) => o.slug === slug) ?? null;
 /** Bỏ các ngày đã qua (giờ Việt Nam) */
 export const upcomingDepartures = (today: string) => DEPARTURES.filter((d) => d.date > today);

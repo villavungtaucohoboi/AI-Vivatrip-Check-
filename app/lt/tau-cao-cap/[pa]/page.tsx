@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BadgeCheck, CalendarDays, MapPin, Moon, Plane, Ship } from "lucide-react";
 import { BASE, Heading, List, Meals, OptionCard, OptionTabs, Photo, Shell, ZALO } from "@/components/luxury/parts";
-import { OPTIONS, POLICY, minPrice, optionOf, thumb, upcomingDepartures, vndK } from "@/lib/luxury-cruises";
+import { OPTIONS, POLICY, cityOf, minPrice, optionOf, thumb, upcomingDepartures, vndK } from "@/lib/luxury-cruises";
 import { todayVN } from "@/lib/tour-utils";
 import { cn } from "@/lib/utils";
 
@@ -11,8 +11,9 @@ type P = { params: Promise<{ pa: string }>; searchParams: Promise<{ di?: string 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const o = optionOf((await params).pa);
   if (!o) return { title: "Lịch trình tàu cao cấp – VivaTrip", robots: { index: false, follow: false } };
+  const price = minPrice(o);
   const title = `${o.ship}: ${o.name} (${o.dates}) – VivaTrip`;
-  const description = `${o.duration} trọn gói từ ${vndK(minPrice(o))}/khách. ${o.highlights.join(" · ")}`;
+  const description = `${o.duration}${price ? ` trọn gói từ ${vndK(price)}/khách` : ` từ ${cityOf(o)}`}. ${o.highlights.join(" · ")}`;
   return { title, description, robots: { index: false, follow: false }, openGraph: { title, description, siteName: "VivaTrip", images: [{ url: thumb(o.cover) }] } };
 }
 
@@ -23,9 +24,10 @@ export default async function LuxuryCruiseDetail({ params, searchParams }: P) {
   if (!o) notFound();
   const di = (await searchParams).di;
   // Khách bấm từ 1 ngày "dự kiến" trên lịch → nói rõ lịch dưới đây là chương trình mẫu
-  const plan = di ? upcomingDepartures(todayVN()).find((d) => d.date === di && d.state === "tau") : undefined;
+  const plan = di ? upcomingDepartures(todayVN()).find((d) => d.date === di && d.option === o.slug && d.state === "tau") : undefined;
+  const policy = o.policy ?? POLICY;
   const facts: { I: typeof MapPin; k: string; v: string; s?: string }[] = [
-    { I: MapPin, k: "Khởi hành từ", v: "TP.HCM", s: o.start },
+    { I: MapPin, k: "Khởi hành từ", v: cityOf(o), s: o.start },
     { I: CalendarDays, k: "Ngày đi", v: plan ? `${dm(plan.date)} (dự kiến)` : o.dates },
     { I: Moon, k: "Thời gian", v: o.duration },
     { I: Ship, k: "Du thuyền", v: `${o.ship} · 5 sao` },
@@ -135,7 +137,7 @@ export default async function LuxuryCruiseDetail({ params, searchParams }: P) {
 
       <section id="gia" className="scroll-mt-16 bg-[linear-gradient(180deg,#fff4ef,#fff)] px-4 py-12 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-6xl">
-          <Heading kicker="Giá trọn gói" title="Chọn hạng cabin" center />
+          <Heading kicker={minPrice(o) ? "Giá trọn gói" : "Giá vé tàu"} title="Chọn hạng cabin" center />
           <div className={cn("mx-auto mt-8 grid gap-4 sm:gap-6", o.cabins.length === 3 ? "sm:grid-cols-3" : "max-w-3xl sm:grid-cols-2")}>
             {o.cabins.map((c, i) => {
               const top = i === o.cabins.length - 1;
@@ -143,9 +145,9 @@ export default async function LuxuryCruiseDetail({ params, searchParams }: P) {
                 <div key={c.name} className={cn("qs-rv rounded-3xl p-6", top ? "bg-gradient-to-br from-teal to-coral text-white shadow-lg" : "bg-white ring-1 ring-border shadow-card")}>
                   <h3 className="lx-serif text-[22px] font-bold">{c.name}</h3>
                   <p className={cn("mt-0.5 text-[14px]", top ? "text-white/90" : "text-ink-muted")}>{c.note}</p>
-                  <p className="lx-serif mt-5 text-[32px] font-bold leading-none">{vndK(c.price)}</p>
+                  <p className="lx-serif mt-5 text-[32px] font-bold leading-none">{c.price ? vndK(c.price) : "Liên hệ"}</p>
                   <p className={cn("mt-1.5 text-[14px]", top ? "text-white/90" : "text-ink-muted")}>mỗi khách, ở 2 khách/cabin</p>
-                  <p className={cn("mt-4 border-t pt-3 text-[14px]", top ? "border-white/30" : "border-border")}>Ở một mình, thêm <b>{vndK(c.single)}</b></p>
+                  {c.single && <p className={cn("mt-4 border-t pt-3 text-[14px]", top ? "border-white/30" : "border-border")}>Ở một mình, thêm <b>{vndK(c.single)}</b></p>}
                 </div>
               );
             })}
@@ -165,7 +167,7 @@ export default async function LuxuryCruiseDetail({ params, searchParams }: P) {
           </div>
         </div>
         <div className="mx-auto mt-10 max-w-6xl divide-y divide-border border-y border-border">
-          {[["Đặt chỗ và thanh toán", POLICY.book], ["Quy định huỷ", POLICY.cancel], ["Giấy tờ và lưu ý", POLICY.papers]].map(([t, l]) => (
+          {[["Đặt chỗ và thanh toán", policy.book], ["Quy định huỷ", policy.cancel], ["Giấy tờ và lưu ý", policy.papers]].map(([t, l]) => (
             <details key={t as string} className="group py-4">
               <summary className="flex cursor-pointer list-none items-center justify-between text-[17px] font-bold text-ink">{t as string}<span className="text-[24px] font-normal leading-none text-teal transition-transform group-open:rotate-45">+</span></summary>
               <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed text-ink-muted">{(l as string[]).map((x) => <li key={x}>{x}</li>)}</ul>
