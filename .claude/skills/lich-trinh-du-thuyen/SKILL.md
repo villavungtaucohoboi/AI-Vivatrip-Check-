@@ -1,0 +1,55 @@
+---
+name: lich-trinh-du-thuyen
+description: Làm, sửa trang LỊCH TRÌNH DU THUYỀN gửi khách trên baogia.vivatrip.vn (ví dụ /tau-cao-cap). Dùng khi người dùng gửi file / link chương trình tàu, đòi thêm phương án, đổi giá, ngày khởi hành, ảnh, hoặc muốn trang du thuyền mới.
+---
+
+# Lịch trình du thuyền gửi khách
+
+Trang mẫu đã được duyệt: `https://baogia.vivatrip.vn/tau-cao-cap`. Làm cái mới thì giữ đúng chất lượng và phong cách này.
+
+## Cách làm việc với chủ dự án
+- Luôn trả lời **tiếng Việt có dấu**, ngắn, dễ hiểu, không thuật ngữ. Người dùng không đụng vào GitHub / Supabase: tự sửa, tự kiểm tra, tự đẩy `main` (Vercel tự lên web).
+- Việc chưa xong thì hiện "⏳ Đang làm: …", xong thì "✅ Xong" kèm link bấm được.
+- Mỗi lần làm xong gửi ảnh chụp máy tính + điện thoại.
+- Báo thẳng: ngày nào chắc chắn, ngày nào dự kiến, file nguồn sai ở đâu, còn thiếu gì.
+
+## File cần biết
+| File | Việc |
+|---|---|
+| `lib/luxury-cruises.ts` | Toàn bộ nội dung: ảnh `IMG`, phương án `OPTIONS`, ngày đi `DEPARTURES`, `MONTHS`, chính sách `POLICY`. Sửa giá / ngày / chữ ở đây. |
+| `app/lt/tau-cao-cap/page.tsx` | Trang chính (ảnh bìa, thẻ phương án, lịch theo tháng) |
+| `app/lt/tau-cao-cap/[pa]/page.tsx` | Trang chi tiết 1 phương án |
+| `components/luxury/parts.tsx` | Mảnh dùng chung, thanh Gọi / Zalo, chân trang, ghi nguồn ảnh |
+| `public/tau/` | Ảnh `<tên>.webp` + bản nhỏ `<tên>_t.webp` |
+| `lib/route-guard.ts` | Link ngắn `/tau-cao-cap`, chuyển từ check sang baogia, `isCustomerPath` (ẩn thanh công cụ nội bộ) |
+
+Thêm phương án: thêm 1 mục vào `OPTIONS` + ngày vào `DEPARTURES`, rồi sửa chữ "4 phương án / 4 hành trình" ở trang chính cho đúng số.
+
+Thêm **trang du thuyền mới** (link riêng): tách dữ liệu ra file riêng, dùng lại `components/luxury`, đặt dưới `app/lt/<tên>`. PHẢI khai báo link ngắn ở đủ chỗ trong `lib/route-guard.ts` (rewrite trên baogia, redirect từ check, `isCustomerPath`) và thêm test. Quên `isCustomerPath` thì khách thấy menu nội bộ — đã từng bị lỗi này. `lib/site-lock.ts` không áp khoá cho tên miền baogia, nhưng ảnh đặt ở thư mục mới trong `public/` phải được mở trong cả hai file.
+
+## Nội dung bắt buộc
+- **Khởi hành từ đâu** (thành phố + sân bay / điểm đón) hiện ngay trên thẻ, trang chi tiết và lịch.
+- Ngày đi, số ngày đêm, tàu, hãng bay và giờ bay, bữa ăn từng ngày, giá từng hạng cabin, phụ thu phòng đơn, đã gồm / chưa gồm, visa, cọc, huỷ, giấy tờ.
+- Trang là của VivaTrip: không ghi tên đối tác, không hiện giá nhập, com hay ghi chú nội bộ. Không bịa thông tin; thiếu thì hỏi hoặc ghi "liên hệ".
+- Ngày khởi hành: `chot` = có chương trình và giá; `tau` = chỉ mới có lịch tàu, hiện "giá báo khi xác nhận". Lấy theo lịch hãng tàu, không tự đặt ngày. Tháng không có chuyến thì nói thật.
+- Đối chiếu file nguồn: ngày trong tuần, ngày về, số đêm, giờ bay, visa đúng nước. Kiểm tra hạn thanh toán của chuyến sắp đi.
+
+## Thiết kế
+- Tông chủ đạo theo logo: san hô `teal` #EF4F58 → cam `coral`, nền trắng xen hồng nhạt `#fff4ef`, chân trang nâu đậm. Logo trắng đặt thẳng lên ảnh, không đóng khung.
+- Chữ: `lx-serif` cho tiêu đề, `lx-script` cho chữ bay bướm. Hiệu ứng `qs-rv`, `qs-kenburns` (cần bọc `Shell`).
+- Đẹp cả điện thoại lẫn máy tính. Chữ trên ảnh bìa không đè lên thân tàu.
+
+## Ảnh
+- Ảnh phải **đúng con tàu** đang bán. Ảnh tàu khác (dù cùng hãng) không dùng. Phòng hạng cao hơn cabin trong giá thì ghi chú rõ.
+- Không dùng ảnh có chữ ký / watermark, ảnh rõ mặt trẻ em. Nhìn từng ảnh trước khi đưa lên.
+- Nguồn ưu tiên: đối tác / hãng tàu cho phép dùng, Wikimedia Commons (ghi tác giả + giấy phép ở `CREDITS`). Ảnh lấy từ web đối tác thì báo người dùng cần xin xác nhận bản quyền; tên file có dãy số dài thường là ảnh kho trả phí.
+- Chuyển ảnh: `python3 scripts/tau-anh.py <ảnh gốc> <tên>`.
+
+## Trước khi đẩy lên
+1. `npm test`, `npx tsc --noEmit`, `npx next build`.
+2. Chụp Playwright cỡ 1366 và 363–390px (`reducedMotion: "reduce"`), xem tận mắt: không ảnh hỏng, không tràn ngang.
+3. Mở thử bằng tên miền baogia: chạy trình duyệt với `--host-resolver-rules=MAP baogia.vivatrip.vn 127.0.0.1`, vào **link ngắn**, bấm qua các phương án, không được thấy menu nội bộ.
+4. `git pull --rebase origin main` trước khi đẩy vì có phiên khác cùng làm. Đẩy xong chờ trạng thái commit `success` rồi mới báo xong.
+
+## An toàn
+Repo **công khai**: không commit khoá, giá nhập, com, tên / link đối tác, file nguồn của đối tác. Chỉ sửa phần du thuyền; việc khác báo người dùng chuyển sang phiên chính.
