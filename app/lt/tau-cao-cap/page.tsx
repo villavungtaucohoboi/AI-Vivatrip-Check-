@@ -14,8 +14,14 @@ export const metadata: Metadata = { title, description, robots: { index: false, 
 
 const ONBOARD = [
   { i: IMG.gentingPool, t: "Khách sạn 5 sao trên biển", d: "Cabin ấm cúng hoặc ban công riêng ngắm biển, ngủ một đêm là tới điểm đến mới." },
-  { i: IMG.marinaSunset, t: "Mỗi sáng một thành phố", d: "Singapore hiện đại, Melaka cổ kính, Hong Kong rực rỡ. Không phải thu dọn hành lý mỗi ngày." },
-  { i: IMG.voyager2, t: "Ăn uống, giải trí trọn gói", d: "Các bữa ăn tiêu chuẩn, nhà hát, hồ bơi và hoạt động trên tàu đã nằm trong giá." },
+  { i: IMG.snLobby, t: "Không gian cao cấp", d: "Sảnh lớn sang trọng, nhà hàng, quầy bar và spa ngay trên tàu." },
+  { i: IMG.navPool, t: "Trải nghiệm cùng gia đình", d: "Hồ bơi, máng trượt, khu trẻ em. Ông bà, bố mẹ và các bé đều có chỗ vui chơi." },
+  { i: IMG.marinaSunset, t: "Mỗi sáng một thành phố", d: "Một chuyến đi, nhiều điểm đến. Không phải thu dọn hành lý mỗi ngày." },
+  { i: IMG.voyagerDining, t: "Ẩm thực Á – Âu mỗi ngày", d: "Các bữa ăn tiêu chuẩn tại nhà hàng và buffet trên tàu đã nằm trong giá." },
+  { i: IMG.gentingShow, t: "Đêm diễn như ở nhà hát", d: "Ca múa nhạc, nhạc kịch, trò chơi và tiệc tối, mỗi đêm một không khí." },
+  { i: IMG.snPalm, t: "Thảnh thơi cho người lớn tuổi", d: "Ít phải ngồi xe đường dài. Mệt thì về cabin nghỉ, khoẻ lại ra boong ngắm biển." },
+  { i: IMG.rpWalk, t: "Kỷ niệm cho hai người", d: "Hoàng hôn trên boong, bữa tối diện đồ đẹp, hợp tuần trăng mật và ngày kỷ niệm." },
+  { i: IMG.glacier, t: "Cảnh đẹp chỉ thấy từ biển", d: "Sông băng Alaska, vịnh Victoria hay đảo xanh Okinawa hiện ra ngay trước mũi tàu." },
 ];
 
 export default async function LuxuryCruisePage() {
@@ -63,12 +69,12 @@ export default async function LuxuryCruisePage() {
       <section className="mt-12 bg-[#fff4ef] px-4 py-12 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-6xl">
           <Heading kicker="Trên du thuyền" title="Vì sao nên đi bằng tàu" center />
-          <div className="mt-8 grid gap-6 sm:mt-12 sm:grid-cols-3">
+          <div className="mt-8 grid grid-cols-2 gap-x-3.5 gap-y-7 sm:mt-12 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-10">
             {ONBOARD.map((x, i) => (
-              <div key={x.t} className="qs-rv" style={{ ["--d" as string]: `${i * 90}ms` }}>
-                <div className="aspect-[4/3] overflow-hidden rounded-3xl"><Photo i={x.i} sizes="(max-width: 640px) 100vw, 33vw" /></div>
-                <h3 className="lx-serif mt-4 text-[21px] font-bold text-ink">{x.t}</h3>
-                <p className="mt-1.5 text-[15px] leading-relaxed text-ink-muted">{x.d}</p>
+              <div key={x.t} className="qs-rv last:col-span-2 sm:last:col-span-1" style={{ ["--d" as string]: `${(i % 3) * 90}ms` }}>
+                <div className="aspect-[4/3] overflow-hidden rounded-2xl sm:rounded-3xl"><Photo i={x.i} sizes="(max-width: 640px) 50vw, 33vw" /></div>
+                <h3 className="lx-serif mt-3 text-[17px] font-bold leading-snug text-ink sm:mt-4 sm:text-[21px]">{x.t}</h3>
+                <p className="mt-1.5 text-[14px] leading-relaxed text-ink-muted sm:text-[15px]">{x.d}</p>
               </div>
             ))}
           </div>

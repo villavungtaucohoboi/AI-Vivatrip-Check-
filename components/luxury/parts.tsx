@@ -82,8 +82,8 @@ function ContactBar() {
   );
 }
 
-/** Ghi nguồn ảnh — bắt buộc theo giấy phép Creative Commons */
-const CREDITS: [string, string, string][] = [
+/** Tác giả ảnh, hiện ở /tau-cao-cap/nguon-anh — bắt buộc theo giấy phép Creative Commons, đừng xoá khi còn dùng ảnh */
+export const CREDITS: [string, string, string][] = [
   ["Marcin Konsek, Basile Morin, Maksym Kozlenko, Moheen Reeyad, PenangLion", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/"],
   ["Quân Chu Hoàng", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0/"],
 ];
@@ -98,12 +98,7 @@ function Footer() {
           <p className="mt-1 text-[14px] text-white/80">71 Trần Đăng Ninh, Hà Đông, Hà Nội</p>
           <p className="text-[14px] text-white/80">Hotline {HOTLINE_TEXT} · info@vivatrip.vn · vivatrip.vn</p>
         </div>
-        <p className="text-[12px] leading-relaxed text-white/60">
-          Hình ảnh mang tính minh hoạ. Một số ảnh từ Wikimedia Commons, đã cắt và chỉnh màu:{" "}
-          {CREDITS.map(([who, name, url], i) => (
-            <span key={url}>{i > 0 && "; "}{who} (<a href={url} target="_blank" rel="noopener noreferrer" className="underline">{name}</a>)</span>
-          ))}.
-        </p>
+        <a href="/lt/tau-cao-cap/nguon-anh" className="text-[13px] text-white/60 hover:text-white sm:text-right">Nguồn ảnh</a>
       </div>
     </footer>
   );
