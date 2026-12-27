@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Heading, Photo, Shell, ZALO } from "@/components/luxury/parts";
+import { Heading, Photo, PriceNote, Shell, ZALO } from "@/components/luxury/parts";
 import { TourCard } from "@/components/luxury/tour-card";
 import { MonthTours } from "@/components/luxury/month-tours";
 import { IMG, MONTHS } from "@/lib/luxury-cruises";
@@ -36,7 +36,8 @@ export default async function LuxuryCruisePage() {
       count: tours.length,
       body: (
         <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6 sm:pt-8">
-          <div className="grid gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+          <PriceNote short />
+          <div className="mt-4 grid gap-5 sm:mt-6 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
             {tours.map((t) => <TourCard key={t.o.slug} t={t} />)}
           </div>
           <p className="mt-6 rounded-2xl bg-teal-light p-4 text-[15px] leading-relaxed text-ink">

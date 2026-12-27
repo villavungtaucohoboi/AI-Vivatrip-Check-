@@ -33,7 +33,7 @@ export default async function CruisePlanPage() {
       {error ? (
         <p className="mt-5 rounded-xl bg-danger-light px-3.5 py-2.5 text-sm text-danger">{error}</p>
       ) : (
-        <CruisePlanner rev={saved.rev} start0={{ months: fullPlan(saved.months), covers: saved.covers, names: saved.names, prices: saved.prices }} stock={stock} start={MONTHS.find((m) => m >= todayVN().slice(0, 7)) ?? MONTHS[0]} />
+        <CruisePlanner rev={saved.rev} start0={{ months: fullPlan(saved.months), covers: saved.covers, names: saved.names, prices: saved.prices, percents: saved.percents }} stock={stock} start={MONTHS.find((m) => m >= todayVN().slice(0, 7)) ?? MONTHS[0]} />
       )}
     </div>
   );

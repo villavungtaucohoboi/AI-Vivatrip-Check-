@@ -27,6 +27,8 @@ export interface Extras {
   covers: Record<string, string>;
   names: Record<string, string>;
   prices: Record<string, Price>;
+  /** Tăng (+) / giảm (−) % giá cả tháng, theo tháng: { "2027-06": 10 }. Giá Admin nhập giữ nguyên, chỉ giá khách thấy đổi. */
+  percents: Record<string, number>;
 }
 export interface SavedPlan extends Extras {
   /** Đổi mỗi lần lưu, để 2 người sửa cùng lúc không đè nhau */
@@ -35,7 +37,18 @@ export interface SavedPlan extends Extras {
   /** Các tour đã có trong kho lúc lưu. Tour thêm vào code sau đó tự hiện ở cả tháng Admin đã lưu; Admin bỏ rồi thì không hiện lại. */
   known: string[];
 }
-export const NO_EXTRAS: Extras = { covers: {}, names: {}, prices: {} };
+export const NO_EXTRAS: Extras = { covers: {}, names: {}, prices: {}, percents: {} };
+export const MAX_PERCENT = 50;
+/** Giá sau khi tăng / giảm %, làm tròn nghìn đồng */
+export const withPercent = (n: number, pct = 0) => (pct ? Math.round((n * (100 + pct)) / 100_000) * 1000 : n);
+/** Đổi % cho cả bảng giá, gồm phụ thu ở một mình và số tiền viết trong ghi chú (VD "22.999.000đ") */
+export const scalePrice = (p: Price, pct = 0): Price =>
+  !pct
+    ? p
+    : {
+        cabins: Object.fromEntries(Object.entries(p.cabins).map(([k, c]) => [k, { price: c.price && withPercent(c.price, pct), single: c.single && withPercent(c.single, pct) }])),
+        notes: p.notes.map((x) => x.replace(/\d{1,3}(?:\.\d{3})+(?=\s*(?:đ|₫|VNĐ|đồng))/gi, (n) => new Intl.NumberFormat("vi-VN").format(withPercent(Number(n.replace(/\./g, "")), pct)))),
+      };
 /** Các tour cùng lịch trình (sameAs) dùng chung ảnh bìa */
 export const familyOf = (o: CruiseOption) => o.sameAs ?? o.slug;
 /** Thư mục ảnh bìa Admin tải lên trong kho R2 */
@@ -72,7 +85,7 @@ export function normalize(raw: unknown): SavedPlan {
   };
   const known = r.known ?? FIRST;
   const fresh = (m: string, l: PlanTour[]) => defaultMonth(m).filter((t) => !known.includes(t.slug) && !l.some((x) => x.slug === t.slug));
-  return { rev: r.rev ?? "", months: Object.fromEntries(Object.entries(r.months ?? {}).map(([m, l]) => [m, [...l.map(tour), ...fresh(m, l)]])), known: OPTIONS.map((o) => o.slug), covers: r.covers ?? {}, names: r.names ?? {}, prices: r.prices ?? {} };
+  return { rev: r.rev ?? "", months: Object.fromEntries(Object.entries(r.months ?? {}).map(([m, l]) => [m, [...l.map(tour), ...fresh(m, l)]])), known: OPTIONS.map((o) => o.slug), covers: r.covers ?? {}, names: r.names ?? {}, prices: r.prices ?? {}, percents: r.percents ?? {} };
 }
 export const samePrice = (a: Price, b: Price) =>
   a.notes.join("\n") === b.notes.join("\n") && Object.keys({ ...a.cabins, ...b.cabins }).every((k) => (a.cabins[k]?.price ?? null) === (b.cabins[k]?.price ?? null) && (a.cabins[k]?.single ?? null) === (b.cabins[k]?.single ?? null));
@@ -110,7 +123,7 @@ export function toursOfMonth(m: string, plan: PlanMonths, today: string, extras:
       const base = optionOf(t.slug);
       const dates = t.dates.filter((d) => d.date > today).sort((a, b) => a.date.localeCompare(b.date));
       if (!base || t.off || (t.dates.length && !dates.length)) return [];
-      const p = t.own ?? extras.prices[familyOf(base)] ?? basePrice(base);
+      const p = scalePrice(t.own ?? extras.prices[familyOf(base)] ?? basePrice(base), extras.percents[m]);
       const o: CruiseOption = {
         ...customize(base, extras),
         priceNotes: p.notes,
@@ -176,9 +189,16 @@ export function cleanMonths(body: unknown): string | PlanMonths {
 
 const UPLOADED = new RegExp(`^${R2_PUBLIC_URL.replace(/[.]/g, "\\.")}/${COVER_DIR}/[a-z0-9-]+\\.(webp|jpg)$`);
 export type ExtrasPatch = { [K in keyof Extras]: Record<string, Extras[K][string] | null> };
-/** Ảnh bìa, tên, giá chung gửi lên: null = dùng lại bản gốc */
+/** Ảnh bìa, tên, giá chung, % theo tháng gửi lên: null = dùng lại bản gốc */
 export function cleanExtras(body: unknown): string | ExtrasPatch {
-  const out: ExtrasPatch = { covers: {}, names: {}, prices: {} };
+  const out: ExtrasPatch = { covers: {}, names: {}, prices: {}, percents: {} };
+  const pct = (body as { percents?: unknown } | null)?.percents ?? {};
+  if (typeof pct !== "object" || Array.isArray(pct)) return "Dữ liệu gửi lên không đúng";
+  for (const [m, v] of Object.entries(pct as object)) {
+    if (!MONTHS.includes(m)) return "Tháng không đúng";
+    if (v !== null && !(Number.isInteger(v) && Math.abs(v) <= MAX_PERCENT)) return `Tháng ${Number(m.slice(5))}: mức tăng giảm phải là số nguyên, tối đa ${MAX_PERCENT}%`;
+    out.percents[m] = v || null;
+  }
   for (const k of ["covers", "names", "prices"] as const) {
     const src = (body as Record<string, unknown> | null)?.[k] ?? {};
     if (typeof src !== "object" || Array.isArray(src)) return "Dữ liệu gửi lên không đúng";

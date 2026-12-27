@@ -20,14 +20,14 @@ const merge = <T,>(old: Record<string, T>, now: Record<string, T | null>) => Obj
 export async function writePlan(rev: string, months: PlanMonths, x: ExtrasPatch): Promise<SavedPlan | null> {
   const old = await readPlan();
   if (old.rev !== rev) return null;
-  const next: SavedPlan = { ...old, rev: new Date().toISOString(), months: { ...old.months, ...months }, covers: merge(old.covers, x.covers), names: merge(old.names, x.names), prices: merge(old.prices, x.prices) };
+  const next: SavedPlan = { ...old, rev: new Date().toISOString(), months: { ...old.months, ...months }, covers: merge(old.covers, x.covers), names: merge(old.names, x.names), prices: merge(old.prices, x.prices), percents: merge(old.percents, x.percents) };
   const res = await fetch(presign("PUT", KEY, 60), { method: "PUT", body: JSON.stringify(next), headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
   if (res.status === 401 || res.status === 403) throw new Error(DENIED);
   if (!res.ok) throw new Error(`Không lưu được (${res.status})`);
   return next;
 }
 
-const cached = unstable_cache(readPlan, [PLAN_TAG, "v3"], { tags: [PLAN_TAG], revalidate: 3600 });
+const cached = unstable_cache(readPlan, [PLAN_TAG, "v4"], { tags: [PLAN_TAG], revalidate: 3600 });
 
 /** Tour từng tháng kèm giá mới nhất, dùng cho trang gửi khách */
 export async function getPlan(): Promise<{ plan: PlanMonths; extras: Extras }> {

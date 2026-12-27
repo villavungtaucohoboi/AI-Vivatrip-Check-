@@ -78,7 +78,7 @@ test("ảnh bìa và tên: đổi 1 lần cho mọi tháng, chặn dữ liệu l
     assert.deepEqual([o.cover.src, o.name], [up, "Tên mới"]);
   }
   assert.equal(thumb({ src: up, alt: "" }), up.replace(".jpg", "_t.jpg"));
-  assert.deepEqual(cleanExtras({ covers: { [NAV]: null } }), { covers: { [NAV]: null }, names: {}, prices: {} });
+  assert.deepEqual(cleanExtras({ covers: { [NAV]: null } }), { covers: { [NAV]: null }, names: {}, prices: {}, percents: {} });
   for (const v of ["https://x.com/a.jpg", "https://anh.vivatrip.vn/khac/a.jpg", "javascript:1", IMG.voyager.src, 5]) assert.equal(typeof cleanExtras({ covers: { [NAV]: v } }), "string");
   for (const v of ["", "ab", 5, "x".repeat(101)]) assert.equal(typeof cleanExtras({ names: { [NAV]: v } }), "string");
 });
@@ -111,4 +111,19 @@ test("tour mới thêm vào kho tự hiện ở tháng Admin đã lưu, Admin b�
   assert.ok(n.months["2027-05"].some((t) => t.slug === "royal-princess-alaska"));
   assert.ok(!n.months["2027-05"].some((t) => t.slug === "genting-dream-penang")); // tour cũ Admin đã bỏ
   assert.deepEqual(normalize({ ...n, months: { "2027-05": [newTour(NAV)] } }).months["2027-05"], [newTour(NAV)]);
+});
+test("tăng giảm % cả tháng: chỉ đổi giá khách thấy của tháng đó, cả giá riêng và số tiền trong ghi chú", () => {
+  const own = { cabins: { [nav.cabins[0].name]: { price: 32_999_000, single: 8_000_000 } }, notes: ["Trẻ em: 22.999.000đ, từ 2 tuổi", "Hotline 0942.988.699"] };
+  const plan = fullPlan({ "2027-05": [{ slug: NAV, dates: [], own }], "2027-06": [{ slug: NAV, dates: [], own }] });
+  const at = (m: string, n: number) => toursOfMonth(m, plan, day, { ...NO_EXTRAS, percents: { "2027-06": n } })[0].o;
+  assert.deepEqual([at("2027-06", 10).cabins[0].price, at("2027-06", 10).cabins[0].single], [36_299_000, 8_800_000]);
+  assert.deepEqual(at("2027-06", 10).priceNotes, ["Trẻ em: 25.299.000đ, từ 2 tuổi", "Hotline 0942.988.699"]);
+  assert.equal(at("2027-06", -10).cabins[0].price, 29_699_000);
+  assert.equal(at("2027-05", 10).cabins[0].price, 32_999_000);
+  assert.equal(plan["2027-06"][0].own!.cabins[nav.cabins[0].name].price, 32_999_000); // giá gốc giữ nguyên
+  const ok = cleanExtras({ percents: { "2027-06": -10, "2027-07": 0, "2027-08": null } });
+  assert.ok(typeof ok !== "string");
+  assert.deepEqual(ok.percents, { "2027-06": -10, "2027-07": null, "2027-08": null });
+  for (const v of [51, -51, 1.5, "10"]) assert.equal(typeof cleanExtras({ percents: { "2027-06": v } }), "string");
+  assert.equal(typeof cleanExtras({ percents: { "2026-06": 10 } }), "string");
 });

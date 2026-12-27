@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BadgeCheck, CalendarDays, MapPin, Moon, Plane, Ship } from "lucide-react";
-import { Heading, List, Meals, Photo, Shell, ZALO } from "@/components/luxury/parts";
+import { Heading, List, Meals, Photo, PriceNote, Shell, ZALO } from "@/components/luxury/parts";
 import { BASE, TourBar, TourCard } from "@/components/luxury/tour-card";
 import { MONTHS, POLICY, cityOf, flightOf, optionOf, thumb, vndK } from "@/lib/luxury-cruises";
 import { getPlan } from "@/lib/cruise-plan";
@@ -186,6 +186,7 @@ export default async function LuxuryCruiseDetail(p: P) {
           <ul className="mx-auto mt-6 max-w-3xl space-y-1 text-center text-[14px] text-ink-muted">
             {o.priceNotes.map((x) => <li key={x}>{x}</li>)}
           </ul>
+          <div className="mx-auto mt-6 max-w-3xl"><PriceNote /></div>
         </div>
       </section>
 

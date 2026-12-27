@@ -62,3 +62,4 @@ Repo **công khai**: không commit khoá, giá nhập, com, tên / link đối t
 - Tour mới chưa có ngày: ghi `season` (các tháng hiện sẵn), giá để trống bằng `ASK_CABINS`. Tour mới tự hiện cả ở tháng Admin đã lưu (`known` trong `normalize`).
 - Admin ẩn / hiện từng tour theo tháng: `off: true` trong lịch đã lưu. Tour bay được từ nhiều nơi: dùng `depart`, không dùng `city` (`city` = chỉ bán vé tàu).
 - Ảnh từ file nguồn hay ghi sai tên: phóng to đọc tên trên thân tàu, đối chiếu biển hiệu địa danh trước khi dùng.
+- Admin tăng / giảm giá cả tháng: `percents` ({tháng: %}), chỉ nhân lên lúc hiện cho khách (`scalePrice`), giá nhập giữ nguyên. Ghi chú giá cho khách: `PriceNote`.

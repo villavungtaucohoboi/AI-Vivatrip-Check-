@@ -1,4 +1,4 @@
-import { Check, Phone, UtensilsCrossed, X } from "lucide-react";
+import { Check, Phone, UtensilsCrossed, X, Info } from "lucide-react";
 import { HOTLINE, thumb, type CruiseImage } from "@/lib/luxury-cruises";
 import { slideFontVars } from "@/components/quote/slide-fonts";
 import { SlideReveal } from "@/components/quote/slide-reveal";
@@ -79,6 +79,28 @@ function ContactBar() {
         Nhắn Zalo
       </a>
     </div>
+  );
+}
+
+const Ask = ({ children }: { children: string }) => <a href={ZALO} target="_blank" rel="noopener noreferrer" className="font-bold text-teal-dark underline">{children}</a>;
+/** Lưu ý giá cho khách: bản ngắn ở danh sách tour, bản đủ dưới bảng giá */
+export function PriceNote({ short }: { short?: boolean }) {
+  if (short)
+    return (
+      <p className="flex gap-2.5 rounded-2xl bg-sand-light px-4 py-3 text-[14.5px] leading-relaxed text-ink">
+        <Info className="mt-0.5 h-5 w-5 shrink-0 text-sand-dark" />
+        <span><b>Giá có thể tăng hoặc giảm</b> theo số cabin còn trống. Bạn <Ask>hỏi chuyên viên</Ask> để có giá đúng trước khi chốt nhé.</span>
+      </p>
+    );
+  return (
+    <aside aria-label="Lưu ý về giá" className="rounded-3xl bg-sand-light p-5 text-ink sm:p-6">
+      <h3 className="flex items-center gap-2.5 text-[17px] font-bold"><Info className="h-5 w-5 shrink-0 text-sand-dark" /> Lưu ý về giá</h3>
+      <ul className="mt-3 list-disc space-y-2 pl-5 text-[15px] leading-relaxed marker:text-sand-dark">
+        <li><b>Giá không cố định</b>, chỉ áp dụng tại thời điểm xác nhận đặt chỗ.</li>
+        <li><b>Giá tăng hoặc giảm</b> theo số cabin còn trống, ngày đi và giá vé máy bay.</li>
+        <li><b>Trước khi chốt</b>, bạn vui lòng <Ask>kiểm tra lại với chuyên viên VivaTrip</Ask> để có giá và chỗ chính xác nhất.</li>
+      </ul>
+    </aside>
   );
 }
 

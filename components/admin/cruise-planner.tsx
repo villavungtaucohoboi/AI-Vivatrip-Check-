@@ -5,7 +5,7 @@ import { Copy, ExternalLink, Eye, EyeOff, ImagePlus, Loader2, Plus, Trash2, X } 
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { COVER_DIR, newTour, samePrice, settleDates, type Extras, type PlanMonths, type PlanTour, type Price } from "@/lib/cruise-plan-core";
+import { COVER_DIR, MAX_PERCENT, newTour, samePrice, withPercent, settleDates, type Extras, type PlanMonths, type PlanTour, type Price } from "@/lib/cruise-plan-core";
 import { R2_PUBLIC_URL } from "@/lib/img-url";
 import { thumb } from "@/lib/luxury-cruises";
 import { r2Presign, r2Put, shrinkImage } from "@/lib/r2-upload";
@@ -44,6 +44,8 @@ async function uploadCover(slug: string, file: File): Promise<string> {
   return `${R2_PUBLIC_URL}/${key}.${ext}`;
 }
 
+const Seen = ({ n }: { n: number }) => <span className="mt-1 block text-[13px]">Khách thấy <b className="text-teal-dark">{show(n)}đ</b></span>;
+
 /** Admin xếp tour, ngày đi, giá cho từng tháng */
 export function CruisePlanner({ rev: rev0, start0, stock, start }: { rev: string; start0: Doc; stock: StockTour[]; start: string }) {
   const [rev, setRev] = useState(rev0);
@@ -61,9 +63,13 @@ export function CruisePlanner({ rev: rev0, start0, stock, start }: { rev: string
   const plan = doc.months;
   const dirty = months.filter((x) => !same(plan[x], saved.months[x]));
   const families = [...new Set(stock.map((s) => s.family))];
-  const changed = (k: keyof Extras) => families.filter((f) => !same(doc[k][f], saved[k][f]));
+  const changed = (k: "covers" | "names" | "prices") => families.filter((f) => !same(doc[k][f], saved[k][f]));
   const extra = { covers: changed("covers"), names: changed("names"), prices: changed("prices") };
-  const unsaved = [dirty.length ? `tháng ${dirty.map(num).join(", ")}` : "", extra.prices.length ? "giá chung" : "", extra.names.length ? "tên chuyến" : "", extra.covers.length ? "ảnh bìa" : ""].filter(Boolean);
+  const dirtyPct = months.filter((x) => (doc.percents[x] ?? 0) !== (saved.percents[x] ?? 0));
+  const pct = doc.percents[m] ?? 0;
+  const signed = (n: number) => (n > 0 ? `+${n}%` : `−${-n}%`);
+  const setPct = (list: string[], n: number) => setDoc((d) => ({ ...d, percents: Object.fromEntries(Object.entries({ ...d.percents, ...Object.fromEntries(list.map((x) => [x, n])) }).filter(([, v]) => v)) }));
+  const unsaved = [dirty.length ? `tháng ${dirty.map(num).join(", ")}` : "", extra.prices.length ? "giá chung" : "", dirtyPct.length ? `tăng giảm giá tháng ${dirtyPct.map(num).join(", ")}` : "", extra.names.length ? "tên chuyến" : "", extra.covers.length ? "ảnh bìa" : ""].filter(Boolean);
   const isDirty = unsaved.length > 0;
   const of = (slug: string) => stock.find((s) => s.slug === slug)!;
   const fam = (slug: string) => of(slug).family;
@@ -138,12 +144,12 @@ export function CruisePlanner({ rev: rev0, start0, stock, start }: { rev: string
     const now = { ...doc, months: settleDates(doc.months) };
     setDoc(now);
     const part = <T,>(o: Record<string, T>, keys: string[]) => Object.fromEntries(keys.map((k) => [k, o[k] ?? null]));
-    const send = { rev, months: part(now.months, months.filter((x) => !same(now.months[x], saved.months[x]))), covers: part(doc.covers, extra.covers), names: part(doc.names, extra.names), prices: part(doc.prices, extra.prices) };
+    const send = { rev, months: part(now.months, months.filter((x) => !same(now.months[x], saved.months[x]))), covers: part(doc.covers, extra.covers), names: part(doc.names, extra.names), prices: part(doc.prices, extra.prices), percents: part(doc.percents, dirtyPct) };
     const res = await fetch("/api/admin/cruise-plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(send) }).catch(() => null);
     const r = await res?.json().catch(() => null);
     setBusy(false);
     if (!res?.ok || r?.error) return toast.error(r?.error ?? "Không lưu được, vui lòng thử lại");
-    const next: Doc = { months: { ...now.months, ...r.months }, covers: r.covers, names: r.names, prices: r.prices };
+    const next: Doc = { months: { ...now.months, ...r.months }, covers: r.covers, names: r.names, prices: r.prices, percents: r.percents };
     setRev(r.rev);
     setDoc(next);
     setSaved(next);
@@ -163,7 +169,8 @@ export function CruisePlanner({ rev: rev0, start0, stock, start }: { rev: string
           >
             <b className="block text-[15px]">T{num(x)}</b>
             <span className={cn("block text-xs", x === m ? "text-white" : "text-ink-muted")}>{plan[x].filter((t) => !t.off).length} tour{plan[x].some((t) => t.off) && `, ẩn ${plan[x].filter((t) => t.off).length}`}</span>
-            {dirty.includes(x) && <span className={cn("block text-xs font-bold", x === m ? "text-white" : "text-teal-dark")}>chưa lưu</span>}
+            {!!doc.percents[x] && <span className={cn("block text-xs font-bold", x === m ? "text-white" : "text-ink")}>giá {signed(doc.percents[x])}</span>}
+            {(dirty.includes(x) || dirtyPct.includes(x)) && <span className={cn("block text-xs font-bold", x === m ? "text-white" : "text-teal-dark")}>chưa lưu</span>}
           </button>
         ))}
       </div>
@@ -175,7 +182,28 @@ export function CruisePlanner({ rev: rev0, start0, stock, start }: { rev: string
         </a>
       </div>
 
-      <div className="mt-3 space-y-4">
+      <section aria-label={`Tăng giảm giá tháng ${num(m)}`} className="mt-3 rounded-2xl border border-border bg-white p-4 sm:p-5">
+        <h3 className="font-semibold text-ink">Tăng / giảm giá cả tháng {num(m)}</h3>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {[-10, -5, 0, 5, 10].map((n) => (
+            <button key={n} type="button" aria-pressed={pct === n} onClick={() => setPct([m], n)} className={cn("h-11 min-w-[60px] rounded-xl border px-3 text-sm font-semibold", pct === n ? "border-teal-dark bg-teal-dark text-white" : "border-border bg-white text-ink hover:border-teal")}>
+              {n ? signed(n) : "Giá gốc"}
+            </button>
+          ))}
+          <label className="flex items-center gap-2 text-sm text-ink">
+            Mức khác
+            <select value={pct} onChange={(e) => setPct([m], Number(e.target.value))} className="h-11 rounded-xl border border-border bg-white px-2 text-base sm:text-sm">
+              {Array.from({ length: MAX_PERCENT * 2 + 1 }, (_, i) => MAX_PERCENT - i).map((n) => <option key={n} value={n}>{n ? signed(n) : "0%"}</option>)}
+            </select>
+          </label>
+        </div>
+        <p className="mt-3 text-sm leading-relaxed text-ink-muted">
+          {pct ? <><b className="text-ink">Khách đang thấy giá tháng {num(m)} {pct > 0 ? "tăng" : "giảm"} {Math.abs(pct)}%.</b> Giá bạn nhập bên dưới vẫn giữ nguyên, bấm “Giá gốc” là quay về như cũ.</> : "Áp dụng cho mọi tour trong tháng, gồm cả tiền ở một mình. Giá bạn nhập bên dưới vẫn giữ nguyên."}
+        </p>
+        {months.some((x) => (doc.percents[x] ?? 0) !== pct) && <Button type="button" variant="link" size="sm" className="mt-1 text-teal-dark" onClick={() => setPct(months, pct)}>{pct ? `Áp dụng ${signed(pct)} cho mọi tháng` : "Đưa mọi tháng về giá gốc"}</Button>}
+      </section>
+
+      <div className="mt-4 space-y-4">
         {!list.length && <p className="rounded-xl bg-paper-dim p-4 text-sm text-ink-muted">Tháng này chưa có tour. Bấm “Thêm tour” bên dưới.</p>}
         {list.map((t) => {
           const s = of(t.slug);
@@ -321,8 +349,8 @@ export function CruisePlanner({ rev: rev0, start0, stock, start }: { rev: string
                   return (
                     <fieldset key={name} className="grid grid-cols-2 gap-x-3">
                       <legend className="mb-1 text-sm text-ink">{name}</legend>
-                      <label className="text-xs text-ink-muted">Giá 1 người<Input inputMode="numeric" placeholder="Liên hệ" value={show(c.price)} onChange={(e) => set("price", e.target.value)} /></label>
-                      <label className="text-xs text-ink-muted">Thêm khi ở một mình<Input inputMode="numeric" placeholder="Không hiện" value={show(c.single)} onChange={(e) => set("single", e.target.value)} /></label>
+                      <label className="text-xs text-ink-muted">Giá 1 người<Input inputMode="numeric" placeholder="Liên hệ" value={show(c.price)} onChange={(e) => set("price", e.target.value)} />{!!pct && !!c.price && <Seen n={withPercent(c.price, pct)} />}</label>
+                      <label className="text-xs text-ink-muted">Thêm khi ở một mình<Input inputMode="numeric" placeholder="Không hiện" value={show(c.single)} onChange={(e) => set("single", e.target.value)} />{!!pct && !!c.single && <Seen n={withPercent(c.single, pct)} />}</label>
                     </fieldset>
                   );
                 })}

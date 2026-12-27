@@ -26,5 +26,5 @@ export async function POST(req: NextRequest) {
   if (!saved) return fail("Có người khác vừa lưu trước bạn. Tải lại trang rồi sửa lại giúp mình.", 409);
   revalidateTag(PLAN_TAG);
   revalidatePath("/lt/tau-cao-cap", "layout");
-  return NextResponse.json({ ok: true, rev: saved.rev, months, covers: saved.covers, names: saved.names, prices: saved.prices });
+  return NextResponse.json({ ok: true, rev: saved.rev, months, covers: saved.covers, names: saved.names, prices: saved.prices, percents: saved.percents });
 }
