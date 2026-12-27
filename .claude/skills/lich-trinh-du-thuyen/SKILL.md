@@ -25,7 +25,9 @@ Trang mẫu đã được duyệt: `https://baogia.vivatrip.vn/tau-cao-cap`. Là
 | `public/tau/` | Ảnh `<tên>.webp` + bản nhỏ `<tên>_t.webp` |
 | `lib/route-guard.ts` | Link ngắn `/tau-cao-cap`, chuyển từ check sang baogia, `isCustomerPath` (ẩn thanh công cụ nội bộ) |
 
-Thêm phương án: thêm 1 mục vào `OPTIONS` + ngày vào `DEPARTURES`, rồi sửa chữ "4 phương án / 4 hành trình" ở trang chính cho đúng số.
+Kiểu mới **đang là demo** ở `/lt/tau-demo` (chờ chủ dự án duyệt mới chuyển sang trang thật, xong thì xoá demo): khách **chọn tháng** (1–10/2027, `PICK_MONTHS`) → hiện tour của tháng (`toursOfMonth`, `TourCard`) → bấm vào ra lịch trình. Link thẳng 1 tháng: `/lt/tau-demo#thang-3`.
+
+Thêm tour: thêm 1 mục vào `OPTIONS` (bắt buộc có `sights`; `flight` nếu không phải "đã gồm vé khứ hồi") + ngày vào `DEPARTURES`. Tour không có ngày nào trong `DEPARTURES` sẽ hiện ở **mọi tháng** với chữ "VivaTrip báo theo lịch tàu".
 
 Thêm **trang du thuyền mới** (link riêng): tách dữ liệu ra file riêng, dùng lại `components/luxury`, đặt dưới `app/lt/<tên>`. PHẢI khai báo link ngắn ở đủ chỗ trong `lib/route-guard.ts` (rewrite trên baogia, redirect từ check, `isCustomerPath`) và thêm test. Quên `isCustomerPath` thì khách thấy menu nội bộ — đã từng bị lỗi này. `lib/site-lock.ts` không áp khoá cho tên miền baogia, nhưng ảnh đặt ở thư mục mới trong `public/` phải được mở trong cả hai file.
 

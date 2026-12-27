@@ -95,6 +95,10 @@ export interface CruiseOption {
   /** Điểm khởi hành, hiện nổi bật cho khách */
   start: string;
   air: string;
+  /** Giá đã gồm vé máy bay hay chưa (không ghi = đã gồm khứ hồi) */
+  flight?: { ok: boolean; text: string };
+  /** Điểm tham quan chính, hiện trên thẻ tour */
+  sights: string[];
   badge?: string;
   cover: CruiseImage;
   /** Ảnh đầu trang chi tiết (không có thì dùng cover) */
@@ -186,6 +190,8 @@ const universalDays = (d: [string, string, string, string]): CruiseDay[] => [
   },
 ];
 
+const UNIVERSAL_SIGHTS = ["Universal Studios", "Gardens by the Bay", "Cloud Forest", "Công viên Sư Tử Biển", "Chùa Răng Phật", "Phố cổ Melaka"];
+
 /** Điều kiện dùng cho phương án chưa có quy định cọc / huỷ riêng */
 const ASK_POLICY: typeof POLICY = {
   book: ["VivaTrip gửi giá, mức cọc và hạn thanh toán theo từng ngày đi khi xác nhận chỗ"],
@@ -215,6 +221,7 @@ export const OPTIONS: CruiseOption[] = [
     route: ["TP.HCM", "Singapore", "Melaka", "Singapore", "TP.HCM"],
     air: "Vietnam Airlines",
     cover: IMG.genting,
+    sights: UNIVERSAL_SIGHTS,
     highlights: ["2 đêm trên du thuyền 5 sao Genting Dream", "Trọn vẹn Universal Studios Singapore", "Melaka – Di sản Thế giới UNESCO"],
     cabins: GENTING_CABINS(32_999_000, 34_999_000),
     priceNotes: GENTING_NOTES,
@@ -241,6 +248,7 @@ export const OPTIONS: CruiseOption[] = [
     badge: "Tết 2027",
     cover: IMG.genting2,
     hero: IMG.marina,
+    sights: ["Gardens by the Bay", "Singapore Oceanarium", "Nhạc nước Wings of Time", "Công viên Sư Tử Biển", "Chùa Răng Phật", "Phố cổ Melaka"],
     highlights: ["Khởi hành Mùng 2 Tết, lên tàu ngay ngày đầu", "Singapore Oceanarium và nhạc nước Wings of Time", "Bay Singapore Airlines khứ hồi"],
     cabins: GENTING_CABINS(34_999_000, 38_999_000),
     priceNotes: GENTING_NOTES,
@@ -302,6 +310,7 @@ export const OPTIONS: CruiseOption[] = [
     air: "Vietnam Airlines",
     cover: IMG.gardens,
     hero: IMG.marinaNight,
+    sights: UNIVERSAL_SIGHTS,
     highlights: ["2 đêm trên du thuyền 5 sao Genting Dream", "Trọn vẹn Universal Studios Singapore", "Gardens by the Bay và Cloud Forest"],
     cabins: GENTING_CABINS(32_999_000, 34_999_000),
     priceNotes: GENTING_NOTES,
@@ -328,6 +337,8 @@ export const OPTIONS: CruiseOption[] = [
     badge: "Duy nhất 1 chuyến",
     cover: IMG.voyager,
     hero: IMG.hkNight,
+    flight: { ok: true, text: "Đã gồm vé máy bay chiều về" },
+    sights: ["Vịnh Cam Ranh", "Thiền viện Chí Liên", "Đại lộ Ngôi Sao", "Chợ Quý Bà", "Tàu cao tốc Hong Kong – Thâm Quyến", "Làng văn hoá dân tộc"],
     highlights: ["Lên tàu tại Đồng Nai, không cần bay chiều đi", "3 đêm trên du thuyền 5 sao Star Voyager", "Hong Kong và Thâm Quyến, không ghé điểm mua sắm bắt buộc"],
     cabins: [
       { name: "Cabin trong", note: "Interior · ấm cúng, không cửa sổ", price: 25_999_000, single: 6_000_000 },
@@ -430,6 +441,8 @@ export const OPTIONS: CruiseOption[] = [
     badge: "Mới",
     cover: IMG.navSail,
     hero: IMG.navHero,
+    flight: { ok: false, text: "Chưa gồm vé máy bay" },
+    sights: ["Phố cổ George Town, Penang", "Langkawi", "Phuket"],
     highlights: ["5 đêm trên du thuyền Royal Caribbean", "Penang, Langkawi (Malaysia) và Phuket (Thái Lan)", "Máng trượt nước, lướt sóng FlowRider, biểu diễn trượt băng"],
     cabins: [
       { name: "Khởi hành 23/01/2027", note: "Thứ Bảy · về Singapore 28/01", price: 22_428_000 },
@@ -534,6 +547,7 @@ export const OPTIONS: CruiseOption[] = [
     badge: "Mới",
     cover: IMG.penangArt,
     hero: IMG.genting,
+    sights: ["Gardens by the Bay", "Chùa Răng Phật", "Công viên Sư Tử Biển", "Phố cổ George Town, Penang", "Tranh tường Penang", "Thuyền trên sông Melaka", "Phố Jonker"],
     highlights: ["3 đêm trên du thuyền 5 sao Genting Dream", "Phố cổ George Town và tranh tường Penang", "Đi thuyền trên sông Melaka, dạo phố Jonker"],
     cabins: [
       { name: "Cabin trong", note: "Interior · ấm cúng, không cửa sổ" },
@@ -646,6 +660,8 @@ export const DEPARTURES: Departure[] = [
 ];
 /** Tháng hiện trên lịch (kể cả tháng chưa có chuyến ghé Melaka) */
 export const MONTHS = ["2027-01", "2027-02", "2027-03", "2027-04", "2027-05"];
+/** Tháng khách được chọn ở trang chính */
+export const PICK_MONTHS = Array.from({ length: 10 }, (_, i) => `2027-${String(i + 1).padStart(2, "0")}`);
 
 export const POLICY = {
   book: ["Đặt cọc 50% khi đăng ký (không hoàn lại)", "Thanh toán đủ trước ngày khởi hành 25 ngày"],
@@ -669,3 +685,25 @@ export const cityOf = (o: CruiseOption) => o.city ?? "TP.HCM";
 export const optionOf = (slug: string) => OPTIONS.find((o) => o.slug === slug) ?? null;
 /** Bỏ các ngày đã qua (giờ Việt Nam) */
 export const upcomingDepartures = (today: string) => DEPARTURES.filter((d) => d.date > today);
+export const flightOf = (o: CruiseOption) => o.flight ?? { ok: true, text: "Đã gồm vé máy bay khứ hồi" };
+
+/** 1 tour trong 1 tháng. deps rỗng = tour tham khảo chưa có ngày đi cố định */
+export interface MonthTour {
+  o: CruiseOption;
+  deps: Departure[];
+  price: number | null;
+  /** Tháng này chỉ có ngày dự kiến: giá lấy theo chuyến mẫu, cần xác nhận lại */
+  ref: boolean;
+}
+/** Các tour đi trong tháng m ("2027-03"): tour có ngày trước, theo thứ tự ngày; tour chưa có ngày xếp cuối, tháng nào cũng hiện. */
+export function toursOfMonth(m: string, options: CruiseOption[], today: string): MonthTour[] {
+  const deps = upcomingDepartures(today).filter((d) => d.date.startsWith(m));
+  const out = options.flatMap((o): MonthTour[] => {
+    const mine = deps.filter((d) => d.option === o.slug);
+    if (!mine.length && DEPARTURES.some((d) => d.option === o.slug)) return [];
+    const rows = mine.flatMap((d) => (d.cabin ? o.cabins.filter((c) => c.name === d.cabin) : []));
+    const price = rows.length ? minPrice({ ...o, cabins: rows }) : minPrice(o);
+    return [{ o, deps: mine, price, ref: mine.length > 0 && !o.policy && mine.every((d) => d.state === "tau") }];
+  });
+  return out.sort((a, b) => (a.deps[0]?.date ?? "9").localeCompare(b.deps[0]?.date ?? "9"));
+}
