@@ -26,7 +26,7 @@ export function Photo({ i, className, eager, sizes = "(max-width: 640px) 100vw, 
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={i.src}
-      srcSet={`${thumb(i)} 720w, ${i.src} 1920w`}
+      srcSet={`${thumb(i)} ${i.small ? 600 : 720}w, ${i.src} 1920w`}
       sizes={sizes}
       alt={i.alt}
       loading={eager ? "eager" : "lazy"}

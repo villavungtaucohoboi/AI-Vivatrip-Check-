@@ -127,3 +127,13 @@ test("tăng giảm % cả tháng: chỉ đổi giá khách thấy của tháng �
   for (const v of [51, -51, 1.5, "10"]) assert.equal(typeof cleanExtras({ percents: { "2027-06": v } }), "string");
   assert.equal(typeof cleanExtras({ percents: { "2026-06": 10 } }), "string");
 });
+test("ảnh cắt từ ảnh ghép không bị phóng to: không làm ảnh bìa, luôn đi thành hàng nhỏ", () => {
+  for (const o of OPTIONS) {
+    assert.ok(!o.cover.small && !o.hero?.small, o.slug);
+    for (const d of o.days) {
+      const big = d.images.find((x) => !x.small);
+      const rest = d.images.filter((x) => x !== big);
+      if (rest.some((x) => x.small)) assert.ok(rest.length >= (big ? 3 : 2), `${o.slug}: ${d.title}`);
+    }
+  }
+});

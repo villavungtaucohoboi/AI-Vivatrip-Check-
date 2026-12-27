@@ -55,7 +55,7 @@ export const familyOf = (o: CruiseOption) => o.sameAs ?? o.slug;
 export const COVER_DIR = "tau-bia";
 /** Ảnh có sẵn của tour, để Admin chọn làm bìa */
 export const imagesOf = (o: CruiseOption): CruiseImage[] =>
-  [o.cover, o.hero, ...o.gallery, ...o.days.flatMap((d) => d.images)].filter((x, i, a): x is CruiseImage => !!x && a.findIndex((y) => y?.src === x.src) === i);
+  [o.cover, o.hero, ...o.gallery, ...o.days.flatMap((d) => d.images)].filter((x, i, a): x is CruiseImage => !!x && !x.small && a.findIndex((y) => y?.src === x.src) === i);
 /** Gắn ảnh bìa và tên Admin đã đổi */
 export function customize(o: CruiseOption, x: Extras): CruiseOption {
   const f = familyOf(o);

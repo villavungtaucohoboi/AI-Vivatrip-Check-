@@ -115,15 +115,16 @@ export default async function LuxuryCruiseDetail(p: P) {
           <Heading kicker="Từng ngày một" title="Lịch trình chi tiết" />
           <ol className="mt-8 space-y-12 sm:mt-12 sm:space-y-20">
             {o.days.map((d, i) => {
-              const [big, ...rest] = d.images;
+              const big = d.images.find((x) => !x.small);
+              const rest = d.images.filter((x) => x !== big);
               return (
-                <li key={i} className={cn("grid items-center gap-5 sm:gap-12", big ? "sm:grid-cols-2" : "mx-auto w-full max-w-2xl")}>
-                  {big && <div className={cn("qs-rv", i % 2 && "sm:order-2")}>
-                      <div className="aspect-[4/3] overflow-hidden rounded-3xl shadow-[0_18px_50px_-24px_rgba(60,20,15,0.5)]"><Photo i={big} /></div>
+                <li key={i} className={cn("grid items-center gap-5 sm:gap-12", d.images.length ? "sm:grid-cols-2" : "mx-auto w-full max-w-2xl")}>
+                  {d.images.length > 0 && <div className={cn("qs-rv", i % 2 && "sm:order-2")}>
+                      {big && <div className="aspect-[4/3] overflow-hidden rounded-3xl shadow-[0_18px_50px_-24px_rgba(60,20,15,0.5)]"><Photo i={big} /></div>}
                     {rest.length > 0 && (
-                      <div className={cn("mt-2.5 grid gap-2.5", rest.length === 1 ? "grid-cols-1" : rest.length === 2 ? "grid-cols-2" : "grid-cols-3")}>
+                      <div className={cn("grid gap-2.5", big ? "mt-2.5" : rest.length === 2 && "mx-auto max-w-[400px]", rest.length === 1 ? "grid-cols-1" : rest.length === 2 ? "grid-cols-2" : "grid-cols-3")}>
                         {rest.map((x) => (
-                          <div key={x.src} className={cn("overflow-hidden rounded-2xl", rest.length === 1 ? "aspect-[21/9]" : "aspect-[4/3]")}><Photo i={x} sizes="(max-width: 640px) 33vw, 17vw" /></div>
+                          <div key={x.src} className={cn("overflow-hidden rounded-2xl", rest.length === 1 ? "aspect-[21/9]" : "aspect-[4/3]")}><Photo i={x} sizes={rest.length === 1 ? undefined : rest.length === 2 ? "(max-width: 640px) 50vw, 25vw" : "(max-width: 640px) 33vw, 17vw"} /></div>
                         ))}
                       </div>
                     )}
@@ -155,7 +156,7 @@ export default async function LuxuryCruiseDetail(p: P) {
       <section className="px-4 pb-12 sm:px-6 sm:pb-20">
         <div className="mx-auto max-w-6xl">
           <Heading kicker="Trên du thuyền" title={`Khám phá ${o.ship}`} />
-          <div className="mt-6 grid gap-4 sm:mt-10 sm:grid-cols-3 sm:gap-6">
+          <div className={cn("mt-6 grid gap-4 sm:mt-10", o.gallery.some((x) => x.small) ? "grid-cols-2 sm:grid-cols-5" : "sm:grid-cols-3 sm:gap-6")}>
             {o.gallery.map((x) => (
               <figure key={x.src} className="qs-rv">
                 <div className="aspect-[4/3] overflow-hidden rounded-3xl"><Photo i={x} sizes="(max-width: 640px) 100vw, 33vw" /></div>
