@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { backOf, cleanMonths, defaultMonth, fullPlan, hidePrices, newTour, toursOfMonth } from "@/lib/cruise-plan-core";
-import { DEPARTURES, MONTHS, OPTIONS, optionOf } from "@/lib/luxury-cruises";
+import { backOf, cleanCovers, cleanMonths, defaultMonth, fullPlan, hidePrices, newTour, toursOfMonth } from "@/lib/cruise-plan-core";
+import { DEPARTURES, IMG, MONTHS, OPTIONS, optionOf, thumb } from "@/lib/luxury-cruises";
 
 const NAV = "navigator-of-the-seas";
 const nav = optionOf(NAV)!;
@@ -42,6 +42,16 @@ test("chặn dữ liệu sai", () => {
   const d = (...dates: unknown[]) => send("2027-06", { ...t, dates: dates.map((date) => ({ date, firm: true })) });
   for (const bad of [d(""), d("2027-07-01"), d("2027-06-31"), d("2027-06-01", "2027-06-01"), send("2026-06", t), send("2027-06", { ...t, slug: "x" }), cleanMonths(null), cleanMonths({ months: [] }), cleanMonths({ months: { "2027-06": [t, t] } }), cleanMonths({ months: { "2027-06": [null] } })]) assert.equal(typeof bad, "string");
   for (const price of [-1, 5, 1.5, "30000000", 2e9]) assert.equal(typeof send("2027-06", { ...t, cabins: { [nav.cabins[0].name]: { price, single: null } } }), "string");
+});
+test("ảnh bìa: đổi 1 lần cho mọi tháng, chặn link lạ", () => {
+  const up = "https://anh.vivatrip.vn/tau-bia/genting-dream-thang-1-abc.jpg";
+  const c = { "genting-dream-thang-1": up };
+  assert.deepEqual(cleanCovers({ covers: c }), c);
+  for (const m of ["2027-01", "2027-04"]) assert.equal(toursOfMonth(m, fullPlan({}), day, c)[0].o.cover.src, up); // tháng 4 là tour cùng lịch trình
+  assert.equal(thumb({ src: up, alt: "" }), up.replace(".jpg", "_t.jpg"));
+  assert.deepEqual(cleanCovers({ covers: { [NAV]: null } }), { [NAV]: null });
+  assert.deepEqual(cleanCovers({ months: {} }), {});
+  for (const v of ["https://x.com/a.jpg", "https://anh.vivatrip.vn/khac/a.jpg", "javascript:1", IMG.voyager.src, 5]) assert.equal(typeof cleanCovers({ covers: { [NAV]: v } }), "string");
 });
 test("ngày về tính theo số đêm khớp lịch mẫu", () => {
   for (const d of DEPARTURES) assert.equal(backOf(optionOf(d.option)!, d.date), d.back, d.date + d.option);

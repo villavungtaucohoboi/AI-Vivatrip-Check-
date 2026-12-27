@@ -1,4 +1,5 @@
-import { DEPARTURES, MONTHS, OPTIONS, minPrice, optionOf, type CruiseOption } from "@/lib/luxury-cruises";
+import { R2_PUBLIC_URL } from "@/lib/img-url";
+import { DEPARTURES, IMG, MONTHS, OPTIONS, minPrice, optionOf, type CruiseImage, type CruiseOption } from "@/lib/luxury-cruises";
 
 // TOUR TÀU THEO THÁNG (hàm thuần để test được). Admin xếp ở /admin/gia-tau; tháng nào Admin chưa lưu thì dùng lịch mẫu trong code.
 
@@ -19,6 +20,23 @@ export interface SavedPlan {
   /** Đổi mỗi lần lưu, để 2 người sửa cùng lúc không đè nhau */
   rev: string;
   months: PlanMonths;
+  covers?: Covers;
+}
+/** Ảnh bìa Admin đã đổi, theo familyOf(tour); dùng chung cho mọi tháng */
+export type Covers = Record<string, string>;
+/** Các tour cùng lịch trình (sameAs) dùng chung ảnh bìa */
+export const familyOf = (o: CruiseOption) => o.sameAs ?? o.slug;
+/** Thư mục ảnh bìa Admin tải lên trong kho R2 */
+export const COVER_DIR = "tau-bia";
+/** Ảnh có sẵn của tour, để Admin chọn làm bìa */
+export const imagesOf = (o: CruiseOption): CruiseImage[] =>
+  [o.cover, o.hero, ...o.gallery, ...o.days.flatMap((d) => d.images)].filter((x, i, a): x is CruiseImage => !!x && a.findIndex((y) => y?.src === x.src) === i);
+/** Đổi ảnh trên thẻ tour và ảnh đầu trang lịch trình */
+export function withCover(o: CruiseOption, covers: Covers): CruiseOption {
+  const src = covers[familyOf(o)];
+  if (!src) return o;
+  const cover = Object.values(IMG).find((x) => x.src === src) ?? { src, alt: `${o.name}, du thuyền ${o.ship}` };
+  return { ...o, cover, hero: cover };
 }
 
 /** Tour mới thêm vào tháng: chưa có ngày, giá lấy theo giá gốc trong code */
@@ -58,14 +76,14 @@ export interface MonthTour {
   ref: boolean;
 }
 /** Tour của tháng, xếp theo ngày đi; bỏ ngày đã qua, tour chưa có ngày xếp cuối */
-export function toursOfMonth(m: string, plan: PlanMonths, today: string): MonthTour[] {
+export function toursOfMonth(m: string, plan: PlanMonths, today: string, covers: Covers = {}): MonthTour[] {
   return (plan[m] ?? [])
     .flatMap((t): MonthTour[] => {
       const base = optionOf(t.slug);
       const dates = t.dates.filter((d) => d.date > today).sort((a, b) => a.date.localeCompare(b.date));
       if (!base || (t.dates.length && !dates.length)) return [];
       const o: CruiseOption = {
-        ...base,
+        ...withCover(base, covers),
         priceNotes: t.notes,
         cabins: base.cabins.map((c) => ({ ...c, price: t.cabins[c.name]?.price ?? undefined, single: t.cabins[c.name]?.single ?? undefined })),
       };
@@ -115,6 +133,21 @@ export function cleanMonths(body: unknown): string | PlanMonths {
       if (!Array.isArray(notes) || notes.length > 10 || notes.some((x) => typeof x !== "string" || x.length > 300)) return `${at}: ghi chú tối đa 10 dòng, mỗi dòng 300 ký tự`;
       out[m].push({ slug: o.slug, dates: dates.sort((a, b) => a.date.localeCompare(b.date)), cabins, notes: [...new Set(notes.map((x) => x.trim()).filter(Boolean))] });
     }
+  }
+  return out;
+}
+
+const UPLOADED = new RegExp(`^${R2_PUBLIC_URL.replace(/[.]/g, "\\.")}/${COVER_DIR}/[a-z0-9-]+\\.(webp|jpg)$`);
+/** Ảnh bìa gửi lên: null = dùng lại ảnh gốc */
+export function cleanCovers(body: unknown): string | Record<string, string | null> {
+  const src = (body as { covers?: unknown } | null)?.covers ?? {};
+  if (typeof src !== "object" || Array.isArray(src)) return "Ảnh bìa không đúng";
+  const out: Record<string, string | null> = {};
+  for (const [slug, v] of Object.entries(src as object)) {
+    const o = optionOf(slug);
+    if (!o || familyOf(o) !== slug) return "Ảnh bìa của tour không còn trong kho";
+    if (v !== null && !(typeof v === "string" && (UPLOADED.test(v) || imagesOf(o).some((x) => x.src === v)))) return `Ảnh bìa ${o.name} không đúng`;
+    out[slug] = v;
   }
   return out;
 }

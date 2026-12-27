@@ -11,7 +11,7 @@ export interface CruiseImage {
   alt: string;
 }
 const im = (name: string, alt: string): CruiseImage => ({ src: `/tau/${name}.webp`, alt });
-export const thumb = (i: CruiseImage) => i.src.replace(/\.webp$/, "_t.webp");
+export const thumb = (i: CruiseImage) => i.src.replace(/\.(webp|jpg)$/, "_t.$1");
 
 export const IMG = {
   genting: im("genting-melaka", "Du thuyền Genting Dream trên biển xanh"),

@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Copy, ExternalLink, Loader2, Plus, Trash2, X } from "lucide-react";
+import { Copy, ExternalLink, ImagePlus, Loader2, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { PlanMonths, PlanTour } from "@/lib/cruise-plan-core";
+import { COVER_DIR, type Covers, type PlanMonths, type PlanTour } from "@/lib/cruise-plan-core";
+import { R2_PUBLIC_URL } from "@/lib/img-url";
+import { thumb } from "@/lib/luxury-cruises";
+import { r2Presign, r2Put, shrinkImage } from "@/lib/r2-upload";
 import { cn } from "@/lib/utils";
 
 export interface StockTour {
@@ -16,26 +19,46 @@ export interface StockTour {
   ship: string;
   duration: string;
   flight: string;
+  /** Ảnh bìa gốc */
   img: string;
+  images: { src: string; alt: string }[];
   blank: PlanTour;
 }
 const show = (n: number | null) => (n ? new Intl.NumberFormat("vi-VN").format(n) : "");
 const read = (s: string) => Number(s.replace(/\D/g, "")) || null;
 const num = (m: string) => Number(m.slice(5));
+const small = (src: string) => thumb({ src, alt: "" });
+
+/** Thu nhỏ rồi tải ảnh bìa lên kho ảnh, trả link ảnh (kèm bản nhỏ "_t") */
+async function uploadCover(slug: string, file: File): Promise<string> {
+  const [big, tiny] = await Promise.all([shrinkImage(file, 1920, 0.82), shrinkImage(file, 720, 0.78)]);
+  if (big.type !== tiny.type) throw new Error("Không nén được ảnh, bạn thử ảnh khác");
+  const ext = big.type === "image/webp" ? "webp" : "jpg";
+  const key = `${COVER_DIR}/${slug}-${Date.now().toString(36)}`;
+  const links = await r2Presign([`${key}.${ext}`, `${key}_t.${ext}`]);
+  await Promise.all([r2Put(links.get(`${key}.${ext}`)!, big), r2Put(links.get(`${key}_t.${ext}`)!, tiny)]);
+  return `${R2_PUBLIC_URL}/${key}.${ext}`;
+}
 const lastDay = (m: string) => `${m}-${new Date(Date.UTC(Number(m.slice(0, 4)), num(m), 0)).getUTCDate()}`;
 
 /** Admin xếp tour, ngày đi, giá cho từng tháng */
-export function CruisePlanner({ rev: rev0, plan: plan0, stock, start }: { rev: string; plan: PlanMonths; stock: StockTour[]; start: string }) {
+export function CruisePlanner({ rev: rev0, plan: plan0, covers: covers0, stock, start }: { rev: string; plan: PlanMonths; covers: Covers; stock: StockTour[]; start: string }) {
   const [rev, setRev] = useState(rev0);
   const [saved, setSaved] = useState(plan0);
   const [plan, setPlan] = useState(plan0);
+  const [savedCovers, setSavedCovers] = useState(covers0);
+  const [covers, setCovers] = useState(covers0);
+  const [picking, setPicking] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [m, setM] = useState(start);
   const [adding, setAdding] = useState(false);
   const [copying, setCopying] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const months = Object.keys(plan0).sort();
   const dirty = months.filter((x) => JSON.stringify(plan[x]) !== JSON.stringify(saved[x]));
-  const isDirty = dirty.length > 0;
+  const dirtyCovers = [...new Set(stock.map((s) => s.family))].filter((f) => covers[f] !== savedCovers[f]);
+  const isDirty = dirty.length > 0 || dirtyCovers.length > 0;
+  const imgOf = (s: StockTour) => small(covers[s.family] ?? s.img);
   const of = (slug: string) => stock.find((s) => s.slug === slug)!;
   const fam = (slug: string) => of(slug).family;
 
@@ -62,15 +85,30 @@ export function CruisePlanner({ rev: rev0, plan: plan0, stock, start }: { rev: s
     });
     toast.success(`Đã chép giá sang tháng ${num(to)}. Nhớ nhập ngày đi của tháng ${num(to)}.`);
   }
+  const setCover = (s: StockTour, src: string | null) =>
+    setCovers(({ [s.family]: _old, ...rest }) => (src ? { ...rest, [s.family]: src } : rest));
+  async function pickFile(s: StockTour, file: File | undefined) {
+    if (!file) return;
+    setUploading(true);
+    try {
+      setCover(s, await uploadCover(s.family, file));
+      toast.success("Đã tải ảnh lên. Bấm Lưu để trang khách đổi ảnh bìa.");
+    } catch (e) {
+      toast.error(e instanceof DOMException ? "Không đọc được ảnh này. Bạn chọn ảnh JPG, PNG hoặc WebP." : (e as Error).message);
+    }
+    setUploading(false);
+  }
   async function save() {
     setBusy(true);
-    const res = await fetch("/api/admin/cruise-plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rev, months: Object.fromEntries(dirty.map((x) => [x, plan[x]])) }) }).catch(() => null);
+    const res = await fetch("/api/admin/cruise-plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rev, months: Object.fromEntries(dirty.map((x) => [x, plan[x]])), covers: Object.fromEntries(dirtyCovers.map((f) => [f, covers[f] ?? null])) }) }).catch(() => null);
     const r = await res?.json().catch(() => null);
     setBusy(false);
     if (!res?.ok || r?.error) return toast.error(r?.error ?? "Không lưu được, vui lòng thử lại");
     setRev(r.rev);
     setPlan((p) => ({ ...p, ...r.months }));
     setSaved((p) => ({ ...p, ...r.months }));
+    setCovers(r.covers);
+    setSavedCovers(r.covers);
     toast.success("Đã lưu. Trang khách đã đổi.");
   }
 
@@ -86,6 +124,7 @@ export function CruisePlanner({ rev: rev0, plan: plan0, stock, start }: { rev: s
               setM(x);
               setAdding(false);
               setCopying(null);
+              setPicking(null);
             }}
             className={cn("rounded-xl border px-1 py-2 text-center leading-tight", x === m ? "border-teal-dark bg-teal-dark text-white" : "border-border bg-white text-ink hover:border-teal")}
           >
@@ -111,7 +150,7 @@ export function CruisePlanner({ rev: rev0, plan: plan0, stock, start }: { rev: s
             <section key={t.slug} aria-label={s.name} className="rounded-2xl border border-border bg-white p-4 sm:p-5">
               <div className="flex items-start gap-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={s.img} alt="" className="h-16 w-20 shrink-0 rounded-xl object-cover" />
+                <img src={imgOf(s)} alt="" className="h-16 w-20 shrink-0 rounded-xl object-cover" />
                 <div className="min-w-0 flex-1">
                   <h3 className="font-semibold leading-snug text-ink">{s.name}</h3>
                   <p className="text-sm text-ink-muted">{s.duration} · {s.ship}</p>
@@ -122,7 +161,43 @@ export function CruisePlanner({ rev: rev0, plan: plan0, stock, start }: { rev: s
                 </Button>
               </div>
 
-              <p className="mt-4 text-sm font-semibold text-ink">Ngày đi</p>
+              <Button type="button" variant="outline" size="sm" className="mt-3" aria-expanded={picking === t.slug} onClick={() => setPicking(picking === t.slug ? null : t.slug)}><ImagePlus className="h-4 w-4" /> Đổi ảnh bìa</Button>
+              {picking === t.slug && (
+                <div className="mt-2 rounded-xl bg-paper-dim p-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={covers[s.family] ?? s.img} alt={`Ảnh bìa đang dùng của ${s.name}`} className="aspect-[16/9] w-full rounded-xl object-cover sm:max-w-sm" />
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <label className={cn("inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl bg-teal px-5 text-sm font-medium text-white focus-within:ring-2 focus-within:ring-teal focus-within:ring-offset-2 hover:bg-teal-dark", uploading && "pointer-events-none opacity-50")}>
+                      {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />} {uploading ? "Đang tải ảnh" : "Tải ảnh từ máy"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="sr-only"
+                        disabled={uploading}
+                        onChange={(e) => {
+                          pickFile(s, e.target.files?.[0]);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    {covers[s.family] && <Button type="button" variant="outline" className="bg-white" disabled={uploading} onClick={() => setCover(s, null)}>Dùng lại ảnh gốc</Button>}
+                  </div>
+                  <p className="mt-3 text-sm text-ink-muted">Hoặc chọn ảnh có sẵn của tour. Nên dùng ảnh ngang. Ảnh bìa đổi ở mọi tháng có tour này.</p>
+                  <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5">
+                    {s.images.map((x) => {
+                      const on = (covers[s.family] ?? s.img) === x.src;
+                      return (
+                        <button key={x.src} type="button" aria-pressed={on} aria-label={x.alt} disabled={uploading} onClick={() => setCover(s, x.src === s.img ? null : x.src)} className={cn("overflow-hidden rounded-xl border-[3px]", on ? "border-teal-dark" : "border-transparent hover:border-teal")}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={small(x.src)} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <p className="mt-5 text-sm font-semibold text-ink">Ngày đi</p>
               {!t.dates.length && <p className="mt-1 text-sm text-ink-muted">Chưa có ngày, khách sẽ thấy “VivaTrip báo theo lịch tàu”.</p>}
               <div className="mt-2 space-y-2">
                 {t.dates.map((d, i) => {
@@ -141,7 +216,8 @@ export function CruisePlanner({ rev: rev0, plan: plan0, stock, start }: { rev: s
               </div>
               <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => edit(t.slug, (x) => ({ ...x, dates: [...x.dates, { date: "", firm: true }] }))}><Plus className="h-4 w-4" /> Thêm ngày đi</Button>
 
-              <p className="mt-5 text-sm font-semibold text-ink">Giá tháng {num(m)} (đồng / người)</p>
+              <p className="mt-5 text-sm font-semibold text-ink">Giá riêng của tháng {num(m)} (đồng / người)</p>
+              <p className="text-sm text-ink-muted">Sửa ở đây chỉ đổi giá tháng {num(m)}, các tháng khác giữ nguyên.</p>
               <div className="mt-2 space-y-3">
                 {Object.entries(t.cabins).map(([name, c]) => {
                   const set = (k: "price" | "single", v: string) => edit(t.slug, (x) => ({ ...x, cabins: { ...x.cabins, [name]: { ...x.cabins[name], [k]: read(v) } } }));
@@ -182,7 +258,7 @@ export function CruisePlanner({ rev: rev0, plan: plan0, stock, start }: { rev: s
               {free.map((s) => (
                 <button key={s.slug} type="button" onClick={() => add(s)} className="flex w-full items-center gap-3 py-3 text-left hover:bg-paper-dim">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={s.img} alt="" className="h-14 w-[72px] shrink-0 rounded-xl object-cover" />
+                  <img src={imgOf(s)} alt="" className="h-14 w-[72px] shrink-0 rounded-xl object-cover" />
                   <span className="min-w-0 flex-1 text-sm leading-snug text-ink"><b className="block">{s.name}</b><span className="text-ink-muted">{s.duration} · {s.ship}</span></span>
                   <Plus className="h-5 w-5 shrink-0 text-teal-dark" />
                 </button>
@@ -198,9 +274,12 @@ export function CruisePlanner({ rev: rev0, plan: plan0, stock, start }: { rev: s
 
       {isDirty && (
         <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 mt-5 flex items-center gap-2 rounded-2xl border border-border bg-white p-3 shadow-float sm:bottom-4">
-          <p className="min-w-0 flex-1 text-sm leading-snug text-ink">Chưa lưu: tháng {dirty.map(num).join(", ")}</p>
-          <Button type="button" variant="ghost" disabled={busy} className="px-3" onClick={() => setPlan(saved)}>Bỏ sửa</Button>
-          <Button type="button" disabled={busy} onClick={save}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}Lưu</Button>
+          <p className="min-w-0 flex-1 text-sm leading-snug text-ink">Chưa lưu: {[dirty.length ? `tháng ${dirty.map(num).join(", ")}` : "", dirtyCovers.length ? "ảnh bìa" : ""].filter(Boolean).join(" và ")}</p>
+          <Button type="button" variant="ghost" disabled={busy || uploading} className="px-3" onClick={() => {
+            setPlan(saved);
+            setCovers(savedCovers);
+          }}>Bỏ sửa</Button>
+          <Button type="button" disabled={busy || uploading} onClick={save}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}Lưu</Button>
         </div>
       )}
     </>

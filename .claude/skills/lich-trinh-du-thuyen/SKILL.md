@@ -18,7 +18,7 @@ Trang mẫu đã được duyệt: `https://baogia.vivatrip.vn/tau-cao-cap`. Là
 | File | Việc |
 |---|---|
 | `lib/luxury-cruises.ts` | Toàn bộ nội dung: ảnh `IMG`, tour `OPTIONS`, ngày đi mẫu `DEPARTURES`, `MONTHS`, chính sách `POLICY`. Sửa giá / ngày / chữ ở đây. |
-| `/admin/gia-tau` trên check.vivatrip.vn | Admin tự **xếp tour, ngày đi, giá cho từng tháng**. Lưu ở R2 `cau-hinh/tour-tau.json` và **thay hẳn** lịch mẫu trong code của tháng đã lưu: khi người dùng nhờ đổi ngày / giá, tháng nào Admin đã lưu thì phải sửa ở đây. Lõi: `lib/cruise-plan-core.ts`. |
+| `/admin/gia-tau` trên check.vivatrip.vn | Admin tự **xếp tour, ngày đi, giá cho từng tháng**. Lưu ở R2 `cau-hinh/tour-tau.json` và **thay hẳn** lịch mẫu trong code của tháng đã lưu: khi người dùng nhờ đổi ngày / giá, tháng nào Admin đã lưu thì phải sửa ở đây. Ảnh bìa Admin đổi cũng nằm ở đây (`covers`, ảnh tải lên ở `anh.vivatrip.vn/tau-bia/`), dùng chung mọi tháng. Lõi: `lib/cruise-plan-core.ts`. |
 | `app/lt/tau-cao-cap/page.tsx` | Trang chính (ảnh bìa, chọn tháng, thẻ tour) |
 | `app/lt/tau-cao-cap/[pa]/page.tsx` | Trang chi tiết 1 phương án |
 | `components/luxury/parts.tsx` | Mảnh dùng chung, thanh Gọi / Zalo, chân trang, ghi nguồn ảnh |
