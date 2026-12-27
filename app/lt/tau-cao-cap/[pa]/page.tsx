@@ -51,8 +51,12 @@ export default async function LuxuryCruiseDetail({ params, searchParams }: P) {
         </div>
         <div className="mx-auto w-full max-w-6xl px-5 pb-9 pt-24 sm:px-6 sm:pb-14">
           <p className="lx-script text-[29px] leading-none sm:text-[40px]">Du thuyền {o.ship}</p>
-          <h1 className="lx-serif mt-2 max-w-3xl text-[34px] font-bold leading-[1.12] drop-shadow-lg sm:text-[56px]">{o.name}</h1>
-          <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14.5px] font-semibold text-white/95">
+          <h1 className="lx-serif mt-2 max-w-3xl text-[34px] font-bold leading-[1.12] drop-shadow-lg sm:text-[56px]">{o.name.replace(/ – /g, "\u00a0– ")}</h1>
+          <p className="mt-3 flex flex-wrap gap-2 text-[14.5px] font-bold">
+            <span className="flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-ink"><Moon className="h-4 w-4 text-teal" />{o.duration}</span>
+            <span className="hidden items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-ink sm:flex"><CalendarDays className="h-4 w-4 text-teal" />{plan ? `${dm(plan.date)} (dự kiến)` : o.dates}</span>
+          </p>
+          <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14.5px] font-semibold text-white/95">
             <MapPin className="h-4 w-4 text-sand" />
             {o.route.map((r, i) => <span key={i}>{i > 0 && <span className="mr-2 text-white/60">→</span>}{r}</span>)}
           </p>
@@ -139,7 +143,7 @@ export default async function LuxuryCruiseDetail({ params, searchParams }: P) {
         </div>
       </section>
 
-      <section id="gia" className="scroll-mt-16 bg-[linear-gradient(180deg,#fff4ef,#fff)] px-4 py-12 sm:px-6 sm:py-20">
+      <section id="gia" className="scroll-mt-16 lg:scroll-mt-24 bg-[linear-gradient(180deg,#fff4ef,#fff)] px-4 py-12 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-6xl">
           <Heading kicker={o.city ? "Giá vé tàu" : "Giá trọn gói"} title={o.priceTitle ?? "Chọn hạng cabin"} center />
           <div className={cn("mx-auto mt-8 grid gap-4 sm:gap-6", o.cabins.length === 3 ? "sm:grid-cols-3" : "max-w-3xl sm:grid-cols-2")}>

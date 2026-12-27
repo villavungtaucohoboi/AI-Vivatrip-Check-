@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, Check, MapPin, Moon, Phone, Plane, Ship, UtensilsCrossed, X } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, MapPin, Moon, Phone, Plane, Ship, UtensilsCrossed, X } from "lucide-react";
 import { HOTLINE, OPTIONS, cityOf, minPrice, thumb, vndK, type CruiseImage, type CruiseOption } from "@/lib/luxury-cruises";
 import { slideFontVars } from "@/components/quote/slide-fonts";
 import { SlideReveal } from "@/components/quote/slide-reveal";
@@ -48,26 +48,83 @@ export function Heading({ kicker, title, center }: { kicker: string; title: stri
   );
 }
 
+/**
+ * Thanh chọn hành trình (dính trên cùng).
+ * Điện thoại: 1 dòng nói rõ hành trình đang xem + số ngày đêm, chạm vào mở danh sách đủ thông tin (không phải kéo ngang).
+ * Máy tính: các ô chia đều, thấy hết cùng lúc.
+ */
 export function OptionTabs({ current }: { current?: string }) {
+  const cur = OPTIONS.find((o) => o.slug === current);
   return (
-    <nav aria-label="Chọn phương án" className="sticky top-0 z-20 border-b border-border bg-white/95 backdrop-blur">
-      <div className="no-scrollbar mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 py-2.5 sm:px-6">
-        <Link href={BASE} className={cn("flex h-11 shrink-0 items-center rounded-full px-4 text-[14px] font-bold", !current ? "bg-ink text-white" : "border border-border text-ink-muted")}>
+    <nav aria-label="Chọn hành trình" className="sticky top-0 z-30 border-b border-border bg-white">
+      {/* Trang chính: các thẻ bên dưới đã đủ thông tin, chỉ cần 2 nút nhảy nhanh */}
+      {!cur && (
+        <div className="grid grid-cols-2 gap-2 px-4 py-2 sm:px-6 lg:hidden">
+          <a href="#phuong-an" className="flex h-11 items-center justify-center rounded-full bg-teal-light text-[14.5px] font-bold text-teal-dark">{OPTIONS.length} hành trình</a>
+          <a href="#lich" className="flex h-11 items-center justify-center rounded-full border border-border text-[14.5px] font-bold text-ink">Lịch khởi hành</a>
+        </div>
+      )}
+      {cur && <details key={cur.slug} className="group lg:hidden">
+        <summary className="flex min-h-[60px] cursor-pointer list-none items-center gap-3 px-4 py-2 sm:px-6 [&::-webkit-details-marker]:hidden">
+          {/* Nền tối phủ trang khi mở; chạm vào nền là đóng */}
+          <span aria-hidden className="absolute inset-x-0 top-full hidden h-dvh bg-black/45 group-open:block" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15.5px] font-bold leading-snug text-ink">{cur.leg}</span>
+            <span className="block truncate text-[13.5px] leading-snug text-ink-muted">
+              <b className="text-teal-dark">{cur.duration}</b> · {cur.ship}
+            </span>
+          </span>
+          <span className="flex h-11 shrink-0 items-center gap-1 rounded-full bg-teal-light px-4 text-[14px] font-bold text-teal-dark">
+            <span className="group-open:hidden">Đổi tour</span>
+            <span className="hidden group-open:inline">Đóng</span>
+            <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
+          </span>
+        </summary>
+        <ul className="absolute inset-x-0 top-full max-h-[calc(100dvh-150px)] divide-y divide-border overflow-y-auto overscroll-contain rounded-b-3xl border-t border-border bg-white shadow-xl">
+          {OPTIONS.map((o) => (
+            <li key={o.slug}>
+              <Link href={`${BASE}/${o.slug}`} aria-current={current === o.slug ? "page" : undefined} className={cn("flex items-center gap-3 px-4 py-3 sm:px-6", current === o.slug && "bg-teal-light")}>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-bold leading-snug text-ink">{o.name}</span>
+                  <span className="mt-0.5 block text-[13.5px] leading-snug text-ink-muted">{o.ship} · <span className="inline-block">{o.dates}</span></span>
+                </span>
+                <Nights text={o.duration} />
+              </Link>
+            </li>
+          ))}
+          <li>
+            <Link href={BASE} className="flex min-h-[52px] items-center justify-center px-4 text-[15px] font-bold text-teal-dark">Xem tất cả và lịch khởi hành</Link>
+          </li>
+        </ul>
+      </details>}
+
+      <div className="mx-auto hidden max-w-6xl items-stretch gap-2 px-6 py-2.5 lg:flex">
+        <Link href={BASE} className={cn("flex shrink-0 items-center rounded-2xl px-4 text-[14px] font-bold", !current ? "bg-ink text-white" : "border border-border text-ink-muted hover:border-teal")}>
           Tất cả
         </Link>
-        {OPTIONS.map((o) => (
-          <Link
-            key={o.slug}
-            href={`${BASE}/${o.slug}`}
-            aria-current={current === o.slug ? "page" : undefined}
-            className={cn("flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-bold", current === o.slug ? "bg-teal text-white" : "border border-border bg-white text-ink hover:border-teal")}
-          >
-            {o.short}
-            {/^\d/.test(o.dates) && <span className={cn("font-medium", current === o.slug ? "text-white/85" : "text-ink-muted")}>{o.dates.slice(0, 5)}</span>}
-          </Link>
-        ))}
+        {OPTIONS.map((o) => {
+          const on = current === o.slug;
+          return (
+            <Link key={o.slug} href={`${BASE}/${o.slug}`} aria-current={on ? "page" : undefined} className={cn("min-w-0 flex-1 rounded-2xl px-3 py-2 text-center leading-snug", on ? "bg-teal-dark text-white" : "border border-border bg-white text-ink hover:border-teal")}>
+              <span className="block truncate text-[14px] font-bold">{o.short}</span>
+              <span className={cn("block truncate text-[12.5px] font-medium", on ? "text-white" : "text-ink-muted")}>{o.duration}</span>
+              <span className={cn("block truncate text-[12.5px]", on ? "text-white/90" : "text-ink-muted")}>{/^\d/.test(o.dates) ? `Đi ${o.dates.replace(/\/\d{4}$/, "").replace(/ – .*/, "")}` : "Theo lịch tàu"}</span>
+            </Link>
+          );
+        })}
       </div>
     </nav>
+  );
+}
+
+/** "5 ngày 4 đêm" thành 2 dòng, số đêm nổi bật */
+function Nights({ text }: { text: string }) {
+  const [, d, n] = text.match(/^(\d+ ngày) (\d+ đêm)$/) ?? [, text, ""];
+  return (
+    <span className="shrink-0 rounded-xl border border-teal/30 bg-white px-3 py-1.5 text-center leading-tight">
+      <span className="block text-[13px] font-medium text-ink-muted">{d}</span>
+      {n && <span className="block text-[15px] font-bold text-teal-dark">{n}</span>}
+    </span>
   );
 }
 

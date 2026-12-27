@@ -53,7 +53,7 @@ export default async function LuxuryCruisePage() {
 
       <OptionTabs />
 
-      <section id="phuong-an" className="scroll-mt-16 bg-[linear-gradient(180deg,#fff,#fff4ef)] px-4 py-12 sm:px-6 sm:py-20">
+      <section id="phuong-an" className="scroll-mt-16 lg:scroll-mt-24 bg-[linear-gradient(180deg,#fff,#fff4ef)] px-4 py-12 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-6xl">
           <Heading kicker="Chọn hành trình" title={`${N} phương án cho chuyến đi của bạn`} center />
           <div className="mt-8 grid gap-5 sm:mt-12 sm:grid-cols-2 sm:gap-7 sm:[&>:last-child:nth-child(odd)]:col-span-2 sm:[&>:last-child:nth-child(odd)]:w-[calc(50%-0.875rem)] sm:[&>:last-child:nth-child(odd)]:justify-self-center">
@@ -62,7 +62,7 @@ export default async function LuxuryCruisePage() {
         </div>
       </section>
 
-      <section id="lich" className="scroll-mt-16 px-4 py-12 sm:px-6 sm:py-20">
+      <section id="lich" className="scroll-mt-16 lg:scroll-mt-24 px-4 py-12 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-6xl">
           <Heading kicker="Lịch khởi hành" title="Tháng 1 đến tháng 5/2027" />
           <div className="qs-rv mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-[13.5px] text-ink-muted">
