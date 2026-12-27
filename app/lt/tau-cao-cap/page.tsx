@@ -9,7 +9,7 @@ import { todayVN } from "@/lib/tour-utils";
 
 export const revalidate = 300;
 const title = "Lịch trình tàu cao cấp 2027 – VivaTrip";
-const description = "Hành trình du thuyền 5 sao: Singapore – Melaka, Penang – Langkawi – Phuket, Hong Kong – Thâm Quyến. Chọn tháng đi từ tháng 1 đến tháng 10/2027.";
+const description = "Hành trình du thuyền 5 sao: Singapore – Melaka, Penang – Phuket, Hong Kong – Quảng Châu, Đài Loan – Nhật Bản, Alaska. Chọn tháng đi từ tháng 1 đến tháng 10/2027.";
 export const metadata: Metadata = { title, description, robots: { index: false, follow: false }, openGraph: { title, description, siteName: "VivaTrip", images: [{ url: "/tau/genting-melaka_t.webp" }] } };
 
 const ONBOARD = [

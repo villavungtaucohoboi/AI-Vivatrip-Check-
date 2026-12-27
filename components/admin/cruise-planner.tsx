@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Copy, ExternalLink, ImagePlus, Loader2, Plus, Trash2, X } from "lucide-react";
+import { Copy, ExternalLink, Eye, EyeOff, ImagePlus, Loader2, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -83,6 +83,10 @@ export function CruisePlanner({ rev: rev0, start0, stock, start }: { rev: string
   const list = plan[m];
   const free = stock.filter((s) => s.slug === s.family && !list.some((t) => fam(t.slug) === s.family));
 
+  /** Ẩn / hiện tour ở mọi tháng đang có tour đó */
+  const showAll = (family: string, on: boolean) =>
+    setDoc((d) => ({ ...d, months: Object.fromEntries(Object.entries(d.months).map(([x, l]) => [x, l.map((t) => (fam(t.slug) === family ? { ...t, off: on ? undefined : (true as const) } : t))])) }));
+
   function open(x: string) {
     setM(x);
     setAdding(false);
@@ -158,7 +162,7 @@ export function CruisePlanner({ rev: rev0, start0, stock, start }: { rev: string
             className={cn("rounded-xl border px-1 py-2 text-center leading-tight", x === m ? "border-teal-dark bg-teal-dark text-white" : "border-border bg-white text-ink hover:border-teal")}
           >
             <b className="block text-[15px]">T{num(x)}</b>
-            <span className={cn("block text-xs", x === m ? "text-white" : "text-ink-muted")}>{plan[x].length} tour</span>
+            <span className={cn("block text-xs", x === m ? "text-white" : "text-ink-muted")}>{plan[x].filter((t) => !t.off).length} tour{plan[x].some((t) => t.off) && `, ẩn ${plan[x].filter((t) => t.off).length}`}</span>
             {dirty.includes(x) && <span className={cn("block text-xs font-bold", x === m ? "text-white" : "text-teal-dark")}>chưa lưu</span>}
           </button>
         ))}
@@ -177,12 +181,13 @@ export function CruisePlanner({ rev: rev0, start0, stock, start }: { rev: string
           const s = of(t.slug);
           const p = t.own ?? common(s);
           const using = months.filter((x) => plan[x].some((y) => fam(y.slug) === s.family));
+          const mixed = using.some((x) => !!plan[x].find((y) => fam(y.slug) === s.family)!.off !== !!t.off);
           const synced = using.filter((x) => !plan[x].find((y) => fam(y.slug) === s.family)!.own);
           return (
             <section key={m + t.slug} aria-label={s.name} data-family={s.family} className="rounded-2xl border border-border bg-white p-4 sm:p-5">
               <div className="flex items-start gap-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={imgOf(s)} alt="" className="h-16 w-20 shrink-0 rounded-xl object-cover" />
+                <img src={imgOf(s)} alt="" className={cn("h-16 w-20 shrink-0 rounded-xl object-cover", t.off && "opacity-50 grayscale")} />
                 <div className="min-w-0 flex-1">
                   <h3 className="font-semibold leading-snug text-ink">{nameOf(s)}</h3>
                   <p className="text-sm text-ink-muted">{s.duration} · {s.ship}</p>
@@ -191,6 +196,24 @@ export function CruisePlanner({ rev: rev0, start0, stock, start }: { rev: string
                 <Button type="button" variant="ghost" size="icon" aria-label={`Bỏ ${s.name} khỏi tháng ${num(m)}`} onClick={() => setMonth(m, (l) => l.filter((x) => x.slug !== t.slug))}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
+              </div>
+
+              <div className={cn("mt-3 rounded-xl px-3 py-1", t.off ? "bg-danger-light" : "bg-paper-dim")}>
+                <button type="button" role="switch" aria-checked={!t.off} aria-label={`Hiện ${s.name} cho khách trong tháng ${num(m)}`} onClick={() => edit(t.slug, (x) => ({ ...x, off: x.off ? undefined : true }))} className="flex min-h-11 w-full items-center justify-between gap-3 text-left text-sm font-semibold text-ink">
+                  <span className="flex items-center gap-2">
+                    {t.off ? <EyeOff className="h-4 w-4 shrink-0" /> : <Eye className="h-4 w-4 shrink-0" />}
+                    {t.off ? `Đang ẩn trong tháng ${num(m)}` : `Khách đang thấy trong tháng ${num(m)}`}
+                  </span>
+                  <span aria-hidden className={cn("flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 transition-colors", t.off ? "bg-ink-muted" : "bg-[#1a7a45]")}>
+                    <span className={cn("h-6 w-6 rounded-full bg-white shadow transition-transform", !t.off && "translate-x-5")} />
+                  </span>
+                </button>
+                {using.length > 1 && (
+                  <p className="flex flex-wrap items-center gap-x-4 pb-1 text-sm">
+                    {(mixed || !t.off) && <button type="button" onClick={() => showAll(s.family, false)} className="min-h-9 font-medium text-teal-dark underline">Ẩn ở mọi tháng</button>}
+                    {(mixed || t.off) && <button type="button" onClick={() => showAll(s.family, true)} className="min-h-9 font-medium text-teal-dark underline">Hiện ở mọi tháng</button>}
+                  </p>
+                )}
               </div>
 
               <label className="mt-4 block text-sm font-semibold text-ink">

@@ -18,6 +18,8 @@ export interface PlanTour {
   dates: PlanDate[];
   /** Giá riêng của tháng này; null = đồng bộ theo giá chung */
   own: Price | null;
+  /** true = Admin tạm ẩn khỏi trang khách trong tháng này */
+  off?: true;
 }
 export type PlanMonths = Record<string, PlanTour[]>;
 /** Phần dùng chung cho mọi tháng, theo familyOf(tour). Không có = dùng bản gốc trong code */
@@ -30,6 +32,8 @@ export interface SavedPlan extends Extras {
   /** Đổi mỗi lần lưu, để 2 người sửa cùng lúc không đè nhau */
   rev: string;
   months: PlanMonths;
+  /** Các tour đã có trong kho lúc lưu. Tour thêm vào code sau đó tự hiện ở cả tháng Admin đã lưu; Admin bỏ rồi thì không hiện lại. */
+  known: string[];
 }
 export const NO_EXTRAS: Extras = { covers: {}, names: {}, prices: {} };
 /** Các tour cùng lịch trình (sameAs) dùng chung ảnh bìa */
@@ -56,16 +60,19 @@ export const basePrice = (o: CruiseOption): Price => ({
 });
 export const newTour = (slug: string): PlanTour => ({ slug, dates: [], own: null });
 
+const FIRST = ["genting-dream-thang-1", "genting-dream-tet", "genting-dream-thang-3", "star-voyager-hong-kong", "navigator-of-the-seas", "genting-dream-penang"];
 /** Đọc file đã lưu, kể cả bản cũ (mỗi tháng tự ghi giá, chưa có giá chung) */
 export function normalize(raw: unknown): SavedPlan {
   const r = (raw ?? {}) as Partial<SavedPlan>;
   const tour = (t: PlanTour & Partial<Price>): PlanTour => {
-    if (t.own !== undefined || !t.cabins) return { slug: t.slug, dates: t.dates, own: t.own ?? null };
+    if (t.own !== undefined || !t.cabins) return { slug: t.slug, dates: t.dates, own: t.own ?? null, ...(t.off && { off: true }) };
     const own: Price = { cabins: t.cabins, notes: t.notes ?? [] };
     const o = optionOf(t.slug);
     return { slug: t.slug, dates: t.dates, own: o && samePrice(own, basePrice(o)) ? null : own };
   };
-  return { rev: r.rev ?? "", months: Object.fromEntries(Object.entries(r.months ?? {}).map(([m, l]) => [m, l.map(tour)])), covers: r.covers ?? {}, names: r.names ?? {}, prices: r.prices ?? {} };
+  const known = r.known ?? FIRST;
+  const fresh = (m: string, l: PlanTour[]) => defaultMonth(m).filter((t) => !known.includes(t.slug) && !l.some((x) => x.slug === t.slug));
+  return { rev: r.rev ?? "", months: Object.fromEntries(Object.entries(r.months ?? {}).map(([m, l]) => [m, [...l.map(tour), ...fresh(m, l)]])), known: OPTIONS.map((o) => o.slug), covers: r.covers ?? {}, names: r.names ?? {}, prices: r.prices ?? {} };
 }
 export const samePrice = (a: Price, b: Price) =>
   a.notes.join("\n") === b.notes.join("\n") && Object.keys({ ...a.cabins, ...b.cabins }).every((k) => (a.cabins[k]?.price ?? null) === (b.cabins[k]?.price ?? null) && (a.cabins[k]?.single ?? null) === (b.cabins[k]?.single ?? null));
@@ -74,6 +81,7 @@ export const samePrice = (a: Price, b: Price) =>
 export const defaultMonth = (m: string): PlanTour[] =>
   OPTIONS.flatMap((o) => {
     const mine = DEPARTURES.filter((d) => d.option === o.slug && d.date.startsWith(m));
+    if (o.season && !o.season.includes(Number(m.slice(5)))) return [];
     if (!mine.length && DEPARTURES.some((d) => d.option === o.slug)) return [];
     const special = mine.find((d) => d.price)?.price;
     const b = basePrice(o);
@@ -95,13 +103,13 @@ export interface MonthTour {
   /** Chỉ có ngày dự kiến → giá là giá tham khảo */
   ref: boolean;
 }
-/** Tour của tháng, xếp theo ngày đi; bỏ ngày đã qua, tour chưa có ngày xếp cuối */
+/** Tour của tháng, xếp theo ngày đi; bỏ tour đang ẩn, ngày đã qua, tour chưa có ngày xếp cuối */
 export function toursOfMonth(m: string, plan: PlanMonths, today: string, extras: Extras = NO_EXTRAS): MonthTour[] {
   return (plan[m] ?? [])
     .flatMap((t): MonthTour[] => {
       const base = optionOf(t.slug);
       const dates = t.dates.filter((d) => d.date > today).sort((a, b) => a.date.localeCompare(b.date));
-      if (!base || (t.dates.length && !dates.length)) return [];
+      if (!base || t.off || (t.dates.length && !dates.length)) return [];
       const p = t.own ?? extras.prices[familyOf(base)] ?? basePrice(base);
       const o: CruiseOption = {
         ...customize(base, extras),
@@ -160,7 +168,7 @@ export function cleanMonths(body: unknown): string | PlanMonths {
       }
       const own = raw.own ? cleanPrice(o, raw.own, at) : null;
       if (typeof own === "string") return own;
-      out[m].push({ slug: o.slug, dates: dates.sort((a, b) => a.date.localeCompare(b.date)), own });
+      out[m].push({ slug: o.slug, dates: dates.sort((a, b) => a.date.localeCompare(b.date)), own, ...(raw.off === true && { off: true }) });
     }
   }
   return out;

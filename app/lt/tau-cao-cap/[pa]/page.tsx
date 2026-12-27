@@ -117,11 +117,9 @@ export default async function LuxuryCruiseDetail(p: P) {
             {o.days.map((d, i) => {
               const [big, ...rest] = d.images;
               return (
-                <li key={i} className="grid items-center gap-5 sm:grid-cols-2 sm:gap-12">
-                  <div className={cn("qs-rv", i % 2 && "sm:order-2")}>
-                    {big && (
+                <li key={i} className={cn("grid items-center gap-5 sm:gap-12", big ? "sm:grid-cols-2" : "mx-auto w-full max-w-2xl")}>
+                  {big && <div className={cn("qs-rv", i % 2 && "sm:order-2")}>
                       <div className="aspect-[4/3] overflow-hidden rounded-3xl shadow-[0_18px_50px_-24px_rgba(60,20,15,0.5)]"><Photo i={big} /></div>
-                    )}
                     {rest.length > 0 && (
                       <div className={cn("mt-2.5 grid gap-2.5", rest.length === 1 ? "grid-cols-1" : rest.length === 2 ? "grid-cols-2" : "grid-cols-3")}>
                         {rest.map((x) => (
@@ -129,7 +127,7 @@ export default async function LuxuryCruiseDetail(p: P) {
                         ))}
                       </div>
                     )}
-                  </div>
+                  </div>}
                   <div className="qs-rv" style={{ ["--d" as string]: "120ms" }}>
                     <p className="flex items-baseline gap-3">
                       <span className="lx-script text-[32px] leading-none text-teal sm:text-[38px]">Ngày {i + 1}</span>

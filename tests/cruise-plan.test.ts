@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { backOf, basePrice, cleanExtras, cleanMonths, defaultMonth, fullPlan, hidePrices, newTour, normalize, settleDates, toursOfMonth, NO_EXTRAS } from "@/lib/cruise-plan-core";
@@ -84,4 +85,30 @@ test("ảnh bìa và tên: đổi 1 lần cho mọi tháng, chặn dữ liệu l
 test("ngày về tính theo số đêm khớp lịch mẫu", () => {
   for (const d of DEPARTURES) assert.equal(backOf(optionOf(d.option)!, d.date), d.back, d.date + d.option);
   assert.ok(OPTIONS.every((o) => !o.sameAs || JSON.stringify(basePrice(optionOf(o.sameAs)!)) === JSON.stringify(basePrice(o))));
+});
+
+test("tour đang ẩn không hiện cho khách, bật lại thì đủ ngày và giá như cũ", () => {
+  const t = { slug: NAV, dates: [{ date: "2027-06-12", firm: true }], own: null };
+  const m = send("2027-06", { ...t, off: true });
+  assert.ok(typeof m !== "string");
+  assert.equal(m["2027-06"][0].off, true);
+  assert.deepEqual(normalize({ months: m, known: OPTIONS.map((o) => o.slug) }).months, m); // đọc lại từ kho vẫn ẩn
+  assert.equal(toursOfMonth("2027-06", m, day).length, 0);
+  const back = send("2027-06", { ...m["2027-06"][0], off: undefined });
+  assert.deepEqual(back, { "2027-06": [t] });
+  assert.deepEqual(send("2027-06", { ...t, off: "x" }), { "2027-06": [t] });
+});
+test("tour theo mùa chỉ hiện đúng tháng; ảnh trong mọi tour đều có file", () => {
+  const has = (m: string, slug: string) => defaultMonth(m).some((t) => t.slug === slug);
+  assert.deepEqual(MONTHS.filter((m) => has(m, "royal-princess-alaska")).map((m) => Number(m.slice(5))), [5, 6, 7, 8, 9]);
+  for (const i of Object.values(IMG)) for (const f of [i.src, thumb(i)]) assert.ok(existsSync(`public${f}`), f);
+  for (const o of OPTIONS) assert.equal(o.days.length, Number(o.duration.match(/^(\d+) ngày/)![1]), o.slug);
+});
+test("tour mới thêm vào kho tự hiện ở tháng Admin đã lưu, Admin bỏ rồi thì thôi", () => {
+  const old = { rev: "a", months: { "2027-05": [newTour(NAV)] } };
+  const n = normalize(old);
+  assert.equal(n.months["2027-05"][0].slug, NAV);
+  assert.ok(n.months["2027-05"].some((t) => t.slug === "royal-princess-alaska"));
+  assert.ok(!n.months["2027-05"].some((t) => t.slug === "genting-dream-penang")); // tour cũ Admin đã bỏ
+  assert.deepEqual(normalize({ ...n, months: { "2027-05": [newTour(NAV)] } }).months["2027-05"], [newTour(NAV)]);
 });
