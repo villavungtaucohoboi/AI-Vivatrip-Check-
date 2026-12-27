@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { CalendarDays, Check, ChevronLeft, MapPin, Moon, Ship, X } from "lucide-react";
 import { Photo } from "@/components/luxury/parts";
-import { DEPARTURES, cityOf, flightOf, vndK, type CruiseOption, type MonthTour } from "@/lib/luxury-cruises";
+import type { MonthTour } from "@/lib/cruise-plan-core";
+import { cityOf, flightOf, vndK, type CruiseOption } from "@/lib/luxury-cruises";
 import { cn } from "@/lib/utils";
 
-// Kiểu "chọn tháng → tour → lịch trình". ĐANG LÀ BẢN DEMO ở /lt/tau-demo; duyệt xong thì chuyển sang /lt/tau-cao-cap.
-export const BASE = "/lt/tau-demo";
+// Khách chọn tháng → thẻ tour → lịch trình
+export const BASE = "/lt/tau-cao-cap"; // khách mở baogia.vivatrip.vn/tau-cao-cap
 const ddmm = (s: string) => `${s.slice(8, 10)}/${s.slice(5, 7)}`;
 
 /** Thanh dính trên cùng trang chi tiết: tour đang xem, số ngày đêm, nút quay lại chọn tháng */
@@ -26,15 +27,13 @@ export function TourBar({ o, month }: { o: CruiseOption; month?: string }) {
 }
 
 /** Thẻ tour: số ngày đêm, ngày đi, điểm tham quan, giá / người và đã gồm vé máy bay hay chưa */
-export function TourCard({ t, month }: { t: MonthTour; month?: string }) {
-  const { o, deps, price, ref } = t;
-  // Tour chỉ bán vé tàu (policy riêng): ngày theo hãng tàu là ngày thật
-  const firm = deps.filter((d) => o.policy || d.state === "chot");
-  const maybe = deps.filter((d) => !firm.includes(d));
+export function TourCard({ t }: { t: MonthTour }) {
+  const { o, month, dates, price, ref } = t;
+  const firm = dates.filter((d) => d.firm);
+  const maybe = dates.filter((d) => !d.firm);
   const fly = flightOf(o);
-  const sample = DEPARTURES.find((d) => d.option === o.slug && d.state === "chot");
   return (
-    <Link href={`${BASE}/${o.slug}${month ? `?thang=${Number(month.slice(5))}` : ""}`} className="group flex flex-col overflow-hidden rounded-3xl bg-white shadow-[0_18px_50px_-24px_rgba(60,20,15,0.45)] ring-1 ring-border transition-transform duration-300 hover:-translate-y-1">
+    <Link href={`${BASE}/${o.slug}?thang=${Number(month.slice(5))}`} className="group flex flex-col overflow-hidden rounded-3xl bg-white shadow-[0_18px_50px_-24px_rgba(60,20,15,0.45)] ring-1 ring-border transition-transform duration-300 hover:-translate-y-1">
       <div className="relative aspect-[16/9] overflow-hidden bg-paper-dim">
         <Photo i={o.cover} sizes="(max-width: 640px) 100vw, 33vw" className="transition-transform duration-700 group-hover:scale-105" />
         <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[15px] font-bold text-ink shadow"><Moon className="h-4 w-4 text-teal" /> {o.duration}</span>
@@ -46,7 +45,7 @@ export function TourCard({ t, month }: { t: MonthTour; month?: string }) {
           <li className="flex gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-teal" /> Khởi hành từ {cityOf(o)}</li>
           <li className="flex gap-2">
             <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-teal" />
-            <span>{deps.length ? <>Ngày đi <b>{(firm.length ? firm : deps).map((d) => ddmm(d.date)).join(", ")}</b>{ref && " (dự kiến)"}{firm.length > 0 && maybe.length > 0 && <span className="block text-[13.5px] text-ink-muted">Dự kiến thêm {maybe.map((d) => ddmm(d.date)).join(", ")}</span>}</> : "Ngày đi: VivaTrip báo theo lịch tàu"}</span>
+            <span>{dates.length ? <>Ngày đi <b>{(firm.length ? firm : dates).map((d) => ddmm(d.date)).join(", ")}</b>{ref && " (dự kiến)"}{firm.length > 0 && maybe.length > 0 && <span className="block text-[13.5px] text-ink-muted">Dự kiến thêm {maybe.map((d) => ddmm(d.date)).join(", ")}</span>}</> : "Ngày đi: VivaTrip báo theo lịch tàu"}</span>
           </li>
         </ul>
         <p className="mt-3.5 text-[13.5px] font-bold text-ink">{o.city ? "Tàu ghé, khách tự do tham quan" : "Điểm tham quan"}</p>
@@ -63,7 +62,7 @@ export function TourCard({ t, month }: { t: MonthTour; month?: string }) {
             <p className={cn("mt-1.5 flex items-center gap-1.5 text-[14.5px] font-bold", fly.ok ? "text-[#1a7a45]" : "text-[#a34a00]")}>
               {fly.ok ? <Check className="h-4 w-4 shrink-0" strokeWidth={3} /> : <X className="h-4 w-4 shrink-0" strokeWidth={3} />} {fly.text}
             </p>
-            {ref && price && sample && <p className="mt-1 text-[13px] leading-snug text-ink-muted">Theo giá chuyến {ddmm(sample.date)}, VivaTrip xác nhận lại theo ngày bạn chọn.</p>}
+            {ref && price && <p className="mt-1 text-[13px] leading-snug text-ink-muted">VivaTrip xác nhận lại giá theo ngày bạn chọn.</p>}
             <span className="mt-3.5 flex h-12 items-center justify-center rounded-full bg-gradient-to-r from-teal to-coral text-[15px] font-bold text-white">Xem lịch trình</span>
           </div>
         </div>

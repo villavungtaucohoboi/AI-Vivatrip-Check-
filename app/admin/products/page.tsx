@@ -43,7 +43,7 @@ export default async function AdminProductsPage() {
             <Link href="/admin/gia-tau">
               <Button variant="outline">
                 <Ship className="h-4 w-4" />
-                Giá tàu cao cấp
+                Tour tàu cao cấp
               </Button>
             </Link>
             <Link href="/admin/khoa">

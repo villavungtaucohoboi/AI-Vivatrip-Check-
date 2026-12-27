@@ -1,45 +1,70 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BadgeCheck, CalendarDays, MapPin, Moon, Plane, Ship } from "lucide-react";
-import { BASE, Heading, List, Meals, OptionCard, OptionTabs, Photo, Shell, ZALO } from "@/components/luxury/parts";
-import { POLICY, cityOf, minPrice, thumb, upcomingDepartures, vndK } from "@/lib/luxury-cruises";
-import { getOptions } from "@/lib/cruise-prices";
+import { Heading, List, Meals, Photo, Shell, ZALO } from "@/components/luxury/parts";
+import { BASE, TourBar, TourCard } from "@/components/luxury/tour-card";
+import { MONTHS, POLICY, cityOf, flightOf, optionOf, thumb, vndK } from "@/lib/luxury-cruises";
+import { getPlan } from "@/lib/cruise-plan";
+import { addDays, backOf, toursOfMonth, type PlanDate } from "@/lib/cruise-plan-core";
 import { todayVN } from "@/lib/tour-utils";
 import { cn } from "@/lib/utils";
 
-type P = { params: Promise<{ pa: string }>; searchParams: Promise<{ di?: string }> };
-
-export async function generateMetadata({ params }: P): Promise<Metadata> {
-  const { pa } = await params;
-  const o = (await getOptions()).find((x) => x.slug === pa);
-  if (!o) return { title: "Lịch trình tàu cao cấp – VivaTrip", robots: { index: false, follow: false } };
-  const price = minPrice(o);
-  const title = `${o.ship}: ${o.name} (${o.dates}) – VivaTrip`;
-  const description = `${o.duration}${price ? `${o.city ? "" : " trọn gói"}, giá từ ${vndK(price)}/khách` : ` từ ${cityOf(o)}`}. ${o.highlights.join(" · ")}`;
-  return { title, description, robots: { index: false, follow: false }, openGraph: { title, description, siteName: "VivaTrip", images: [{ url: thumb(o.cover) }] } };
-}
+type P = { params: Promise<{ pa: string }>; searchParams: Promise<{ thang?: string; di?: string }> };
 
 const dm = (s: string) => `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}`;
 
-export default async function LuxuryCruiseDetail({ params, searchParams }: P) {
+/** Tour theo tháng khách đã chọn (?thang=3; link cũ dùng ?di=2027-03-06). Không có tháng → lấy tháng gần nhất còn tour này. */
+async function load({ params, searchParams }: P) {
   const { pa } = await params;
-  const options = await getOptions();
-  const o = options.find((x) => x.slug === pa);
-  if (!o) notFound();
-  const di = (await searchParams).di;
-  // Khách bấm từ 1 ngày "dự kiến" trên lịch → nói rõ lịch dưới đây là chương trình mẫu
-  const plan = di ? upcomingDepartures(todayVN()).find((d) => d.date === di && d.option === o.slug && d.state === "tau") : undefined;
+  const q = await searchParams;
+  const base = optionOf(pa);
+  if (!base) return null;
+  const today = todayVN();
+  const plan = await getPlan();
+  const all = MONTHS.flatMap((m) => toursOfMonth(m, plan, today));
+  const want = MONTHS.find((m) => (q.thang ? Number(m.slice(5)) === Number(q.thang) : q.di?.startsWith(m)));
+  const mine = all.filter((t) => t.o.slug === pa);
+  const t = mine.find((x) => x.month === want) ?? mine.find((x) => x.dates.length) ?? mine[0];
+  // Admin đã gỡ tour khỏi mọi tháng: link cũ vẫn mở được lịch trình nhưng không hiện giá
+  const o = t?.o ?? { ...base, priceNotes: [], cabins: base.cabins.map((c) => ({ ...c, price: undefined, single: undefined })) };
+  const others = all.filter((x, i) => x.o.slug !== pa && (t ? x.month === t.month : all.findIndex((y) => y.o.slug === x.o.slug) === i)).slice(0, 3);
+  return { o, t, others };
+}
+const range = (o: Parameters<typeof backOf>[0], d: PlanDate[]) => (d.length === 1 ? `${dm(d[0].date).slice(0, 5)} – ${dm(backOf(o, d[0].date))}` : `${d.map((x) => dm(x.date).slice(0, 5)).join(", ")}/${d[0].date.slice(0, 4)}`);
+
+export async function generateMetadata(p: P): Promise<Metadata> {
+  const r = await load(p);
+  if (!r) return { title: "Lịch trình tàu cao cấp – VivaTrip", robots: { index: false, follow: false } };
+  const { o, t } = r;
+  const title = `${o.ship}: ${o.name}${t?.dates.length ? ` (${range(o, t.dates)})` : ""} – VivaTrip`;
+  const description = `${o.duration}${t?.price ? `, giá từ ${vndK(t.price)}/người, ${flightOf(o).text.toLowerCase()}` : ` từ ${cityOf(o)}`}. ${o.highlights.join(" · ")}`;
+  return { title, description, robots: { index: false, follow: false }, openGraph: { title, description, siteName: "VivaTrip", images: [{ url: thumb(o.cover) }] } };
+}
+
+export default async function LuxuryCruiseDetail(p: P) {
+  const r = await load(p);
+  if (!r) notFound();
+  const { o, t, others } = r;
+  const month = t?.month;
+  const dates = t?.dates ?? [];
+  const firm = dates.filter((d) => d.firm);
+  const maybe = dates.filter((d) => !d.firm);
+  const when = !dates.length ? "VivaTrip báo theo lịch tàu" : firm.length ? range(o, firm) : `${range(o, maybe)} (dự kiến)`;
+  // Ngày ghi ở từng ngày trong lịch trình: chỉ khi tháng này có đúng 1 ngày đi
+  const main = firm.length ? firm : dates;
+  const only = main.length === 1 ? main[0].date : null;
+  const dayLabel = (i: number) => (!only ? null : only === o.from && o.days[i].date ? o.days[i].date : dm(addDays(only, i)).slice(0, 5));
   const policy = o.policy ?? POLICY;
   const facts: { I: typeof MapPin; k: string; v: string; s?: string }[] = [
     { I: MapPin, k: "Khởi hành từ", v: cityOf(o), s: o.start },
-    { I: CalendarDays, k: "Ngày đi", v: plan ? `${dm(plan.date)} (dự kiến)` : o.dates },
+    { I: CalendarDays, k: "Ngày đi", v: when, s: firm.length && maybe.length ? `Dự kiến thêm ${maybe.map((d) => dm(d.date).slice(0, 5)).join(", ")}` : undefined },
     { I: Moon, k: "Thời gian", v: o.duration },
     { I: Ship, k: "Du thuyền", v: `${o.ship} · 5 sao` },
-    { I: Plane, k: "Hàng không", v: o.air },
+    { I: Plane, k: "Hàng không", v: o.air, s: o.city ? undefined : flightOf(o).text },
   ];
   return (
     <Shell>
-      <OptionTabs current={o.slug} />
+      <TourBar o={o} month={month} />
       <header className="relative isolate flex min-h-[72svh] flex-col justify-end overflow-hidden text-white sm:min-h-[70vh]">
         <div className="absolute inset-0 -z-10 overflow-hidden">
           <Photo i={o.hero ?? o.cover} eager sizes="100vw" className="qs-kenburns object-[60%_60%]" />
@@ -54,7 +79,7 @@ export default async function LuxuryCruiseDetail({ params, searchParams }: P) {
           <h1 className="lx-serif mt-2 max-w-3xl text-[34px] font-bold leading-[1.12] drop-shadow-lg sm:text-[56px]">{o.name.replace(/ – /g, "\u00a0– ")}</h1>
           <p className="mt-3 flex flex-wrap gap-2 text-[14.5px] font-bold">
             <span className="flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-ink"><Moon className="h-4 w-4 text-teal" />{o.duration}</span>
-            <span className="hidden items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-ink sm:flex"><CalendarDays className="h-4 w-4 text-teal" />{plan ? `${dm(plan.date)} (dự kiến)` : o.dates}</span>
+            <span className="hidden items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-ink sm:flex"><CalendarDays className="h-4 w-4 text-teal" />{when}</span>
           </p>
           <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14.5px] font-semibold text-white/95">
             <MapPin className="h-4 w-4 text-sand" />
@@ -77,10 +102,10 @@ export default async function LuxuryCruiseDetail({ params, searchParams }: P) {
         </dl>
       </section>
 
-      {plan && (
+      {t?.ref && (
         <p className="mx-auto mt-5 max-w-6xl px-4 sm:px-6">
           <span className="block rounded-2xl border border-dashed border-sand bg-sand-light p-4 text-[14.5px] leading-relaxed text-ink">
-            <b>Chuyến {dm(plan.date)} – {dm(plan.back)} là ngày dự kiến theo lịch tàu.</b> Lịch trình và giá dưới đây lấy theo chuyến {o.dates}. VivaTrip sẽ báo giá, giờ bay và chỗ chính xác khi bạn <a href={ZALO} target="_blank" rel="noopener noreferrer" className="font-bold text-teal-dark underline">nhắn Zalo</a>.
+            <b>Đây là ngày dự kiến theo lịch tàu.</b> Giờ bay và giá dưới đây để tham khảo. VivaTrip xác nhận giá, giờ bay và chỗ chính xác khi bạn <a href={ZALO} target="_blank" rel="noopener noreferrer" className="font-bold text-teal-dark underline">nhắn Zalo</a>.
           </span>
         </p>
       )}
@@ -108,7 +133,7 @@ export default async function LuxuryCruiseDetail({ params, searchParams }: P) {
                   <div className="qs-rv" style={{ ["--d" as string]: "120ms" }}>
                     <p className="flex items-baseline gap-3">
                       <span className="lx-script text-[32px] leading-none text-teal sm:text-[38px]">Ngày {i + 1}</span>
-                      {d.date && !plan && <span className="text-[14px] font-bold text-ink-muted">{d.date}</span>}
+                      {dayLabel(i) && <span className="text-[14px] font-bold text-ink-muted">{dayLabel(i)}</span>}
                     </p>
                     <h3 className="lx-serif mt-1.5 text-[24px] font-bold leading-snug text-ink sm:text-[30px]">{d.title}</h3>
                     <div className="mt-3"><Meals text={d.meals} /></div>
@@ -145,7 +170,7 @@ export default async function LuxuryCruiseDetail({ params, searchParams }: P) {
 
       <section id="gia" className="scroll-mt-16 lg:scroll-mt-24 bg-[linear-gradient(180deg,#fff4ef,#fff)] px-4 py-12 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-6xl">
-          <Heading kicker={o.city ? "Giá vé tàu" : "Giá trọn gói"} title={o.priceTitle ?? "Chọn hạng cabin"} center />
+          <Heading kicker={o.city ? "Giá vé tàu" : "Giá trọn gói"} title={`Chọn hạng cabin${month && t?.price ? `, tháng ${Number(month.slice(5))}` : ""}`} center />
           <div className={cn("mx-auto mt-8 grid gap-4 sm:gap-6", o.cabins.length === 3 ? "sm:grid-cols-3" : "max-w-3xl sm:grid-cols-2")}>
             {o.cabins.map((c, i) => {
               const top = i === o.cabins.length - 1;
@@ -186,11 +211,15 @@ export default async function LuxuryCruiseDetail({ params, searchParams }: P) {
 
       <section className="bg-[#fff4ef] px-4 py-12 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-6xl">
-          <Heading kicker="Hành trình khác" title="Xem thêm phương án" />
-          <div className="mt-8 grid gap-5 sm:grid-cols-3">
-            {options.map((x, i) => (x.slug === o.slug ? null : <OptionCard key={x.slug} o={x} n={i} />))}
-          </div>
-          <a href={`${BASE}#lich`} className="mt-8 inline-flex h-12 items-center rounded-full border-2 border-teal px-6 text-[15px] font-bold text-teal-dark">Xem toàn bộ lịch khởi hành</a>
+          {others.length > 0 && (
+            <>
+              <Heading kicker="Tour khác" title={month ? `Cùng đi tháng ${Number(month.slice(5))}` : "Xem thêm hành trình"} />
+              <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {others.map((t) => <TourCard key={t.o.slug} t={t} />)}
+              </div>
+            </>
+          )}
+          <a href={`${BASE}#chon-thang`} className="mt-8 inline-flex h-12 items-center rounded-full border-2 border-teal bg-white px-6 text-[15px] font-bold text-teal-dark">Chọn tháng khác</a>
         </div>
       </section>
     </Shell>

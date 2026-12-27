@@ -34,6 +34,7 @@ export function BottomNav({ role: initialRole }: { role: UserRole }) {
       ? [
           { href: "/admin/products", label: "Quản lý", icon: Settings },
           { href: "/admin/tours", label: "Quản lý tour", icon: Globe2 },
+          { href: "/admin/gia-tau", label: "Tour tàu", icon: Ship },
           { href: "/admin/gia-doi-tac", label: "Đồng bộ giá", icon: RefreshCw },
           { href: "/admin/attractions", label: "Điểm tham quan", icon: MapPin },
         ]
@@ -44,7 +45,7 @@ export function BottomNav({ role: initialRole }: { role: UserRole }) {
 
   return (
     <>
-      {role === "admin" && !onHolidayFunds && !pathname.startsWith("/admin/gia-doi-tac") && (
+      {role === "admin" && !onHolidayFunds && !/^\/admin\/(gia-doi-tac|gia-tau)/.test(pathname) && (
         <Link
           href="/admin/products/new"
           className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-30 flex items-center justify-center rounded-full bg-teal text-white shadow-float sm:hidden"

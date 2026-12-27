@@ -1,7 +1,7 @@
 /**
  * LỊCH TRÌNH TÀU CAO CẤP — trang gửi khách (/lt/tau-cao-cap, link khách: baogia.vivatrip.vn/tau-cao-cap).
  * Nội dung tĩnh: các phương án + lịch khởi hành. Sửa ngày / chữ: sửa ngay trong file này.
- * GIÁ: Admin sửa ở /admin/gia-tau và ghi đè giá trong file này (lib/cruise-prices.ts). Trang khách phải lấy phương án qua getOptions().
+ * NGÀY + GIÁ TỪNG THÁNG: Admin xếp ở /admin/gia-tau và ghi đè file này (lib/cruise-plan.ts). Trang khách phải lấy tour qua getPlan() + toursOfMonth().
  * Ảnh nằm ở public/tau/<tên>.webp (bản nhỏ <tên>_t.webp).
  */
 export const HOTLINE = "0942988699";
@@ -116,8 +116,8 @@ export interface CruiseOption {
   city?: string;
   /** Chặng hiện trên lịch khởi hành */
   leg: string;
-  /** Tiêu đề bảng giá (không ghi = "Chọn hạng cabin") */
-  priceTitle?: string;
+  /** Cùng lịch trình với tour khác, chỉ khác ngày mẫu: không hiện 2 lần trong kho tour của Admin */
+  sameAs?: string;
   /** Hải trình chỉ gồm vé tàu, ngày cố định theo hãng, giá báo khi hỏi: có điều kiện riêng thay cho POLICY */
   policy?: typeof POLICY;
 }
@@ -295,6 +295,7 @@ export const OPTIONS: CruiseOption[] = [
   },
   {
     slug: "genting-dream-thang-3",
+    sameAs: "genting-dream-thang-1",
     leg: "Singapore – Melaka",
     short: "Tháng 3",
     name: "Singapore – Universal Studios – Melaka",
@@ -445,10 +446,10 @@ export const OPTIONS: CruiseOption[] = [
     sights: ["Phố cổ George Town, Penang", "Langkawi", "Phuket"],
     highlights: ["5 đêm trên du thuyền Royal Caribbean", "Penang, Langkawi (Malaysia) và Phuket (Thái Lan)", "Máng trượt nước, lướt sóng FlowRider, biểu diễn trượt băng"],
     cabins: [
-      { name: "Khởi hành 23/01/2027", note: "Thứ Bảy · về Singapore 28/01", price: 22_428_000 },
-      { name: "Khởi hành 21/03/2027", note: "Chủ nhật · về Singapore 26/03", price: 24_828_000 },
+      { name: "Hạng cabin thấp nhất", note: "Giá vé tàu thấp nhất của chuyến", price: 22_428_000 },
+      { name: "Cabin cửa sổ biển", note: "Ocean View · cửa sổ nhìn ra biển" },
+      { name: "Cabin ban công biển", note: "Ocean Balcony · ngắm biển riêng tư" },
     ],
-    priceTitle: "Chọn ngày khởi hành",
     priceNotes: ["Giá từ, cho hạng cabin thấp nhất; cabin cửa sổ biển và ban công VivaTrip báo giá riêng", "Giá và chỗ cần xác nhận lại với hãng tàu tại thời điểm đặt"],
     days: [
       {
@@ -638,14 +639,14 @@ export interface Departure {
   back: string;
   option: string;
   state: "chot" | "tau";
-  /** Giá riêng của ngày này: tên dòng trong cabins của phương án */
-  cabin?: string;
+  /** Giá riêng của ngày này, cho hạng cabin đầu tiên */
+  price?: number;
 }
 export const DEPARTURES: Departure[] = [
   { date: "2027-01-09", back: "2027-01-12", option: "genting-dream-thang-1", state: "tau" },
   { date: "2027-01-16", back: "2027-01-19", option: "genting-dream-thang-1", state: "chot" },
   { date: "2027-01-23", back: "2027-01-26", option: "genting-dream-thang-1", state: "tau" },
-  { date: "2027-01-23", back: "2027-01-28", option: "navigator-of-the-seas", state: "tau", cabin: "Khởi hành 23/01/2027" },
+  { date: "2027-01-23", back: "2027-01-28", option: "navigator-of-the-seas", state: "chot" },
   { date: "2027-02-07", back: "2027-02-10", option: "genting-dream-tet", state: "chot" },
   { date: "2027-02-13", back: "2027-02-16", option: "genting-dream-thang-1", state: "tau" },
   { date: "2027-02-20", back: "2027-02-23", option: "genting-dream-thang-1", state: "tau" },
@@ -653,15 +654,13 @@ export const DEPARTURES: Departure[] = [
   { date: "2027-03-13", back: "2027-03-16", option: "genting-dream-thang-3", state: "tau" },
   { date: "2027-03-19", back: "2027-03-24", option: "star-voyager-hong-kong", state: "chot" },
   { date: "2027-03-20", back: "2027-03-23", option: "genting-dream-thang-3", state: "chot" },
-  { date: "2027-03-21", back: "2027-03-26", option: "navigator-of-the-seas", state: "tau", cabin: "Khởi hành 21/03/2027" },
+  { date: "2027-03-21", back: "2027-03-26", option: "navigator-of-the-seas", state: "chot", price: 24_828_000 },
   { date: "2027-04-03", back: "2027-04-06", option: "genting-dream-thang-3", state: "tau" },
   { date: "2027-04-10", back: "2027-04-13", option: "genting-dream-thang-3", state: "tau" },
   { date: "2027-04-24", back: "2027-04-27", option: "genting-dream-thang-3", state: "tau" },
 ];
-/** Tháng hiện trên lịch (kể cả tháng chưa có chuyến ghé Melaka) */
-export const MONTHS = ["2027-01", "2027-02", "2027-03", "2027-04", "2027-05"];
 /** Tháng khách được chọn ở trang chính */
-export const PICK_MONTHS = Array.from({ length: 10 }, (_, i) => `2027-${String(i + 1).padStart(2, "0")}`);
+export const MONTHS = Array.from({ length: 10 }, (_, i) => `2027-${String(i + 1).padStart(2, "0")}`);
 
 export const POLICY = {
   book: ["Đặt cọc 50% khi đăng ký (không hoàn lại)", "Thanh toán đủ trước ngày khởi hành 25 ngày"],
@@ -683,27 +682,4 @@ export const minPrice = (o: CruiseOption): number | null => {
 };
 export const cityOf = (o: CruiseOption) => o.city ?? "TP.HCM";
 export const optionOf = (slug: string) => OPTIONS.find((o) => o.slug === slug) ?? null;
-/** Bỏ các ngày đã qua (giờ Việt Nam) */
-export const upcomingDepartures = (today: string) => DEPARTURES.filter((d) => d.date > today);
 export const flightOf = (o: CruiseOption) => o.flight ?? { ok: true, text: "Đã gồm vé máy bay khứ hồi" };
-
-/** 1 tour trong 1 tháng. deps rỗng = tour tham khảo chưa có ngày đi cố định */
-export interface MonthTour {
-  o: CruiseOption;
-  deps: Departure[];
-  price: number | null;
-  /** Tháng này chỉ có ngày dự kiến: giá lấy theo chuyến mẫu, cần xác nhận lại */
-  ref: boolean;
-}
-/** Các tour đi trong tháng m ("2027-03"): tour có ngày trước, theo thứ tự ngày; tour chưa có ngày xếp cuối, tháng nào cũng hiện. */
-export function toursOfMonth(m: string, options: CruiseOption[], today: string): MonthTour[] {
-  const deps = upcomingDepartures(today).filter((d) => d.date.startsWith(m));
-  const out = options.flatMap((o): MonthTour[] => {
-    const mine = deps.filter((d) => d.option === o.slug);
-    if (!mine.length && DEPARTURES.some((d) => d.option === o.slug)) return [];
-    const rows = mine.flatMap((d) => (d.cabin ? o.cabins.filter((c) => c.name === d.cabin) : []));
-    const price = rows.length ? minPrice({ ...o, cabins: rows }) : minPrice(o);
-    return [{ o, deps: mine, price, ref: mine.length > 0 && !o.policy && mine.every((d) => d.state === "tau") }];
-  });
-  return out.sort((a, b) => (a.deps[0]?.date ?? "9").localeCompare(b.deps[0]?.date ?? "9"));
-}

@@ -185,7 +185,7 @@ export function ChatWidget() {
   }, []);
   const role = useClientRole();
 
-  if (pathname === "/admin/login") return null;
+  if (pathname === "/admin/login" || pathname === "/admin/gia-tau") return null;
 
   return (
     <>

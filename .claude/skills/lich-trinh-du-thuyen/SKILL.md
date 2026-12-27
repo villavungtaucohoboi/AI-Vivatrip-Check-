@@ -17,17 +17,17 @@ Trang mẫu đã được duyệt: `https://baogia.vivatrip.vn/tau-cao-cap`. Là
 ## File cần biết
 | File | Việc |
 |---|---|
-| `lib/luxury-cruises.ts` | Toàn bộ nội dung: ảnh `IMG`, phương án `OPTIONS`, ngày đi `DEPARTURES`, `MONTHS`, chính sách `POLICY`. Sửa giá / ngày / chữ ở đây. |
-| `/admin/gia-tau` trên check.vivatrip.vn | Admin tự sửa giá. Giá lưu ở R2 `cau-hinh/gia-tau.json` và **ghi đè** giá trong code: khi người dùng nhờ đổi giá mà Admin đã sửa phương án đó, phải sửa cả ở đây. |
-| `app/lt/tau-cao-cap/page.tsx` | Trang chính (ảnh bìa, thẻ phương án, lịch theo tháng) |
+| `lib/luxury-cruises.ts` | Toàn bộ nội dung: ảnh `IMG`, tour `OPTIONS`, ngày đi mẫu `DEPARTURES`, `MONTHS`, chính sách `POLICY`. Sửa giá / ngày / chữ ở đây. |
+| `/admin/gia-tau` trên check.vivatrip.vn | Admin tự **xếp tour, ngày đi, giá cho từng tháng**. Lưu ở R2 `cau-hinh/tour-tau.json` và **thay hẳn** lịch mẫu trong code của tháng đã lưu: khi người dùng nhờ đổi ngày / giá, tháng nào Admin đã lưu thì phải sửa ở đây. Lõi: `lib/cruise-plan-core.ts`. |
+| `app/lt/tau-cao-cap/page.tsx` | Trang chính (ảnh bìa, chọn tháng, thẻ tour) |
 | `app/lt/tau-cao-cap/[pa]/page.tsx` | Trang chi tiết 1 phương án |
 | `components/luxury/parts.tsx` | Mảnh dùng chung, thanh Gọi / Zalo, chân trang, ghi nguồn ảnh |
 | `public/tau/` | Ảnh `<tên>.webp` + bản nhỏ `<tên>_t.webp` |
 | `lib/route-guard.ts` | Link ngắn `/tau-cao-cap`, chuyển từ check sang baogia, `isCustomerPath` (ẩn thanh công cụ nội bộ) |
 
-Kiểu mới **đang là demo** ở `/lt/tau-demo` (chờ chủ dự án duyệt mới chuyển sang trang thật, xong thì xoá demo): khách **chọn tháng** (1–10/2027, `PICK_MONTHS`) → hiện tour của tháng (`toursOfMonth`, `TourCard`) → bấm vào ra lịch trình. Link thẳng 1 tháng: `/lt/tau-demo#thang-3`.
+Trang chính: khách **chọn tháng** (1–10/2027, `MONTHS`) → thẻ tour của tháng → bấm vào ra lịch trình `?thang=3`. Link thẳng 1 tháng: `/tau-cao-cap#thang-3`.
 
-Thêm tour: thêm 1 mục vào `OPTIONS` (bắt buộc có `sights`; `flight` nếu không phải "đã gồm vé khứ hồi") + ngày vào `DEPARTURES`. Tour không có ngày nào trong `DEPARTURES` sẽ hiện ở **mọi tháng** với chữ "VivaTrip báo theo lịch tàu".
+Thêm tour: thêm 1 mục vào `OPTIONS` (bắt buộc có `sights`; `flight` nếu không phải "đã gồm vé khứ hồi") → tour tự có trong kho để Admin thêm vào tháng. `DEPARTURES` chỉ là lịch mẫu cho tháng Admin chưa lưu; tour không có ngày nào trong đó sẽ hiện ở mọi tháng chưa lưu. Trùng lịch trình với tour có sẵn thì KHÔNG tạo mới, chỉ thêm ngày.
 
 Thêm **trang du thuyền mới** (link riêng): tách dữ liệu ra file riêng, dùng lại `components/luxury`, đặt dưới `app/lt/<tên>`. PHẢI khai báo link ngắn ở đủ chỗ trong `lib/route-guard.ts` (rewrite trên baogia, redirect từ check, `isCustomerPath`) và thêm test. Quên `isCustomerPath` thì khách thấy menu nội bộ — đã từng bị lỗi này. `lib/site-lock.ts` không áp khoá cho tên miền baogia, nhưng ảnh đặt ở thư mục mới trong `public/` phải được mở trong cả hai file.
 
