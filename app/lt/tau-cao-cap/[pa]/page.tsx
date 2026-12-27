@@ -5,7 +5,7 @@ import { Heading, List, Meals, Photo, Shell, ZALO } from "@/components/luxury/pa
 import { BASE, TourBar, TourCard } from "@/components/luxury/tour-card";
 import { MONTHS, POLICY, cityOf, flightOf, optionOf, thumb, vndK } from "@/lib/luxury-cruises";
 import { getPlan } from "@/lib/cruise-plan";
-import { addDays, backOf, toursOfMonth, withCover, type PlanDate } from "@/lib/cruise-plan-core";
+import { addDays, backOf, customize, toursOfMonth, type PlanDate } from "@/lib/cruise-plan-core";
 import { todayVN } from "@/lib/tour-utils";
 import { cn } from "@/lib/utils";
 
@@ -20,13 +20,13 @@ async function load({ params, searchParams }: P) {
   const base = optionOf(pa);
   if (!base) return null;
   const today = todayVN();
-  const { plan, covers } = await getPlan();
-  const all = MONTHS.flatMap((m) => toursOfMonth(m, plan, today, covers));
+  const { plan, extras } = await getPlan();
+  const all = MONTHS.flatMap((m) => toursOfMonth(m, plan, today, extras));
   const want = MONTHS.find((m) => (q.thang ? Number(m.slice(5)) === Number(q.thang) : q.di?.startsWith(m)));
   const mine = all.filter((t) => t.o.slug === pa);
   const t = mine.find((x) => x.month === want) ?? mine.find((x) => x.dates.length) ?? mine[0];
   // Admin đã gỡ tour khỏi mọi tháng: link cũ vẫn mở được lịch trình nhưng không hiện giá
-  const o = t?.o ?? { ...withCover(base, covers), priceNotes: [], cabins: base.cabins.map((c) => ({ ...c, price: undefined, single: undefined })) };
+  const o = t?.o ?? { ...customize(base, extras), priceNotes: [], cabins: base.cabins.map((c) => ({ ...c, price: undefined, single: undefined })) };
   const others = all.filter((x, i) => x.o.slug !== pa && (t ? x.month === t.month : all.findIndex((y) => y.o.slug === x.o.slug) === i)).slice(0, 3);
   return { o, t, others };
 }

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { backOf, cleanCovers, cleanMonths, defaultMonth, fullPlan, hidePrices, newTour, toursOfMonth } from "@/lib/cruise-plan-core";
+import { backOf, basePrice, cleanExtras, cleanMonths, defaultMonth, fullPlan, hidePrices, newTour, normalize, settleDates, toursOfMonth, NO_EXTRAS } from "@/lib/cruise-plan-core";
 import { DEPARTURES, IMG, MONTHS, OPTIONS, optionOf, thumb } from "@/lib/luxury-cruises";
 
 const NAV = "navigator-of-the-seas";
@@ -19,41 +19,69 @@ test("lịch mẫu: đúng tour, đúng giá từng tháng", () => {
   // Ngày đã qua thì bỏ cả tour, tour chưa có ngày vẫn hiện
   assert.deepEqual(toursOfMonth("2027-01", fullPlan({}), "2027-01-31").map((t) => t.o.slug), ["genting-dream-penang"]);
 });
+const price = (n: number | null) => ({ cabins: { [nav.cabins[0].name]: { price: n, single: null } }, notes: [] });
 test("tháng Admin đã lưu thay lịch mẫu, tháng khác giữ nguyên", () => {
-  const t = newTour(nav);
-  t.dates = [{ date: "2027-06-12", firm: true }];
-  t.cabins[nav.cabins[0].name] = { price: 30_000_000, single: null };
-  const m = send("2027-06", t);
+  const m = send("2027-06", { slug: NAV, dates: [{ date: "2027-06-12", firm: true }], own: price(30_000_000) });
   assert.ok(typeof m !== "string");
   const plan = fullPlan({ ...m, "2027-03": [] });
   assert.deepEqual(toursOfMonth("2027-06", plan, day).map((x) => [x.o.slug, x.price]), [[NAV, 30_000_000]]);
   assert.equal(plan["2027-03"].length, 0);
   assert.deepEqual(plan["2027-01"], defaultMonth("2027-01"));
 });
+test("giá chung đổi mọi tháng đang đồng bộ, tháng có giá riêng giữ nguyên", () => {
+  const x = { ...NO_EXTRAS, prices: { [NAV]: price(29_000_000) } };
+  const at = (m: string) => toursOfMonth(m, fullPlan({ "2027-05": [newTour(NAV)] }), day, x).find((t) => t.o.slug === NAV)!.price;
+  assert.deepEqual([at("2027-01"), at("2027-05"), at("2027-03")], [29_000_000, 29_000_000, 24_828_000]);
+  // tour cùng lịch trình dùng chung giá
+  const y = { ...NO_EXTRAS, prices: { "genting-dream-thang-1": { cabins: { "Cabin trong": { price: 31_000_000, single: null } }, notes: [] } } };
+  assert.equal(toursOfMonth("2027-04", fullPlan({}), day, y)[0].price, 31_000_000);
+});
+test("đọc được file bản cũ (giá ghi thẳng trong tháng)", () => {
+  const b = basePrice(nav);
+  const n = normalize({ rev: "a", months: { "2027-05": [{ slug: NAV, dates: [], ...b }], "2027-06": [{ slug: NAV, dates: [], ...price(9_000_000) }] }, covers: { [NAV]: "x" } });
+  assert.equal(n.months["2027-05"][0].own, null);
+  assert.deepEqual(n.months["2027-06"][0].own, price(9_000_000));
+  assert.equal(n.covers[NAV], "x");
+  assert.deepEqual(normalize(n), n);
+});
+test("ngày chọn sang tháng khác thì tự chuyển đúng tháng", () => {
+  const plan = fullPlan({ "2027-05": [], "2027-03": [{ slug: "genting-dream-thang-3", own: null, dates: ["2027-03-20", "2027-04-17", "2027-04-03", "2027-05-08", "2027-12-01", ""].map((date) => ({ date, firm: true })) }] });
+  const out = settleDates(plan);
+  assert.deepEqual(out["2027-03"][0].dates.map((d) => d.date), ["2027-03-20", "2027-12-01", ""]);
+  assert.deepEqual(out["2027-04"][0].dates.map((d) => d.date), ["2027-04-03", "2027-04-10", "2027-04-17", "2027-04-24"]);
+  assert.deepEqual(out["2027-05"].map((t) => [t.slug, t.dates.length]), [["genting-dream-thang-3", 1]]);
+  assert.equal(plan["2027-03"][0].dates.length, 6); // không sửa dữ liệu gốc
+});
 test("để trống giá = Liên hệ; kho lỗi thì ẩn hết giá", () => {
-  const t = newTour(nav);
-  t.cabins[nav.cabins[0].name] = { price: null, single: null };
-  assert.equal(toursOfMonth("2027-06", { "2027-06": [t] }, day)[0].price, null);
+  assert.equal(toursOfMonth("2027-06", { "2027-06": [{ ...newTour(NAV), own: price(null) }] }, day)[0].price, null);
   const hid = hidePrices(fullPlan({}));
   assert.ok(MONTHS.every((m) => toursOfMonth(m, hid, day).every((x) => x.price === null)));
 });
 test("chặn dữ liệu sai", () => {
-  const t = newTour(nav);
+  const t = newTour(NAV);
   const d = (...dates: unknown[]) => send("2027-06", { ...t, dates: dates.map((date) => ({ date, firm: true })) });
   for (const bad of [d(""), d("2027-07-01"), d("2027-06-31"), d("2027-06-01", "2027-06-01"), send("2026-06", t), send("2027-06", { ...t, slug: "x" }), cleanMonths(null), cleanMonths({ months: [] }), cleanMonths({ months: { "2027-06": [t, t] } }), cleanMonths({ months: { "2027-06": [null] } })]) assert.equal(typeof bad, "string");
-  for (const price of [-1, 5, 1.5, "30000000", 2e9]) assert.equal(typeof send("2027-06", { ...t, cabins: { [nav.cabins[0].name]: { price, single: null } } }), "string");
+  for (const p of [-1, 5, 1.5, "30000000", 2e9]) {
+    assert.equal(typeof send("2027-06", { ...t, own: price(p as number) }), "string");
+    assert.equal(typeof cleanExtras({ prices: { [NAV]: price(p as number) } }), "string");
+  }
 });
-test("ảnh bìa: đổi 1 lần cho mọi tháng, chặn link lạ", () => {
+test("ảnh bìa và tên: đổi 1 lần cho mọi tháng, chặn dữ liệu lạ", () => {
   const up = "https://anh.vivatrip.vn/tau-bia/genting-dream-thang-1-abc.jpg";
-  const c = { "genting-dream-thang-1": up };
-  assert.deepEqual(cleanCovers({ covers: c }), c);
-  for (const m of ["2027-01", "2027-04"]) assert.equal(toursOfMonth(m, fullPlan({}), day, c)[0].o.cover.src, up); // tháng 4 là tour cùng lịch trình
+  const x = cleanExtras({ covers: { "genting-dream-thang-1": up }, names: { "genting-dream-thang-1": "  Tên   mới " } });
+  assert.ok(typeof x !== "string");
+  assert.equal(x.names["genting-dream-thang-1"], "Tên mới");
+  const e = { ...NO_EXTRAS, covers: { "genting-dream-thang-1": up }, names: { "genting-dream-thang-1": "Tên mới" } };
+  for (const m of ["2027-01", "2027-04"]) {
+    const o = toursOfMonth(m, fullPlan({}), day, e)[0].o; // tháng 4 là tour cùng lịch trình
+    assert.deepEqual([o.cover.src, o.name], [up, "Tên mới"]);
+  }
   assert.equal(thumb({ src: up, alt: "" }), up.replace(".jpg", "_t.jpg"));
-  assert.deepEqual(cleanCovers({ covers: { [NAV]: null } }), { [NAV]: null });
-  assert.deepEqual(cleanCovers({ months: {} }), {});
-  for (const v of ["https://x.com/a.jpg", "https://anh.vivatrip.vn/khac/a.jpg", "javascript:1", IMG.voyager.src, 5]) assert.equal(typeof cleanCovers({ covers: { [NAV]: v } }), "string");
+  assert.deepEqual(cleanExtras({ covers: { [NAV]: null } }), { covers: { [NAV]: null }, names: {}, prices: {} });
+  for (const v of ["https://x.com/a.jpg", "https://anh.vivatrip.vn/khac/a.jpg", "javascript:1", IMG.voyager.src, 5]) assert.equal(typeof cleanExtras({ covers: { [NAV]: v } }), "string");
+  for (const v of ["", "ab", 5, "x".repeat(101)]) assert.equal(typeof cleanExtras({ names: { [NAV]: v } }), "string");
 });
 test("ngày về tính theo số đêm khớp lịch mẫu", () => {
   for (const d of DEPARTURES) assert.equal(backOf(optionOf(d.option)!, d.date), d.back, d.date + d.option);
-  assert.ok(OPTIONS.every((o) => !o.sameAs || JSON.stringify(newTour(optionOf(o.sameAs)!).cabins) === JSON.stringify(newTour(o).cabins)));
+  assert.ok(OPTIONS.every((o) => !o.sameAs || JSON.stringify(basePrice(optionOf(o.sameAs)!)) === JSON.stringify(basePrice(o))));
 });

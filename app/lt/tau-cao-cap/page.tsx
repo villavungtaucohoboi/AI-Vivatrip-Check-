@@ -19,10 +19,10 @@ const ONBOARD = [
 ];
 
 export default async function LuxuryCruisePage() {
-  const { plan, covers } = await getPlan();
+  const { plan, extras } = await getPlan();
   const today = todayVN();
   const months = MONTHS.filter((m) => m >= today.slice(0, 7)).map((m) => {
-    const tours = toursOfMonth(m, plan, today, covers);
+    const tours = toursOfMonth(m, plan, today, extras);
     const empty = tours.every((t) => !t.dates.length);
     return {
       n: Number(m.slice(5)),
