@@ -68,7 +68,7 @@ export default async function LuxuryCruiseDetail(p: P) {
       <header className="relative isolate flex min-h-[72svh] flex-col justify-end overflow-hidden text-white sm:min-h-[70vh]">
         <div className="absolute inset-0 -z-10 overflow-hidden">
           <Photo i={o.hero ?? o.cover} eager sizes="100vw" className="qs-kenburns object-[60%_60%]" />
-          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(25,10,8,.4)_0%,rgba(25,10,8,.05)_30%,rgba(43,21,18,.55)_62%,rgba(43,21,18,.97)_100%)]" />
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(6,24,42,.4)_0%,rgba(6,24,42,.05)_30%,rgba(11,42,69,.55)_62%,rgba(11,42,69,.97)_100%)]" />
         </div>
         <div className="absolute inset-x-0 top-0 mx-auto w-full max-w-6xl px-5 pt-5 sm:px-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -167,7 +167,7 @@ export default async function LuxuryCruiseDetail(p: P) {
         </div>
       </section>
 
-      <section id="gia" className="scroll-mt-16 lg:scroll-mt-24 bg-[linear-gradient(180deg,#fff4ef,#fff)] px-4 py-12 sm:px-6 sm:py-20">
+      <section id="gia" className="scroll-mt-16 lg:scroll-mt-24 bg-[linear-gradient(180deg,#eaf4f8,#fff)] px-4 py-12 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-6xl">
           <Heading kicker={o.city ? "Giá vé tàu" : "Giá trọn gói"} title={`Chọn hạng cabin${month && t?.price ? `, tháng ${Number(month.slice(5))}` : ""}`} center />
           <div className={cn("mx-auto mt-8 grid gap-4 sm:gap-6", o.cabins.length === 3 ? "sm:grid-cols-3" : "max-w-3xl sm:grid-cols-2")}>
@@ -209,7 +209,7 @@ export default async function LuxuryCruiseDetail(p: P) {
         </div>
       </section>
 
-      <section className="bg-[#fff4ef] px-4 py-12 sm:px-6 sm:py-20">
+      <section className="bg-sea-light px-4 py-12 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-6xl">
           {others.length > 0 && (
             <>

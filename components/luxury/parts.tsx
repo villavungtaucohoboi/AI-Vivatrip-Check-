@@ -111,7 +111,7 @@ export const CREDITS: [string, string, string][] = [
 ];
 function Footer() {
   return (
-    <footer className="bg-[#2b1512] px-5 pb-28 pt-10 text-white sm:px-6 sm:pb-10">
+    <footer className="bg-sea px-5 pb-28 pt-10 text-white sm:px-6 sm:pb-10">
       <div className="mx-auto grid max-w-6xl gap-6 sm:grid-cols-[1.2fr_1fr] sm:items-end">
         <div>
           {/* eslint-disable-next-line @next/next/no-img-element */}

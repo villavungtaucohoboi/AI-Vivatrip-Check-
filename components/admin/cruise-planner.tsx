@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CalendarDays, Copy, ExternalLink, Eye, EyeOff, ImagePlus, Loader2, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
+import { CruiseSheet } from "@/components/admin/cruise-sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { COVER_DIR, MAX_PERCENT, newTour, samePrice, withPercent, settleDates, typedDate, type Extras, type PlanMonths, type PlanTour, type Price } from "@/lib/cruise-plan-core";
@@ -25,7 +26,7 @@ export interface StockTour {
   /** Giá gốc */
   price: Price;
 }
-type Doc = Extras & { months: PlanMonths };
+export type Doc = Extras & { months: PlanMonths };
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const without = <T,>(o: Record<string, T>, k: string) => Object.fromEntries(Object.entries(o).filter(([x]) => x !== k)) as Record<string, T>;
 const show = (n: number | null) => (n ? new Intl.NumberFormat("vi-VN").format(n) : "");
@@ -102,6 +103,7 @@ export function CruisePlanner({ rev: rev0, start0, stock, start }: { rev: string
   const [saved, setSaved] = useState(start0);
   const [doc, setDoc] = useState(start0);
   const [m, setM] = useState(start);
+  const [sheet, setSheet] = useState(true);
   const [picking, setPicking] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -207,6 +209,27 @@ export function CruisePlanner({ rev: rev0, start0, stock, start }: { rev: string
 
   return (
     <>
+      <div role="group" aria-label="Kiểu xem" className="mt-5 inline-flex rounded-xl border border-border bg-white p-1">
+        {([[true, "Bảng tổng"], [false, "Từng tháng"]] as const).map(([v, t]) => (
+          <button key={t} type="button" aria-pressed={sheet === v} onClick={() => setSheet(v)} className={cn("h-10 rounded-lg px-5 text-sm font-semibold", sheet === v ? "bg-teal-dark text-white" : "text-ink hover:text-teal-dark")}>{t}</button>
+        ))}
+      </div>
+      {sheet ? (
+        <CruiseSheet
+          doc={doc}
+          setDoc={setDoc}
+          months={months}
+          stock={stock}
+          nameOf={nameOf}
+          changed={[...dirty, ...dirtyPct]}
+          onOpen={(x) => {
+            open(x);
+            setSheet(false);
+            window.scrollTo({ top: 0 });
+          }}
+        />
+      ) : (
+      <div className="max-w-3xl">
       <div role="group" aria-label="Chọn tháng" className="mt-5 grid grid-cols-5 gap-2">
         {months.map((x) => (
           <button
@@ -434,6 +457,8 @@ export function CruisePlanner({ rev: rev0, start0, stock, start }: { rev: string
           <Button type="button" variant="outline" className="w-full border-dashed border-teal text-teal-dark" onClick={() => setAdding(true)}><Plus className="h-4 w-4" /> Thêm tour vào tháng {num(m)}</Button>
         )}
       </div>
+      </div>
+      )}
 
       {isDirty && (
         <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 mt-5 flex items-center gap-2 rounded-2xl border border-border bg-white p-3 shadow-float sm:bottom-4">

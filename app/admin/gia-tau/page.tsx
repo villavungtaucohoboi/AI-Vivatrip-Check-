@@ -22,7 +22,7 @@ export default async function CruisePlanPage() {
   }
   const stock: StockTour[] = OPTIONS.map((o) => ({ slug: o.slug, family: familyOf(o), name: o.name, ship: o.ship, duration: o.duration, flight: flightOf(o).text, img: o.cover.src, images: imagesOf(o).map((x) => ({ src: x.src, alt: x.alt })), price: basePrice(o) }));
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6">
+    <div className="mx-auto max-w-[1480px] px-4 py-6">
       <Link href="/admin/products" className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink">
         <ArrowLeft className="h-4 w-4" /> Quản lý sản phẩm
       </Link>

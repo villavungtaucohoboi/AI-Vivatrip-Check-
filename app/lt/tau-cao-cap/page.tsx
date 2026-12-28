@@ -40,7 +40,7 @@ export default async function LuxuryCruisePage() {
           <div className="mt-4 grid gap-5 sm:mt-6 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
             {tours.map((t) => <TourCard key={t.o.slug} t={t} />)}
           </div>
-          <p className="mt-6 rounded-2xl bg-teal-light p-4 text-[15px] leading-relaxed text-ink">
+          <p className="mt-6 rounded-2xl bg-white p-4 text-[15px] leading-relaxed text-ink">
             {empty ? `Lịch tàu tháng ${Number(m.slice(5))} đang được cập nhật thêm.` : "Chưa thấy ngày hoặc hành trình phù hợp?"}{" "}
             <a href={ZALO} target="_blank" rel="noopener noreferrer" className="font-bold text-teal-dark underline">Nhắn Zalo</a> để VivaTrip tìm chuyến theo ngày bạn muốn đi.
           </p>
@@ -50,10 +50,10 @@ export default async function LuxuryCruisePage() {
   });
   return (
     <Shell>
-      <header className="relative isolate flex min-h-[46svh] flex-col overflow-hidden bg-[#2b1512] text-white sm:min-h-[50vh]">
+      <header className="relative isolate flex min-h-[46svh] flex-col overflow-hidden bg-sea text-white sm:min-h-[50vh]">
         <div className="absolute inset-0 -z-10 overflow-hidden">
           <Photo i={IMG.genting} eager sizes="100vw" className="qs-kenburns object-[62%_60%]" />
-          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(25,10,8,.5)_0%,rgba(25,10,8,0)_30%,rgba(43,21,18,.35)_58%,rgba(43,21,18,.92)_100%)]" />
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(6,24,42,.5)_0%,rgba(6,24,42,0)_30%,rgba(11,42,69,.35)_58%,rgba(11,42,69,.92)_100%)]" />
         </div>
         <div className="mx-auto w-full max-w-6xl px-5 pt-5 sm:px-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -67,7 +67,7 @@ export default async function LuxuryCruisePage() {
 
       <MonthTours months={months} />
 
-      <section className="mt-12 bg-[#fff4ef] px-4 py-12 sm:px-6 sm:py-20">
+      <section className="bg-white px-4 py-12 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-6xl">
           <Heading kicker="Trên du thuyền" title="Vì sao nên đi bằng tàu" center />
           <div className="mt-8 grid grid-cols-2 gap-x-3.5 gap-y-7 sm:mt-12 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-10">

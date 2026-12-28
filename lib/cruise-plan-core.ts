@@ -252,3 +252,18 @@ export function typedDate(text: string, year: string): string | null {
   const iso = `${y.length === 2 ? `20${y}` : y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
   return realDate(iso) ? iso : null;
 }
+/** Các ngày của 1 tháng, viết gọn trong bảng tổng: "6, 13, 20?" (? = dự kiến) */
+export const datesText = (l: PlanDate[], m: string) =>
+  l.filter((d) => d.date).map((d) => `${Number(d.date.slice(8))}${d.date.startsWith(m) ? "" : `/${Number(d.date.slice(5, 7))}`}${d.firm ? "" : "?"}`).join(", ");
+/** Đọc ngược lại "6, 13, 20?" hoặc "6/3; 13/4". Sai 1 ngày → null */
+export function typedDates(text: string, m: string, old: PlanDate[] = []): PlanDate[] | null {
+  const out = new Map<string, PlanDate>();
+  for (const x of text.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean)) {
+    const maybe = x.endsWith("?");
+    const s = x.replace(/\s*\?$/, "");
+    const date = typedDate(/^\d{1,2}$/.test(s) ? `${s}/${m.slice(5)}` : s, m.slice(0, 4));
+    if (!date) return null;
+    out.set(date, { ...old.find((d) => d.date === date), date, firm: !maybe });
+  }
+  return [...out.values()].sort((a, b) => a.date.localeCompare(b.date));
+}

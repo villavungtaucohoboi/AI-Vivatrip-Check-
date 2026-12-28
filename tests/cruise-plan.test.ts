@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { backOf, basePrice, cleanExtras, cleanMonths, defaultMonth, fullPlan, hidePrices, newTour, normalize, settleDates, typedDate, toursOfMonth, NO_EXTRAS } from "@/lib/cruise-plan-core";
+import { backOf, basePrice, cleanExtras, cleanMonths, defaultMonth, fullPlan, hidePrices, newTour, normalize, settleDates, datesText, typedDate, typedDates, toursOfMonth, NO_EXTRAS } from "@/lib/cruise-plan-core";
 import { DEPARTURES, IMG, MONTHS, OPTIONS, optionOf, thumb } from "@/lib/luxury-cruises";
 
 const NAV = "navigator-of-the-seas";
@@ -140,4 +140,12 @@ test("ảnh cắt từ ảnh ghép không bị phóng to: không làm ảnh bìa
 test("gõ ngày đi bằng tay", () => {
   for (const x of ["15/6", "15/06/2027", "15-6-27", "15.06", "1506", "15062027", " 15 6 "]) assert.equal(typedDate(x, "2027"), "2027-06-15", x);
   for (const x of ["", "15", "31/6", "15/13", "15/6/2", "abc", "0/6"]) assert.equal(typedDate(x, "2027"), null, x);
+});
+test("ngày đi trong bảng tổng: gõ gọn nhiều ngày, giữ dự kiến", () => {
+  const l = typedDates("20?, 6;13/3 , 6", "2027-03")!;
+  assert.deepEqual(l, [{ date: "2027-03-06", firm: true }, { date: "2027-03-13", firm: true }, { date: "2027-03-20", firm: false }]);
+  assert.equal(datesText(l, "2027-03"), "6, 13, 20?");
+  assert.deepEqual(typedDates("", "2027-03"), []);
+  assert.equal(typedDates("10/4", "2027-03")![0].date, "2027-04-10");
+  for (const x of ["32", "6, abc", "31/4"]) assert.equal(typedDates(x, "2027-03"), null, x);
 });

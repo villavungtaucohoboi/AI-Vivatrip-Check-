@@ -19,6 +19,7 @@ Trang mẫu đã được duyệt: `https://baogia.vivatrip.vn/tau-cao-cap`. Là
 |---|---|
 | `lib/luxury-cruises.ts` | Toàn bộ nội dung: ảnh `IMG`, tour `OPTIONS`, ngày đi mẫu `DEPARTURES`, `MONTHS`, chính sách `POLICY`. Sửa giá / ngày / chữ ở đây. |
 | `/admin/gia-tau` trên check.vivatrip.vn | Admin tự **xếp tour, ngày đi, giá cho từng tháng**. Lưu ở R2 `cau-hinh/tour-tau.json` và **thay hẳn** lịch mẫu trong code của tháng đã lưu: khi người dùng nhờ đổi ngày / giá, tháng nào Admin đã lưu thì phải sửa ở đây. Giá: `prices` là giá chung mọi tháng, tháng nào tắt đồng bộ thì có `own` riêng. Tên chuyến (`names`) và ảnh bìa Admin đổi cũng nằm ở đây (`covers`, ảnh tải lên ở `anh.vivatrip.vn/tau-bia/`), dùng chung mọi tháng. Lõi: `lib/cruise-plan-core.ts`. |
+| `components/admin/cruise-sheet.tsx` | Bảng tổng kiểu Excel trong Admin (tour × tháng), mở mặc định |
 | `app/lt/tau-cao-cap/page.tsx` | Trang chính (ảnh bìa, chọn tháng, thẻ tour) |
 | `app/lt/tau-cao-cap/[pa]/page.tsx` | Trang chi tiết 1 phương án |
 | `components/luxury/parts.tsx` | Mảnh dùng chung, thanh Gọi / Zalo, chân trang, ghi nguồn ảnh |
@@ -39,7 +40,7 @@ Thêm **trang du thuyền mới** (link riêng): tách dữ liệu ra file riên
 - Đối chiếu file nguồn: ngày trong tuần, ngày về, số đêm, giờ bay, visa đúng nước. Kiểm tra hạn thanh toán của chuyến sắp đi.
 
 ## Thiết kế
-- Tông chủ đạo theo logo: san hô `teal` #EF4F58 → cam `coral`, nền trắng xen hồng nhạt `#fff4ef`, chân trang nâu đậm. Logo trắng đặt thẳng lên ảnh, không đóng khung.
+- Tông: xanh biển đêm `sea` (#0B2A45), nền xen `sea-light`, điểm nhấn san hô `teal` #EF4F58 → cam `coral` theo logo. Thẻ tour phải thấy ngay con tàu: tên tàu to trên ảnh, bìa phong cảnh thì lồng thêm ảnh tàu (`SHIPS`, `SCENIC` trong `tour-card.tsx`). Logo trắng đặt thẳng lên ảnh, không đóng khung.
 - Chữ: `lx-serif` cho tiêu đề, `lx-script` cho chữ bay bướm. Hiệu ứng `qs-rv`, `qs-kenburns` (cần bọc `Shell`).
 - Đẹp cả điện thoại lẫn máy tính. Chữ trên ảnh bìa không đè lên thân tàu.
 

@@ -31,6 +31,12 @@ const config: Config = {
           DEFAULT: "#D42A2A",
           light: "#FFE9E7",
         },
+        // Xanh biển đêm — trang du thuyền
+        sea: {
+          DEFAULT: "#0B2A45",
+          mid: "#14607F",
+          light: "#EAF4F8",
+        },
         // Cam san hô — nhãn chiết khấu
         coral: {
           DEFAULT: "#EE8A3C",
