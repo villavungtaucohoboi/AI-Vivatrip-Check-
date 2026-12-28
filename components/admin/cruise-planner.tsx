@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Copy, ExternalLink, Eye, EyeOff, ImagePlus, Loader2, Plus, Trash2, X } from "lucide-react";
+import { CalendarDays, Copy, ExternalLink, Eye, EyeOff, ImagePlus, Loader2, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { COVER_DIR, MAX_PERCENT, newTour, samePrice, withPercent, settleDates, type Extras, type PlanMonths, type PlanTour, type Price } from "@/lib/cruise-plan-core";
+import { COVER_DIR, MAX_PERCENT, newTour, samePrice, withPercent, settleDates, typedDate, type Extras, type PlanMonths, type PlanTour, type Price } from "@/lib/cruise-plan-core";
 import { R2_PUBLIC_URL } from "@/lib/img-url";
 import { thumb } from "@/lib/luxury-cruises";
 import { r2Presign, r2Put, shrinkImage } from "@/lib/r2-upload";
@@ -33,6 +33,56 @@ const read = (s: string) => Number(s.replace(/\D/g, "")) || null;
 const num = (m: string) => Number(m.slice(5));
 const small = (src: string) => thumb({ src, alt: "" });
 
+const vn = (iso: string) => iso.split("-").reverse().join("/");
+
+/** Ô ngày: gõ tay thoải mái, gõ xong (Enter hoặc rời ô) mới nhận; hoặc chọn bằng lịch */
+function DateBox({ value, month, months, onPick }: { value: string; month: string; months: string[]; onPick: (iso: string) => void }) {
+  const [text, setText] = useState(vn(value));
+  const [bad, setBad] = useState("");
+  const cal = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    setText(vn(value));
+    setBad("");
+  }, [value]);
+  const last = months[months.length - 1];
+
+  function done() {
+    const iso = text.trim() ? typedDate(text, month.slice(0, 4)) : "";
+    if (iso === null) return setBad("Ngày chưa đúng. Gõ ngày/tháng, ví dụ 15/6.");
+    if (iso && !months.includes(iso.slice(0, 7))) return setBad(`Chỉ nhận ngày từ tháng ${num(months[0])} đến tháng ${num(last)}/${last.slice(0, 4)}.`);
+    setBad("");
+    setText(vn(iso));
+    if (iso !== value) onPick(iso);
+  }
+  return (
+    <div className="min-w-0 flex-1">
+      <div className="relative">
+        <Input
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            setBad("");
+          }}
+          onBlur={done}
+          onKeyDown={(e) => e.key === "Enter" && done()}
+          inputMode="numeric"
+          autoComplete="off"
+          maxLength={12}
+          aria-label="Ngày đi"
+          aria-invalid={!!bad}
+          placeholder={`Ví dụ 15/${num(month)}`}
+          className="pr-12"
+        />
+        <input ref={cal} type="date" tabIndex={-1} aria-hidden min={value && !value.startsWith(month) ? `${months[0]}-01` : `${month}-01`} max={`${last}-31`} value={value} onChange={(e) => e.target.value && onPick(e.target.value)} className="pointer-events-none absolute bottom-0 right-0 h-px w-px opacity-0" />
+        <button type="button" aria-label="Mở lịch chọn ngày" onClick={() => cal.current?.showPicker()} className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-xl text-ink">
+          <CalendarDays className="h-4 w-4" />
+        </button>
+      </div>
+      {bad && <p role="alert" className="mt-1 text-sm font-medium text-teal-dark">{bad}</p>}
+    </div>
+  );
+}
+
 /** Thu nhỏ rồi tải ảnh bìa lên kho ảnh, trả link ảnh (kèm bản nhỏ "_t") */
 async function uploadCover(slug: string, file: File): Promise<string> {
   const [big, tiny] = await Promise.all([shrinkImage(file, 1920, 0.82), shrinkImage(file, 720, 0.78)]);
@@ -57,7 +107,6 @@ export function CruisePlanner({ rev: rev0, start0, stock, start }: { rev: string
   const [adding, setAdding] = useState(false);
   const [copying, setCopying] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const typing = useRef(false);
   const months = Object.keys(start0.months).sort();
   const last = months[months.length - 1];
   const plan = doc.months;
@@ -294,26 +343,15 @@ export function CruisePlanner({ rev: rev0, start0, stock, start }: { rev: string
                 {t.dates.map((d, i) => {
                   const set = (v: Partial<typeof d>) => edit(t.slug, (x) => ({ ...x, dates: x.dates.map((y, j) => (j === i ? { ...y, ...v } : y)) }));
                   return (
-                    <div key={i} className="flex items-center gap-2">
-                      <Input
-                        type="date"
-                        aria-label="Ngày đi"
-                        // Lịch mở ở tháng đang xem, chọn được tới hết tháng cuối
-                        min={d.date && !d.date.startsWith(m) ? `${months[0]}-01` : `${m}-01`}
-                        max={`${last}-31`}
+                    <div key={i} className="flex items-start gap-2">
+                      <DateBox
                         value={d.date}
-                        onKeyDown={() => (typing.current = true)}
-                        onPointerDown={() => (typing.current = false)}
-                        onChange={(e) => {
-                          set({ date: e.target.value });
-                          // Đang gõ tay thì chờ gõ xong (rời ô) mới chuyển tháng
-                          if (!typing.current) settle(e.target.value, t.slug);
+                        month={m}
+                        months={months}
+                        onPick={(date) => {
+                          set({ date });
+                          settle(date, t.slug);
                         }}
-                        onBlur={(e) => {
-                          typing.current = false;
-                          settle(e.target.value, t.slug);
-                        }}
-                        className="min-w-0 flex-1 px-2.5"
                       />
                       <select aria-label="Tình trạng ngày đi" value={d.firm ? "1" : ""} onChange={(e) => set({ firm: !!e.target.value })} className="h-11 rounded-xl border border-border bg-white px-2 text-sm text-ink">
                         <option value="1">Đã chốt</option>
@@ -325,7 +363,7 @@ export function CruisePlanner({ rev: rev0, start0, stock, start }: { rev: string
                 })}
               </div>
               <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => edit(t.slug, (x) => ({ ...x, dates: [...x.dates, { date: "", firm: true }] }))}><Plus className="h-4 w-4" /> Thêm ngày đi</Button>
-              <p className="mt-1.5 text-sm text-ink-muted">Chọn ngày của tháng khác thì tour tự nhảy sang tháng đó.</p>
+              <p className="mt-1.5 text-sm text-ink-muted">Gõ ngày/tháng, ví dụ 15/6, hoặc bấm hình lịch để chọn. Ngày của tháng khác thì tour tự nhảy sang tháng đó.</p>
 
               <div className="mt-5 flex items-center justify-between gap-3">
                 <p className="text-sm font-semibold text-ink">{t.own ? `Giá riêng tháng ${num(m)}` : "Giá chung"} (đồng / người)</p>

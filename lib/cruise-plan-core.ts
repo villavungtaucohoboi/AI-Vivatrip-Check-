@@ -244,3 +244,11 @@ export function settleDates(plan: PlanMonths): PlanMonths {
     }
   return out;
 }
+/** Ngày gõ tay → "2027-06-15". Nhận 15/6, 15-06-27, 15/06/2027, 1506, 15062027; thiếu năm thì lấy `year`. Sai → null */
+export function typedDate(text: string, year: string): string | null {
+  const s = text.trim();
+  const [, d, m, y = year] = s.match(/^(\d{2})(\d{2})(\d{4}|\d{2})?$/) ?? s.match(/^(\d{1,2})[\s/.-]+(\d{1,2})(?:[\s/.-]+(\d{4}|\d{2}))?$/) ?? [];
+  if (!d) return null;
+  const iso = `${y.length === 2 ? `20${y}` : y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
+  return realDate(iso) ? iso : null;
+}

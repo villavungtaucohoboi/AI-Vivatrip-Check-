@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { backOf, basePrice, cleanExtras, cleanMonths, defaultMonth, fullPlan, hidePrices, newTour, normalize, settleDates, toursOfMonth, NO_EXTRAS } from "@/lib/cruise-plan-core";
+import { backOf, basePrice, cleanExtras, cleanMonths, defaultMonth, fullPlan, hidePrices, newTour, normalize, settleDates, typedDate, toursOfMonth, NO_EXTRAS } from "@/lib/cruise-plan-core";
 import { DEPARTURES, IMG, MONTHS, OPTIONS, optionOf, thumb } from "@/lib/luxury-cruises";
 
 const NAV = "navigator-of-the-seas";
@@ -136,4 +136,8 @@ test("ảnh cắt từ ảnh ghép không bị phóng to: không làm ảnh bìa
       if (rest.some((x) => x.small)) assert.ok(rest.length >= (big ? 3 : 2), `${o.slug}: ${d.title}`);
     }
   }
+});
+test("gõ ngày đi bằng tay", () => {
+  for (const x of ["15/6", "15/06/2027", "15-6-27", "15.06", "1506", "15062027", " 15 6 "]) assert.equal(typedDate(x, "2027"), "2027-06-15", x);
+  for (const x of ["", "15", "31/6", "15/13", "15/6/2", "abc", "0/6"]) assert.equal(typedDate(x, "2027"), null, x);
 });
