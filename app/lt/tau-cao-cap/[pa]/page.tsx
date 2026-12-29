@@ -25,6 +25,9 @@ export default async function LuxuryCruiseDetail(p: P) {
   const { when, dayLabel, extra } = schedule(r);
   const pdf = <PdfButtons path={`${BASE}/${o.slug}/pdf?${month ? `thang=${Number(month.slice(5))}&` : ""}v=${r.v}`} file={pdfName(o, month)} />;
   const policy = o.policy ?? POLICY;
+  const fly = flightOf(o);
+  const known = o.cabins.flatMap((c) => c.price || []);
+  const from = t?.price ?? (known.length ? Math.min(...known) : null);
   const facts: { I: typeof MapPin; k: string; v: string; s?: string }[] = [
     { I: MapPin, k: "Khởi hành từ", v: cityOf(o), s: o.start },
     { I: CalendarDays, k: "Ngày đi", v: when, s: extra },
@@ -55,7 +58,20 @@ export default async function LuxuryCruiseDetail(p: P) {
             <MapPin className="h-4 w-4 text-sand" />
             {o.route.map((r, i) => <span key={i}>{i > 0 && <span className="mr-2 text-white/60">→</span>}{r}</span>)}
           </p>
-          <div className="mt-5">{pdf}</div>
+          <div className="mt-5 flex flex-col gap-5 border-t border-white/25 pt-5 sm:flex-row sm:items-end sm:justify-between">
+            <a href="#gia" className="block w-fit">
+              <span className="block text-[14.5px] font-semibold text-white/90">{from ? `${t?.ref ? "Giá tham khảo từ" : "Giá từ"}` : o.city ? "Giá vé tàu" : "Giá trọn gói"}</span>
+              <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
+                <b className="lx-serif text-[36px] leading-tight sm:text-[46px]">{from ? vndK(from) : "Liên hệ"}</b>
+                {from && <span className="text-[16px] font-semibold">/người</span>}
+              </span>
+              <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[14.5px] font-bold">
+                <span className={fly.ok ? "text-[#8fe3b4]" : "text-[#ffc38a]"}>{fly.text}</span>
+                <span className="underline underline-offset-4">Xem giá từng cabin</span>
+              </span>
+            </a>
+            {pdf}
+          </div>
         </div>
       </header>
 
