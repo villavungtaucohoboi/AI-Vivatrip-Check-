@@ -22,6 +22,7 @@ Trang mẫu đã được duyệt: `https://baogia.vivatrip.vn/tau-cao-cap`. Là
 | `components/admin/cruise-sheet.tsx` | Bảng tổng kiểu Excel trong Admin (tour × tháng), mở mặc định |
 | `app/lt/tau-cao-cap/page.tsx` | Trang chính (ảnh bìa, chọn tháng, thẻ tour) |
 | `app/lt/tau-cao-cap/[pa]/page.tsx` | Trang chi tiết 1 phương án |
+| `app/lt/tau-cao-cap/[pa]/in` + `pdf` | File PDF khách tải / chia sẻ (khổ dọc 540×960, dưới ~1 MB). `in/page.tsx` là bản in, `pdf/route.ts` nén ảnh rồi in. Thêm mục mới vào trang chi tiết thì thêm cả ở bản in. Thử tại máy: `CHROMIUM_PATH=/opt/pw-browsers/chromium CHROMIUM_ARGS=--no-proxy-server`. |
 | `components/luxury/parts.tsx` | Mảnh dùng chung, thanh Gọi / Zalo, chân trang, ghi nguồn ảnh |
 | `public/tau/` | Ảnh `<tên>.webp` + bản nhỏ `<tên>_t.webp` |
 | `lib/route-guard.ts` | Link ngắn `/tau-cao-cap`, chuyển từ check sang baogia, `isCustomerPath` (ẩn thanh công cụ nội bộ) |

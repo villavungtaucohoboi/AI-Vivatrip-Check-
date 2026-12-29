@@ -30,13 +30,16 @@ export function TourBar({ o, month }: { o: CruiseOption; month?: string }) {
 const SHIPS: Record<string, CruiseImage> = { "Genting Dream": IMG.genting, "Star Voyager": IMG.voyager, "Star Navigator": IMG.snArt, "Navigator of the Seas": IMG.navHero, "Royal Princess": IMG.rpDeck };
 const SCENIC = [IMG.gardens, IMG.penangArt, IMG.hkJunk, IMG.miyako, IMG.glacier].map((x) => x.src);
 
+/** Ảnh tàu cần lồng thêm; undefined = ảnh bìa đã là con tàu */
+export const shipInset = (o: CruiseOption) => (SCENIC.includes(o.cover.src) ? SHIPS[o.ship] : undefined);
+
 /** Thẻ tour: con tàu, số ngày đêm, hải trình, ngày đi, điểm tham quan, giá / người và đã gồm vé máy bay hay chưa */
 export function TourCard({ t }: { t: MonthTour }) {
   const { o, month, dates, price, ref } = t;
   const firm = dates.filter((d) => d.firm);
   const maybe = dates.filter((d) => !d.firm);
   const fly = flightOf(o);
-  const ship = SCENIC.includes(o.cover.src) ? SHIPS[o.ship] : undefined;
+  const ship = shipInset(o);
   return (
     <Link href={`${BASE}/${o.slug}?thang=${Number(month.slice(5))}`} className="group flex flex-col overflow-hidden rounded-3xl bg-white shadow-[0_22px_50px_-22px_rgba(11,42,69,0.55)] transition-transform duration-300 hover:-translate-y-1">
       <div className="relative aspect-[4/3] overflow-hidden bg-sea">

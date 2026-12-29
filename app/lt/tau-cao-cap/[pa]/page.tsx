@@ -3,34 +3,10 @@ import { notFound } from "next/navigation";
 import { BadgeCheck, CalendarDays, MapPin, Moon, Plane, Ship } from "lucide-react";
 import { Heading, List, Meals, Photo, PriceNote, Shell, ZALO } from "@/components/luxury/parts";
 import { BASE, TourBar, TourCard } from "@/components/luxury/tour-card";
-import { MONTHS, POLICY, cityOf, flightOf, optionOf, thumb, vndK } from "@/lib/luxury-cruises";
-import { getPlan } from "@/lib/cruise-plan";
-import { addDays, backOf, customize, toursOfMonth, type PlanDate } from "@/lib/cruise-plan-core";
-import { todayVN } from "@/lib/tour-utils";
+import { POLICY, cityOf, flightOf, thumb, vndK } from "@/lib/luxury-cruises";
+import { PdfButtons } from "@/components/luxury/pdf-buttons";
 import { cn } from "@/lib/utils";
-
-type P = { params: Promise<{ pa: string }>; searchParams: Promise<{ thang?: string; di?: string }> };
-
-const dm = (s: string) => `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}`;
-
-/** Tour theo tháng khách đã chọn (?thang=3; link cũ dùng ?di=2027-03-06). Không có tháng → lấy tháng gần nhất còn tour này. */
-async function load({ params, searchParams }: P) {
-  const { pa } = await params;
-  const q = await searchParams;
-  const base = optionOf(pa);
-  if (!base) return null;
-  const today = todayVN();
-  const { plan, extras } = await getPlan();
-  const all = MONTHS.flatMap((m) => toursOfMonth(m, plan, today, extras));
-  const want = MONTHS.find((m) => (q.thang ? Number(m.slice(5)) === Number(q.thang) : q.di?.startsWith(m)));
-  const mine = all.filter((t) => t.o.slug === pa);
-  const t = mine.find((x) => x.month === want) ?? mine.find((x) => x.dates.length) ?? mine[0];
-  // Admin đã gỡ tour khỏi mọi tháng: link cũ vẫn mở được lịch trình nhưng không hiện giá
-  const o = t?.o ?? { ...customize(base, extras), priceNotes: [], cabins: base.cabins.map((c) => ({ ...c, price: undefined, single: undefined })) };
-  const others = all.filter((x, i) => x.o.slug !== pa && (t ? x.month === t.month : all.findIndex((y) => y.o.slug === x.o.slug) === i)).slice(0, 3);
-  return { o, t, others };
-}
-const range = (o: Parameters<typeof backOf>[0], d: PlanDate[]) => (d.length === 1 ? `${dm(d[0].date).slice(0, 5)} – ${dm(backOf(o, d[0].date))}` : `${d.map((x) => dm(x.date).slice(0, 5)).join(", ")}/${d[0].date.slice(0, 4)}`);
+import { load, pdfName, range, schedule, type P } from "./load";
 
 export async function generateMetadata(p: P): Promise<Metadata> {
   const r = await load(p);
@@ -46,18 +22,12 @@ export default async function LuxuryCruiseDetail(p: P) {
   if (!r) notFound();
   const { o, t, others } = r;
   const month = t?.month;
-  const dates = t?.dates ?? [];
-  const firm = dates.filter((d) => d.firm);
-  const maybe = dates.filter((d) => !d.firm);
-  const when = !dates.length ? "VivaTrip báo theo lịch tàu" : firm.length ? range(o, firm) : `${range(o, maybe)} (dự kiến)`;
-  // Ngày ghi ở từng ngày trong lịch trình: chỉ khi tháng này có đúng 1 ngày đi
-  const main = firm.length ? firm : dates;
-  const only = main.length === 1 ? main[0].date : null;
-  const dayLabel = (i: number) => (!only ? null : only === o.from && o.days[i].date ? o.days[i].date : dm(addDays(only, i)).slice(0, 5));
+  const { when, dayLabel, extra } = schedule(r);
+  const pdf = <PdfButtons path={`${BASE}/${o.slug}/pdf?${month ? `thang=${Number(month.slice(5))}&` : ""}v=${r.v}`} file={pdfName(o, month)} />;
   const policy = o.policy ?? POLICY;
   const facts: { I: typeof MapPin; k: string; v: string; s?: string }[] = [
     { I: MapPin, k: "Khởi hành từ", v: cityOf(o), s: o.start },
-    { I: CalendarDays, k: "Ngày đi", v: when, s: firm.length && maybe.length ? `Dự kiến thêm ${maybe.map((d) => dm(d.date).slice(0, 5)).join(", ")}` : undefined },
+    { I: CalendarDays, k: "Ngày đi", v: when, s: extra },
     { I: Moon, k: "Thời gian", v: o.duration },
     { I: Ship, k: "Du thuyền", v: `${o.ship} · 5 sao` },
     { I: Plane, k: "Hàng không", v: o.air, s: o.city ? undefined : flightOf(o).text },
@@ -85,6 +55,7 @@ export default async function LuxuryCruiseDetail(p: P) {
             <MapPin className="h-4 w-4 text-sand" />
             {o.route.map((r, i) => <span key={i}>{i > 0 && <span className="mr-2 text-white/60">→</span>}{r}</span>)}
           </p>
+          <div className="mt-5">{pdf}</div>
         </div>
       </header>
 
@@ -206,6 +177,10 @@ export default async function LuxuryCruiseDetail(p: P) {
               <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed text-ink-muted">{(l as string[]).map((x) => <li key={x}>{x}</li>)}</ul>
             </details>
           ))}
+        </div>
+        <div className="mx-auto mt-8 flex max-w-6xl flex-wrap items-center justify-between gap-4 rounded-3xl bg-sea p-5 text-white sm:p-7">
+          <p className="lx-serif text-[22px] font-bold leading-snug sm:text-[26px]">Lưu lịch trình này về máy<span className="mt-1 block font-sans text-[14.5px] font-normal text-white/85">File PDF nhẹ, xem được cả khi không có mạng, gửi người thân qua Zalo.</span></p>
+          {pdf}
         </div>
       </section>
 
