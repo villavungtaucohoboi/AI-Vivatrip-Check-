@@ -7,6 +7,19 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
+/** Bung Chromium 1 lần cho mỗi máy chủ: nhiều khách bấm cùng lúc mà bung chồng nhau thì mở trình duyệt bị lỗi */
+let ready: Promise<string> | undefined;
+const chromePath = () => (ready ??= chromium.executablePath().catch((e) => { ready = undefined; throw e; }));
+
+async function openBrowser() {
+  const executablePath = process.env.CHROMIUM_PATH || (await chromePath());
+  const launch = () => puppeteer.launch({ executablePath, args: [...chromium.args, ...(process.env.CHROMIUM_ARGS ?? "").split(" ").filter(Boolean)], headless: true });
+  return launch().catch(async () => {
+    await new Promise((r) => setTimeout(r, 1500));
+    return launch();
+  });
+}
+
 /** Cắt đúng khung và nén JPEG: Chromium giữ nguyên JPEG trong PDF, còn webp thì bung ra rất nặng */
 async function lighten() {
   await document.fonts.ready;
@@ -53,8 +66,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ pa: stri
   // Link cũ hoặc giá đã đổi → chuyển sang bản mới nhất
   if (url.search !== `?${q}`) return new Response(null, { status: 307, headers: { Location: `/lt/tau-cao-cap/${o.slug}/pdf?${q}`, "Cache-Control": "public, max-age=0, s-maxage=60" } });
 
-  const executablePath = process.env.CHROMIUM_PATH || (await chromium.executablePath());
-  const browser = await puppeteer.launch({ executablePath, args: [...chromium.args, ...(process.env.CHROMIUM_ARGS ?? "").split(" ").filter(Boolean)], headless: true });
+  const browser = await openBrowser();
   try {
     const tab = await browser.newPage();
     await tab.setViewport({ width: 540, height: 960 });
