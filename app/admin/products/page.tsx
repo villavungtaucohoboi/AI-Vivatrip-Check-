@@ -46,6 +46,12 @@ export default async function AdminProductsPage() {
                 Tour tàu cao cấp
               </Button>
             </Link>
+            <Link href="/admin/gia-ha-long">
+              <Button variant="outline">
+                <Ship className="h-4 w-4" />
+                Tour Hạ Long – Yên Tử
+              </Button>
+            </Link>
             <Link href="/admin/khoa">
               <Button variant="outline">
                 <KeyRound className="h-4 w-4" />

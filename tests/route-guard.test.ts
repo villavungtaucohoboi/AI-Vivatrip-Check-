@@ -80,13 +80,14 @@ test("tàu cao cấp: check tự chuyển sang baogia, baogia có link ngắn", 
 });
 
 test("chương trình riêng: link ngắn trên baogia, check tự chuyển sang, không mở thêm đường khác", () => {
-  const P = "/star-navigator-20-02-2027";
-  assert.deepEqual(at(QH, P), { action: "rewrite", to: `/lt${P}` });
-  assert.deepEqual(at("check.vivatrip.vn", P), { action: "redirect", to: `https://baogia.vivatrip.vn${P}` });
-  assert.deepEqual(at("check.vivatrip.vn", `/lt${P}`), { action: "redirect", to: `https://baogia.vivatrip.vn${P}` });
-  assert.deepEqual(at(QH, `${P}/khac`), { action: "notfound" });
-  assert.deepEqual(at(QH, "/star-navigator"), { action: "notfound" });
-  assert.equal(isCustomerPath(P), true);
+  for (const P of ["/star-navigator-20-02-2027", "/ha-long-yen-tu-quang-hanh"]) {
+    assert.deepEqual(at(QH, P), { action: "rewrite", to: `/lt${P}` });
+    assert.deepEqual(at("check.vivatrip.vn", P), { action: "redirect", to: `https://baogia.vivatrip.vn${P}` });
+    assert.deepEqual(at("check.vivatrip.vn", `/lt${P}`), { action: "redirect", to: `https://baogia.vivatrip.vn${P}` });
+    assert.deepEqual(at(QH, `${P}/khac`), { action: "notfound" });
+    assert.deepEqual(at(QH, "/star-navigator"), { action: "notfound" });
+    assert.equal(isCustomerPath(P), true);
+  }
 });
 
 test("trang gửi khách không hiện thanh công cụ nội bộ", () => {
