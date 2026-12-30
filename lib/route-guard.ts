@@ -15,9 +15,13 @@ const QUOTE_HOST_ALLOW = [/^\/bg\//, /^\/lt(\/|$)/, /^\/api\/lt\/login$/, /^\/_n
 
 const under = (pathname: string, prefix: string) => pathname === prefix || pathname.startsWith(prefix + "/");
 
+/** Chương trình riêng gửi khách bằng link ngắn trên tên miền báo giá; trang nằm ở /lt/<tên>. Không liệt kê ở trang nào. */
+const SOLO = ["/star-navigator-20-02-2027"];
+const isSolo = (p: string) => SOLO.includes(p.replace(/\/$/, ""));
+
 /** Trang gửi khách: không hiện menu, thanh dưới, chat nội bộ. Gồm cả link ngắn /tau-cao-cap trên trình duyệt. */
 export const isCustomerPath = (p: string) =>
-  p.startsWith("/bg/") || p.startsWith("/lich-trinh/") || /^\/cruises\/[^/]+$/.test(p) || under(p, "/lt") || under(p, "/tau-cao-cap");
+  p.startsWith("/bg/") || p.startsWith("/lich-trinh/") || /^\/cruises\/[^/]+$/.test(p) || under(p, "/lt") || under(p, "/tau-cao-cap") || isSolo(p);
 
 export function decideRoute(
   input: { host: string; pathname: string; search: string; sale: boolean; admin: boolean; lt?: boolean },
@@ -32,6 +36,9 @@ export function decideRoute(
   if (host === "check.vivatrip.vn" && under(pathname.replace(/^\/lt(?=\/)/, ""), "/tau-cao-cap")) {
     return { action: "redirect", to: `https://${quoteHost}${pathname.replace(/^\/lt(?=\/)/, "")}${input.search}` };
   }
+  const solo = pathname.replace(/^\/lt(?=\/)/, "");
+  if (host === "check.vivatrip.vn" && isSolo(solo)) return { action: "redirect", to: `https://${quoteHost}${solo}${input.search}` };
+  if (isQuoteHost && isSolo(pathname)) return { action: "rewrite", to: `/lt${pathname}` };
   if (isQuoteHost && under(pathname, "/tau-cao-cap")) return { action: "rewrite", to: `/lt${pathname}` };
 
   // Danh sách lịch trình (/lt, trang chủ tên miền báo giá) → cần mật khẩu; 1 tour (/lt/<tên>) → mở tự do

@@ -9,12 +9,13 @@ export const ZALO = `https://zalo.me/${HOTLINE}`;
 export const TEL = `tel:${HOTLINE}`;
 export const HOTLINE_TEXT = "0942 988 699";
 
-export function Shell({ children }: { children: React.ReactNode }) {
+/** nguonAnh=false: chương trình riêng, chân trang không có link sang trang tàu cao cấp */
+export function Shell({ children, nguonAnh = true }: { children: React.ReactNode; nguonAnh?: boolean }) {
   return (
     <div className={cn(slideFontVars, "qs-deck lx min-h-dvh !block !max-w-none bg-white !p-0 text-ink")}>
       <SlideReveal />
       {children}
-      <Footer />
+      <Footer nguonAnh={nguonAnh} />
       <ContactBar />
     </div>
   );
@@ -109,7 +110,7 @@ export const CREDITS: [string, string, string][] = [
   ["Marcin Konsek, Basile Morin, Maksym Kozlenko, Moheen Reeyad, PenangLion", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/"],
   ["Quân Chu Hoàng", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0/"],
 ];
-function Footer() {
+function Footer({ nguonAnh }: { nguonAnh: boolean }) {
   return (
     <footer className="bg-sea px-5 pb-28 pt-10 text-white sm:px-6 sm:pb-10">
       <div className="mx-auto grid max-w-6xl gap-6 sm:grid-cols-[1.2fr_1fr] sm:items-end">
@@ -120,7 +121,7 @@ function Footer() {
           <p className="mt-1 text-[14px] text-white/80">71 Trần Đăng Ninh, Hà Đông, Hà Nội</p>
           <p className="text-[14px] text-white/80">Hotline {HOTLINE_TEXT} · info@vivatrip.vn · vivatrip.vn</p>
         </div>
-        <a href="/lt/tau-cao-cap/nguon-anh" className="text-[13px] text-white/60 hover:text-white sm:text-right">Nguồn ảnh</a>
+        {nguonAnh && <a href="/lt/tau-cao-cap/nguon-anh" className="text-[13px] text-white/60 hover:text-white sm:text-right">Nguồn ảnh</a>}
       </div>
     </footer>
   );

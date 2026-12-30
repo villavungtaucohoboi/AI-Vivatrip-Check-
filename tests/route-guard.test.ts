@@ -79,6 +79,16 @@ test("tàu cao cấp: check tự chuyển sang baogia, baogia có link ngắn", 
   assert.deepEqual(at(QH, "/lt/tau-cao-cap"), { action: "next" });
 });
 
+test("chương trình riêng: link ngắn trên baogia, check tự chuyển sang, không mở thêm đường khác", () => {
+  const P = "/star-navigator-20-02-2027";
+  assert.deepEqual(at(QH, P), { action: "rewrite", to: `/lt${P}` });
+  assert.deepEqual(at("check.vivatrip.vn", P), { action: "redirect", to: `https://baogia.vivatrip.vn${P}` });
+  assert.deepEqual(at("check.vivatrip.vn", `/lt${P}`), { action: "redirect", to: `https://baogia.vivatrip.vn${P}` });
+  assert.deepEqual(at(QH, `${P}/khac`), { action: "notfound" });
+  assert.deepEqual(at(QH, "/star-navigator"), { action: "notfound" });
+  assert.equal(isCustomerPath(P), true);
+});
+
 test("trang gửi khách không hiện thanh công cụ nội bộ", () => {
   for (const p of ["/tau-cao-cap", "/tau-cao-cap/genting-dream-tet", "/lt", "/lt/tau-cao-cap", "/lt/dubai-6n5d", "/bg/ABC23456", "/cruises/abc"]) assert.equal(isCustomerPath(p), true, p);
   for (const p of ["/", "/search", "/cruises", "/admin", "/bao-gia", "/tau-khac"]) assert.equal(isCustomerPath(p), false, p);
