@@ -1,42 +1,14 @@
 // File PDF lịch trình tàu cho khách: in trang ./in bằng Chromium, khổ dọc 540×960 để đọc được cả trên điện thoại lẫn máy tính.
-import chromium from "@sparticuz/chromium";
-import puppeteer from "puppeteer-core";
+import { fit, openBrowser } from "../browser";
 import { load, pdfName } from "../load";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-/** Bung Chromium 1 lần cho mỗi máy chủ: nhiều khách bấm cùng lúc mà bung chồng nhau thì mở trình duyệt bị lỗi */
-let ready: Promise<string> | undefined;
-const chromePath = () => (ready ??= chromium.executablePath().catch((e) => { ready = undefined; throw e; }));
-
-async function openBrowser() {
-  const executablePath = process.env.CHROMIUM_PATH || (await chromePath());
-  const launch = () => puppeteer.launch({ executablePath, args: [...chromium.args, ...(process.env.CHROMIUM_ARGS ?? "").split(" ").filter(Boolean)], headless: true });
-  return launch().catch(async () => {
-    await new Promise((r) => setTimeout(r, 1500));
-    return launch();
-  });
-}
-
 /** Cắt đúng khung và nén JPEG: Chromium giữ nguyên JPEG trong PDF, còn webp thì bung ra rất nặng */
 async function lighten() {
   await document.fonts.ready;
-  // Trang tổng quan (hải trình + giá) luôn gọn trong 1 trang
-  const top = document.querySelector<HTMLElement>("[data-vua]");
-  if (top && top.offsetHeight > 860) top.style.zoom = String(860 / top.offsetHeight);
-  // Ngày nhiều chữ tràn trang vài dòng: bớt chiều cao ảnh cho vừa (phần dùng được của 1 trang cao 868px)
-  for (const d of document.querySelectorAll<HTMLElement>("[data-ngay]")) {
-    const over = d.getBoundingClientRect().height - 860;
-    const pics = [...d.querySelectorAll<HTMLElement>("[data-co]")];
-    const big = pics.filter((x) => x.offsetHeight > 200);
-    if (over <= 0 || !big.length) continue;
-    const small = pics.filter((x) => !big.includes(x));
-    const low = small.length ? Math.min(small[0].offsetHeight - 100, over * 0.35) : 0;
-    for (const x of small) x.style.height = `${x.offsetHeight - low}px`;
-    big[0].style.height = `${Math.max(150, big[0].offsetHeight - (over - low))}px`;
-  }
   for (const i of document.querySelectorAll<HTMLImageElement>("img[data-photo]")) {
     await i.decode().catch(() => null);
     const { width: w, height: h } = i.getBoundingClientRect();
@@ -72,6 +44,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ pa: stri
     await tab.setViewport({ width: 540, height: 960 });
     const res = await tab.goto(`${url.origin}/lt/tau-cao-cap/${o.slug}/in?${q}`, { waitUntil: "networkidle0", timeout: 45000 });
     if (!res || res.status() >= 400) return new Response("Không tạo được file", { status: 502 });
+    await tab.evaluate(fit);
     await tab.evaluate(lighten);
     const pdf = await tab.pdf({ preferCSSPageSize: true, printBackground: true });
     return new Response(Buffer.from(pdf), {

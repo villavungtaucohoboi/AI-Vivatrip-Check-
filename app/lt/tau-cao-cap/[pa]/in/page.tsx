@@ -3,10 +3,10 @@ import { Anchor, CalendarDays, Check, MapPin, Moon, Phone, Plane, X } from "luci
 import { HOTLINE_TEXT, TEL, ZALO } from "@/components/luxury/parts";
 import { shipInset } from "@/components/luxury/tour-card";
 import { slideFontVars } from "@/components/quote/slide-fonts";
-import { R2_PUBLIC_URL } from "@/lib/img-url";
-import { POLICY, cityOf, flightOf, vndK, type CruiseImage } from "@/lib/luxury-cruises";
+import { POLICY, cityOf, flightOf, vndK } from "@/lib/luxury-cruises";
 import { cn } from "@/lib/utils";
 import { load, schedule, type P } from "../load";
+import { Pic, embed } from "./pic";
 
 export const metadata = { title: "Lịch trình du thuyền – VivaTrip", robots: { index: false, follow: false } };
 
@@ -19,12 +19,17 @@ const CSS = `
 .pdf-bia { page: bia; width: 540px; height: 960px; overflow: hidden; break-after: page; }
 .pdf-trang { page: trang; width: 468px; }
 .pdf-khoi { break-inside: avoid; }
+/* Bản ảnh (../anh cắt trang này thành từng ảnh) */
+.anh-the { width: 540px; padding: 38px 36px 24px; background: #fff; display: flex; flex-direction: column; }
+.anh-the > .pdf-trang > :first-child { margin-top: 0 !important; padding-top: 0 !important; }
+.anh-chan { margin-top: auto; padding-top: 22px; display: flex; justify-content: space-between; font: 600 16px sans-serif; color: #4F5953; }
+[data-anh] { display: none; }
+.anh-the [data-anh] { display: block; }
+.anh-the [data-link] { display: none; }
 .pdf * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 html, body { padding: 0 !important; min-height: 0 !important; background: #fff !important; }
 body > section, [data-sonner-toaster] { display: none !important; }
 `;
-// eslint-disable-next-line @next/next/no-img-element
-const Pic = ({ i, className }: { i: CruiseImage; className?: string }) => <img data-photo src={i.src} alt={i.alt} className={cn("block h-full w-full object-cover", className)} />;
 const Title = ({ children }: { children: React.ReactNode }) => <h2 className="lx-serif pt-2 text-[31px] font-bold leading-tight text-sea">{children}</h2>;
 const Lines = ({ items, ok }: { items: string[]; ok: boolean }) => (
   <ul className="mt-3 space-y-2.5">
@@ -36,14 +41,6 @@ const Lines = ({ items, ok }: { items: string[]; ok: boolean }) => (
     ))}
   </ul>
 );
-
-/** Ảnh bìa Admin tải lên nằm ở kho ảnh khác tên miền: nhúng thẳng vào trang để nén lại được */
-async function embed(i: CruiseImage): Promise<CruiseImage> {
-  if (!i.src.startsWith(`${R2_PUBLIC_URL}/`)) return i;
-  const res = await fetch(i.src, { signal: AbortSignal.timeout(8000) }).catch(() => null);
-  if (!res?.ok) return i;
-  return { ...i, src: `data:${res.headers.get("content-type") ?? "image/webp"};base64,${Buffer.from(await res.arrayBuffer()).toString("base64")}` };
-}
 
 /** Bản in PDF của lịch trình (khách không mở trực tiếp trang này, xem ../pdf) */
 export default async function CruisePrint(p: P) {
@@ -112,7 +109,7 @@ export default async function CruisePrint(p: P) {
 
         </div>
         {/* Mỗi ngày gọn trong 1 trang: ../pdf thu nhỏ ảnh (data-co) khi ngày đó nhiều chữ */}
-        <div className="break-before-page" />
+        <div data-link className="break-before-page" />
         {o.days.map((d, i) => {
           const big = d.images.find((x) => !x.small);
           const rest = d.images.filter((x) => x !== big).slice(0, 3);
@@ -146,9 +143,10 @@ export default async function CruisePrint(p: P) {
         ))}
         <section className="pdf-khoi mt-9 rounded-3xl bg-sea p-6 text-white">
           <p className="lx-serif text-[27px] font-bold leading-tight">Hỏi giá và giữ chỗ</p>
-          <a href={TEL} className="mt-4 flex h-14 items-center justify-center gap-2.5 rounded-full bg-teal text-[20px] font-bold text-white"><Phone className="h-5 w-5" /> Gọi {HOTLINE_TEXT}</a>
-          <a href={ZALO} className="mt-3 flex h-14 items-center justify-center rounded-full bg-[#0068FF] text-[20px] font-bold text-white">Nhắn Zalo</a>
-          <a href={online} className="mt-3 flex h-14 items-center justify-center rounded-full bg-white text-[18px] font-bold text-sea">Xem bản đầy đủ trên web</a>
+          <p data-anh className="mt-3 text-[19px] leading-snug">Gọi hoặc nhắn Zalo<b className="lx-serif block text-[38px] leading-tight">{HOTLINE_TEXT}</b></p>
+          <a data-link href={TEL} className="mt-4 flex h-14 items-center justify-center gap-2.5 rounded-full bg-teal text-[20px] font-bold text-white"><Phone className="h-5 w-5" /> Gọi {HOTLINE_TEXT}</a>
+          <a data-link href={ZALO} className="mt-3 flex h-14 items-center justify-center rounded-full bg-[#0068FF] text-[20px] font-bold text-white">Nhắn Zalo</a>
+          <a data-link href={online} className="mt-3 flex h-14 items-center justify-center rounded-full bg-white text-[18px] font-bold text-sea">Xem bản đầy đủ trên web</a>
           <p className="mt-4 text-[15px] leading-relaxed text-white/85">Công ty Cổ phần Xây dựng và Du lịch Viva<br />71 Trần Đăng Ninh, Hà Đông, Hà Nội · vivatrip.vn</p>
         </section>
       </main>

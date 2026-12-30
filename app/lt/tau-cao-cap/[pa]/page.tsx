@@ -4,7 +4,7 @@ import { BadgeCheck, CalendarDays, MapPin, Moon, Plane, Ship } from "lucide-reac
 import { Heading, List, Meals, Photo, PriceNote, Shell, ZALO } from "@/components/luxury/parts";
 import { BASE, TourBar, TourCard } from "@/components/luxury/tour-card";
 import { POLICY, cityOf, flightOf, thumb, vndK } from "@/lib/luxury-cruises";
-import { PdfButtons } from "@/components/luxury/pdf-buttons";
+import { SendButtons } from "@/components/luxury/send-buttons";
 import { cn } from "@/lib/utils";
 import { load, pdfName, range, schedule, type P } from "./load";
 
@@ -23,7 +23,7 @@ export default async function LuxuryCruiseDetail(p: P) {
   const { o, t, others } = r;
   const month = t?.month;
   const { when, dayLabel, extra } = schedule(r);
-  const pdf = <PdfButtons path={`${BASE}/${o.slug}/pdf?${month ? `thang=${Number(month.slice(5))}&` : ""}v=${r.v}`} file={pdfName(o, month)} />;
+  const pdf = <SendButtons base={`${BASE}/${o.slug}`} q={`${month ? `thang=${Number(month.slice(5))}&` : ""}v=${r.v}`} file={pdfName(o, month)} />;
   const policy = o.policy ?? POLICY;
   const fly = flightOf(o);
   const known = o.cabins.flatMap((c) => c.price || []);
@@ -47,7 +47,7 @@ export default async function LuxuryCruiseDetail(p: P) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/vivatrip-logo-white.png" alt="VivaTrip" className="h-10 w-auto drop-shadow-[0_2px_8px_rgba(0,0,0,.45)] sm:h-12" />
         </div>
-        <div className="mx-auto w-full max-w-6xl px-5 pb-9 pt-24 sm:px-6 sm:pb-14">
+        <div className="mx-auto w-full max-w-6xl px-5 pb-8 pt-[72px] sm:pt-24 sm:px-6 sm:pb-14">
           <p className="lx-script text-[29px] leading-none sm:text-[40px]">Du thuyền {o.ship}</p>
           <h1 className="lx-serif mt-2 max-w-3xl text-[34px] font-bold leading-[1.12] drop-shadow-lg sm:text-[56px]">{o.name.replace(/ – /g, "\u00a0– ")}</h1>
           <p className="mt-3 flex flex-wrap gap-2 text-[14.5px] font-bold">
@@ -58,7 +58,7 @@ export default async function LuxuryCruiseDetail(p: P) {
             <MapPin className="h-4 w-4 text-sand" />
             {o.route.map((r, i) => <span key={i}>{i > 0 && <span className="mr-2 text-white/60">→</span>}{r}</span>)}
           </p>
-          <div className="mt-5 flex flex-col gap-5 border-t border-white/25 pt-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="mt-3.5 flex flex-col gap-3.5 border-t border-white/25 pt-3 sm:mt-5 sm:gap-5 sm:pt-5 sm:flex-row sm:items-end sm:justify-between">
             <a href="#gia" className="block w-fit">
               <span className="block text-[14.5px] font-semibold text-white/90">{from ? `${t?.ref ? "Giá tham khảo từ" : "Giá từ"}` : o.city ? "Giá vé tàu" : "Giá trọn gói"}</span>
               <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
@@ -195,7 +195,7 @@ export default async function LuxuryCruiseDetail(p: P) {
           ))}
         </div>
         <div className="mx-auto mt-8 flex max-w-6xl flex-wrap items-center justify-between gap-4 rounded-3xl bg-sea p-5 text-white sm:p-7">
-          <p className="lx-serif text-[22px] font-bold leading-snug sm:text-[26px]">Lưu lịch trình này về máy<span className="mt-1 block font-sans text-[14.5px] font-normal text-white/85">File PDF nhẹ, xem được cả khi không có mạng, gửi người thân qua Zalo.</span></p>
+          <p className="lx-serif text-[22px] font-bold leading-snug sm:text-[26px]">Gửi lịch trình này cho người thân<span className="mt-1 block font-sans text-[14.5px] font-normal text-white/85">Gửi bằng ảnh để xem ngay trong Zalo, hoặc bằng file PDF để in ra.</span></p>
           {pdf}
         </div>
       </section>

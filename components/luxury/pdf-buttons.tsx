@@ -5,7 +5,7 @@ import { Download, Loader2, Share2 } from "lucide-react";
 import { toast } from "sonner";
 
 /** Trình duyệt trong Zalo, Facebook… chặn tải file: mở thẳng PDF để khách xem và tự lưu */
-const inApp = () => /Zalo|FBAN|FBAV|Instagram|Line\//i.test(navigator.userAgent);
+export const inApp = () => /Zalo|FBAN|FBAV|Instagram|Line\//i.test(navigator.userAgent);
 
 /** Nút tải và chia sẻ PDF lịch trình. Điện thoại: mở bảng chia sẻ của máy với file PDF. Máy tính: chép link file. */
 export function PdfButtons({ path, file }: { path: string; file: string }) {
@@ -65,15 +65,15 @@ export function PdfButtons({ path, file }: { path: string; file: string }) {
       return copy();
     }
   }
-  const cls = "flex h-12 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-bold disabled:opacity-70";
+  const cls = "flex h-12 items-center justify-center gap-2 flex-1 whitespace-nowrap rounded-full px-5 sm:flex-none text-[15px] font-bold disabled:opacity-70";
   return (
-    <div className="flex flex-wrap gap-2.5" aria-live="polite">
-      <button type="button" disabled={!!busy} onClick={download} className={`${cls} bg-gradient-to-r from-teal to-coral text-white`}>
+    <>
+      <button type="button" disabled={!!busy} onClick={download} className={`${cls} bg-white text-sea`}>
         {busy === "tai" ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />} {busy === "tai" ? "Đang tạo file" : "Tải PDF"}
       </button>
       <button type="button" disabled={!!busy} onClick={share} className={`${cls} bg-white text-sea`}>
-        {busy === "gui" ? <Loader2 className="h-5 w-5 animate-spin" /> : <Share2 className="h-5 w-5" />} {busy === "gui" ? "Đang tạo file" : ready ? "File đã xong, bấm để gửi" : "Chia sẻ"}
+        {busy === "gui" ? <Loader2 className="h-5 w-5 animate-spin" /> : <Share2 className="h-5 w-5" />} {busy === "gui" ? "Đang tạo file" : ready ? "File đã xong, bấm để gửi" : "Gửi PDF"}
       </button>
-    </div>
+    </>
   );
 }
