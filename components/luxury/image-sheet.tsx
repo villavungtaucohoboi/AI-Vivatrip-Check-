@@ -156,7 +156,7 @@ export function ImageSheet({ path, file, onClose }: { path: string; file: string
               ) : (
                 <>
                   <Loader2 className="h-7 w-7 animate-spin" />
-                  <p><b>Đang tạo ảnh</b><br />Lần đầu mất khoảng 10–20 giây.</p>
+                  <p><b>Đang tạo ảnh</b><br />{kind === "bo" ? "Lần đầu mất khoảng 15–30 giây." : "Lần đầu mất khoảng 10 giây."}</p>
                 </>
               )}
             </div>
