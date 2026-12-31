@@ -80,7 +80,7 @@ test("tàu cao cấp: check tự chuyển sang baogia, baogia có link ngắn", 
 });
 
 test("chương trình riêng: link ngắn trên baogia, check tự chuyển sang, không mở thêm đường khác", () => {
-  for (const P of ["/star-navigator-20-02-2027", "/ha-long-yen-tu-quang-hanh"]) {
+  for (const P of ["/star-navigator-20-02-2027", "/ha-long-yen-tu-quang-hanh", "/msc-world-europa"]) {
     assert.deepEqual(at(QH, P), { action: "rewrite", to: `/lt${P}` });
     assert.deepEqual(at("check.vivatrip.vn", P), { action: "redirect", to: `https://baogia.vivatrip.vn${P}` });
     assert.deepEqual(at("check.vivatrip.vn", `/lt${P}`), { action: "redirect", to: `https://baogia.vivatrip.vn${P}` });

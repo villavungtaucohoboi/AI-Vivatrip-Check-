@@ -16,7 +16,7 @@ const QUOTE_HOST_ALLOW = [/^\/bg\//, /^\/lt(\/|$)/, /^\/api\/lt\/login$/, /^\/_n
 const under = (pathname: string, prefix: string) => pathname === prefix || pathname.startsWith(prefix + "/");
 
 /** Chương trình riêng gửi khách bằng link ngắn trên tên miền báo giá; trang nằm ở /lt/<tên>. Không liệt kê ở trang nào. */
-const SOLO = ["/star-navigator-20-02-2027", "/ha-long-yen-tu-quang-hanh"];
+const SOLO = ["/star-navigator-20-02-2027", "/ha-long-yen-tu-quang-hanh", "/msc-world-europa"];
 const isSolo = (p: string) => SOLO.includes(p.replace(/\/$/, ""));
 
 /** Trang gửi khách: không hiện menu, thanh dưới, chat nội bộ. Gồm cả link ngắn /tau-cao-cap trên trình duyệt. */
