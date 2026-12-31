@@ -22,15 +22,15 @@ const KIND = {
   cang: { I: Anchor, name: "Ghé bến", dot: "bg-teal-dark", text: "text-teal-dark", soft: "bg-[#fff1ef]" },
   bien: { I: Waves, name: "Trên biển", dot: "bg-[#17708f]", text: "text-[#17708f]", soft: "bg-[#e8f4f8]" },
 };
-/** Lịch trình gọn: mỗi ngày một dòng, bấm vào mới hiện chi tiết */
+/** Lịch trình gọn: mỗi ngày một dòng, mở sẵn chi tiết, bấm vào ngày để ẩn bớt */
 export function DayList({ days }: { days: SlimDay[] }) {
-  const [open, setOpen] = useState<number[]>([]);
-  const all = open.length === days.length;
+  const [open, setOpen] = useState<number[]>(() => days.map((_, i) => i));
+  const any = open.length > 0;
   return (
     <>
       <div className="flex items-baseline justify-between">
         <h2 className="lx-serif text-[18px] font-bold text-sea sm:text-[24px]">Lịch trình {days.length} ngày</h2>
-        <button type="button" onClick={() => setOpen(all ? [] : days.map((_, i) => i))} className="py-1.5 text-[13px] font-semibold text-teal-dark underline underline-offset-4">{all ? "Thu gọn" : "Mở tất cả"}</button>
+        <button type="button" onClick={() => setOpen(any ? [] : days.map((_, i) => i))} className="py-1.5 text-[13px] font-semibold text-teal-dark underline underline-offset-4">{any ? "Thu gọn" : "Mở tất cả"}</button>
       </div>
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] font-semibold sm:text-[13.5px]">
         {(["bay", "cang", "bien"] as const).map((k) => <span key={k} className={cn("flex items-center gap-1.5", KIND[k].text)}><i className={cn("h-2.5 w-2.5 rounded-full", KIND[k].dot)} />{KIND[k].name}</span>)}
