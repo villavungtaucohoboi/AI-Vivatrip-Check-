@@ -6,42 +6,44 @@ import { STATUS, describeDate, groupByMonth, type Departure } from "@/lib/europa
 import { vndK } from "@/lib/luxury-cruises";
 import { cn } from "@/lib/utils";
 
-/** Lịch khởi hành gọn: hàng nút tháng, bấm vào thì các ngày hiện bên dưới, mỗi ngày một dòng */
+/** Các tháng khởi hành trên đúng một hàng; bấm vào tháng thì ngày đi hiện ngay bên dưới */
 export function SlimMonths({ deps, std, tripDays, href, priceByMonth }: { deps: Departure[]; std: number | null; tripDays: number; href: string; priceByMonth?: boolean }) {
   const id = useId();
   const months = groupByMonth(deps);
   const [open, setOpen] = useState<string | null>(null);
   const cur = months.find((m) => m.key === open);
+  if (!months.length) return <p className="text-[13px] text-ink-muted">Ngày đi đang cập nhật, bạn nhắn Zalo để VivaTrip báo lịch.</p>;
   return (
     <>
-      <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
+      <div className="flex items-center gap-1">
+        <span className="mr-1 shrink-0 text-[12.5px] font-medium text-ink-muted sm:text-[13.5px]">Đi tháng</span>
         {months.map((m) => {
           const on = m.key === open;
-          const [name, year] = m.label.split("/");
+          const [y, mm] = m.key.split("-");
           return (
             <button key={m.key} type="button" aria-expanded={on} aria-controls={id} aria-label={`${m.label}, ${m.list.length} ngày đi`} onClick={() => setOpen(on ? null : m.key)}
-              className={cn("h-11 whitespace-nowrap rounded-lg text-[13.5px] font-semibold ring-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal", on ? "bg-sea text-white ring-sea" : "bg-white text-ink ring-border hover:bg-sea-light")}>
-              {name}{months[0].key.slice(0, 4) !== year && `/${year.slice(2)}`}
+              className={cn("h-8 min-w-0 max-w-14 flex-1 whitespace-nowrap rounded-md text-[13.5px] font-semibold sm:h-9", on ? "bg-sea text-white" : "bg-sea-light text-sea hover:bg-[#d5e7ef]", "focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal")}>
+              {Number(mm)}{months[0].key.slice(0, 4) !== y && `/${y.slice(2)}`}
             </button>
           );
         })}
       </div>
       <div id={id} aria-live="polite">
         {cur && (
-          <ul className="mt-2.5 divide-y divide-border rounded-xl bg-sea-light px-3">
+          <ul className="mt-1.5 divide-y divide-border">
             {cur.list.map((d) => {
               const t = describeDate(d.date, tripDays);
               const price = d.price ?? std;
               const row = (
                 <>
-                  <span className="min-w-0 flex-1"><b className="block text-[14.5px]">{t.go}</b><span className="block whitespace-nowrap text-[12.5px] text-ink-muted">{t.dow}, về {t.back.slice(0, 5)}</span></span>
-                  <span className="text-right"><b className={cn("block text-[14.5px]", d.status !== "het" && "text-teal-dark")}>{price ? vndK(price) : "Liên hệ"}</b><span className="block text-[12.5px] text-ink-muted">{STATUS[d.status]}</span></span>
+                  <span className="min-w-0 flex-1 whitespace-nowrap"><b className="text-[13.5px]">{t.go}</b><span className="block text-[12px] text-ink-muted">{t.dow}, về {t.back.slice(0, 5)}</span></span>
+                  <span className="text-right"><b className={cn("text-[13.5px]", d.status !== "het" && "text-teal-dark")}>{price ? vndK(price) : "Liên hệ"}</b><span className="block text-[12px] text-ink-muted">{STATUS[d.status]}</span></span>
                 </>
               );
               return (
                 <li key={d.date}>
-                  {d.status === "het" ? <div className="flex items-center gap-2 py-2.5 text-ink-muted">{row}<span className="w-4" /></div>
-                    : <a href={priceByMonth ? `${href}?thang=${Number(d.date.slice(5, 7))}#gia` : `${href}#gia`} className="flex items-center gap-2 py-2.5 text-ink">{row}<ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" /></a>}
+                  {d.status === "het" ? <div className="flex items-center gap-1.5 py-1.5 text-ink-muted">{row}<span className="w-4" /></div>
+                    : <a href={priceByMonth ? `${href}?thang=${Number(d.date.slice(5, 7))}#gia` : `${href}#gia`} className="flex items-center gap-1.5 py-1.5 text-ink">{row}<ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" /></a>}
                 </li>
               );
             })}

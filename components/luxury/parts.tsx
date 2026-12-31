@@ -10,13 +10,13 @@ export const TEL = `tel:${HOTLINE}`;
 export const HOTLINE_TEXT = "0942 988 699";
 
 /** nguonAnh=false: chương trình riêng, chân trang không có link sang trang tàu cao cấp */
-export function Shell({ children, nguonAnh = true }: { children: React.ReactNode; nguonAnh?: boolean }) {
+export function Shell({ children, nguonAnh = true, gon }: { children: React.ReactNode; nguonAnh?: boolean; /** thanh Gọi / Zalo thấp hơn trên điện thoại */ gon?: boolean }) {
   return (
     <div className={cn(slideFontVars, "qs-deck lx min-h-dvh !block !max-w-none bg-white !p-0 text-ink")}>
       <SlideReveal />
       {children}
       <Footer nguonAnh={nguonAnh} />
-      <ContactBar />
+      <ContactBar gon={gon} />
     </div>
   );
 }
@@ -70,13 +70,14 @@ export function List({ items, ok }: { items: string[]; ok?: boolean }) {
   );
 }
 
-function ContactBar() {
+function ContactBar({ gon }: { gon?: boolean }) {
+  const size = gon ? "h-10 text-[14px] sm:h-12 sm:text-[15px]" : "h-12 text-[15px]";
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-2 border-t border-border bg-white/95 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5 backdrop-blur print:hidden sm:inset-x-auto sm:bottom-6 sm:right-6 sm:flex sm:rounded-full sm:border sm:p-2 sm:shadow-float">
-      <a href={TEL} className="flex h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-teal to-coral px-5 text-[15px] font-bold text-white">
+    <div className={cn("fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-2 border-t border-border bg-white/95 px-3 backdrop-blur print:hidden sm:inset-x-auto sm:bottom-6 sm:right-6 sm:flex sm:rounded-full sm:border sm:p-2 sm:shadow-float", gon ? "pb-[calc(0.4rem+env(safe-area-inset-bottom))] pt-1.5" : "pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5")}>
+      <a href={TEL} className={cn("flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-gradient-to-r from-teal to-coral px-4 font-bold text-white sm:px-5", size)}>
         <Phone className="h-4.5 w-4.5" /> Gọi tư vấn
       </a>
-      <a href={ZALO} target="_blank" rel="noopener noreferrer" className="flex h-12 items-center justify-center rounded-full bg-[#0068FF] px-5 text-[15px] font-bold text-white">
+      <a href={ZALO} target="_blank" rel="noopener noreferrer" className={cn("flex items-center justify-center rounded-full bg-[#0068FF] px-5 font-bold text-white", size)}>
         Nhắn Zalo
       </a>
     </div>
