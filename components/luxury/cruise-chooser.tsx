@@ -13,18 +13,18 @@ interface Trip {
 }
 
 /** Trang chọn 1 trong 2 tàu. Điện thoại mở ra thấy ngay đủ 2 tàu trong 1 màn hình. */
-export async function CruiseChooser({ eu: euHref = EUROPA_PATH, al: alHref = ALASKA_PATH }: { eu?: string; al?: string }) {
+export async function CruiseChooser() {
   const [eu, al] = await Promise.all([getEuropa(), getAlaska()]);
   const euDeps = upcoming(eu.departures, todayVN());
   const { o } = al;
   const trips: Trip[] = [
     {
-      id: "chau-au", href: euHref, imgs: [{ src: "/tau/msc-world-europa/bia.jpg", alt: "Du thuyền MSC World Europa", pos: "50% 40%" }],
+      id: "chau-au", href: EUROPA_PATH, imgs: [{ src: "/tau/msc-world-europa/bia.jpg", alt: "Du thuyền MSC World Europa", pos: "50% 40%" }],
       area: "Châu Âu", ship: "MSC World Europa", places: "Tây Ban Nha, Pháp, Ý, Malta", duration: "10 ngày 9 đêm",
       low: lowest(eu, euDeps), fly: false, deps: euDeps, std: eu.std, tripDays: 10,
     },
     {
-      id: "my-canada", href: alHref, imgs: [{ ...IMG.rpDeck, pos: "50% 60%" }, { ...IMG.glacier, pos: "50% 60%" }],
+      id: "my-canada", href: ALASKA_PATH, imgs: [{ ...IMG.rpDeck, pos: "50% 60%" }, { ...IMG.glacier, pos: "50% 60%" }],
       area: "Mỹ – Canada", ship: o.ship, places: "Sông băng Alaska, Seattle", duration: o.duration,
       low: al.low, fly: flightOf(o).ok, deps: al.deps, std: null, tripDays: o.days.length, priceByMonth: true,
     },

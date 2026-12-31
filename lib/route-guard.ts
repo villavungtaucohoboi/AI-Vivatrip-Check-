@@ -16,9 +16,12 @@ const QUOTE_HOST_ALLOW = [/^\/bg\//, /^\/lt(\/|$)/, /^\/api\/lt\/login$/, /^\/_n
 const under = (pathname: string, prefix: string) => pathname === prefix || pathname.startsWith(prefix + "/");
 
 /** Chương trình riêng gửi khách bằng link ngắn trên tên miền báo giá; trang nằm ở /lt/<tên>. Không liệt kê ở trang nào. */
-const SOLO = ["/star-navigator-20-02-2027", "/ha-long-yen-tu-quang-hanh", "/du-thuyen-cao-cap-chau-au", "/du-thuyen-cao-cap-chau-au/msc-world-europa", "/du-thuyen-cao-cap-chau-au/royal-princess-alaska", "/du-thuyen-cao-cap-chau-au/demo", "/du-thuyen-cao-cap-chau-au/demo/trang", "/du-thuyen-cao-cap-chau-au/demo/msc", "/du-thuyen-cao-cap-chau-au/demo/alaska"];
+const SOLO = ["/star-navigator-20-02-2027", "/ha-long-yen-tu-quang-hanh", "/du-thuyen-cao-cap-chau-au", "/du-thuyen-cao-cap-chau-au/msc-world-europa", "/du-thuyen-cao-cap-chau-au/royal-princess-alaska"];
 /** Link đã đổi: link cũ gửi rồi vẫn mở được */
-const MOVED: Record<string, string | undefined> = { "/msc-world-europa": "/du-thuyen-cao-cap-chau-au/msc-world-europa" };
+const MOVED: Record<string, string | undefined> = {
+  "/msc-world-europa": "/du-thuyen-cao-cap-chau-au/msc-world-europa",
+  "/du-thuyen-cao-cap-chau-au/demo": "/du-thuyen-cao-cap-chau-au",
+};
 const isSolo = (p: string) => SOLO.includes(p.replace(/\/$/, ""));
 
 /** Trang gửi khách: không hiện menu, thanh dưới, chat nội bộ. Gồm cả link ngắn /tau-cao-cap trên trình duyệt. */

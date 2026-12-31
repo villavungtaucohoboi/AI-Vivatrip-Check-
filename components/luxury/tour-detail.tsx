@@ -7,11 +7,8 @@ import { POLICY, cityOf, flightOf, vndK } from "@/lib/luxury-cruises";
 import { cn } from "@/lib/utils";
 
 export type Loaded = NonNullable<Awaited<ReturnType<typeof load>>>;
-/**
- * Trang chi tiết 1 tour tàu. `rieng` = tour nằm trong link riêng (du thuyền châu Âu):
- * thay thanh trên cùng, thêm lịch khởi hành, không nối sang trang tàu cao cấp.
- */
-export function TourDetail({ r, rieng }: { r: Loaded; rieng?: { bar: React.ReactNode; dates: React.ReactNode } }) {
+/** Trang chi tiết 1 tour tàu */
+export function TourDetail({ r }: { r: Loaded }) {
   const { o, t, others } = r;
   const month = t?.month;
   const { when, dayLabel, extra } = schedule(r);
@@ -28,8 +25,8 @@ export function TourDetail({ r, rieng }: { r: Loaded; rieng?: { bar: React.React
     { I: Plane, k: "Hàng không", v: o.air, s: o.city ? undefined : flightOf(o).text },
   ];
   return (
-    <Shell nguonAnh={!rieng}>
-      {rieng ? rieng.bar : <TourBar o={o} month={month} />}
+    <Shell>
+      <TourBar o={o} month={month} />
       <header className="relative isolate flex min-h-[72svh] flex-col justify-end overflow-hidden text-white sm:min-h-[70vh]">
         <div className="absolute inset-0 -z-10 overflow-hidden">
           <Photo i={o.hero ?? o.cover} eager sizes="100vw" className="qs-kenburns object-[60%_60%]" />
@@ -88,8 +85,6 @@ export function TourDetail({ r, rieng }: { r: Loaded; rieng?: { bar: React.React
           </span>
         </p>
       )}
-
-      {rieng?.dates}
 
       <section className="px-4 py-12 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-6xl">
@@ -194,7 +189,6 @@ export function TourDetail({ r, rieng }: { r: Loaded; rieng?: { bar: React.React
         </div>
       </section>
 
-      {!rieng && (
       <section className="bg-sea-light px-4 py-12 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-6xl">
           {others.length > 0 && (
@@ -208,7 +202,6 @@ export function TourDetail({ r, rieng }: { r: Loaded; rieng?: { bar: React.React
           <a href={`${BASE}#chon-thang`} className="mt-8 inline-flex h-12 items-center rounded-full border-2 border-teal bg-white px-6 text-[15px] font-bold text-teal-dark">Chọn tháng khác</a>
         </div>
       </section>
-      )}
     </Shell>
   );
 }
