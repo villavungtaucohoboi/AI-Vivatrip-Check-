@@ -35,7 +35,7 @@ export async function CruiseChooser({ eu: euHref = EUROPA_PATH, al: alHref = ALA
         <div className="mx-auto flex h-11 max-w-5xl items-center justify-between gap-3 sm:h-20">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/vivatrip-logo-white.png" alt="VivaTrip" className="h-6 w-auto sm:h-10" />
-          <h1 className="lx-serif text-right text-[15px] font-bold leading-tight sm:text-[26px]">Du thuyền cao cấp 2027</h1>
+          <h1 className="lx-serif text-right text-[15px] font-bold leading-tight sm:text-[26px]">Du thuyền cao cấp Châu Âu</h1>
         </div>
       </header>
       <main className="bg-[#f3f7f9] px-3 pb-8 pt-2.5 text-ink sm:px-6 sm:pb-16 sm:pt-8">

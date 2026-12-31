@@ -16,7 +16,7 @@ const portTime = (d: Day) => {
   return d.items.some(([k]) => k === "ok") ? "Tàu chạy cả ngày, không ghé cảng" : d.meals;
 };
 const days: SlimDay[] = DAYS.map((d) => ({
-  title: d.title, sub: portTime(d), meals: d.meals, note: d.note,
+  title: d.title, kind: d.items.some(([k]) => k === "ok") ? (d.items.some(([k, , h]) => k === "ok" && h) ? "cang" : "bien") : "bay", sub: portTime(d), meals: d.meals, note: d.note,
   items: d.items.map(([k, text, h]) => ({ h, text, tag: TAG[k], free: k === "dk" })),
   imgs: (d.img ?? []).map(([s, alt]) => ({ src: `/tau/msc-world-europa/${s}.jpg`, alt })),
 }));
@@ -27,7 +27,7 @@ export default async function Page() {
   return (
     <SlimTrip d={{
       back: `${GROUP_PATH}/demo/trang`, self: `${GROUP_PATH}/demo/msc`,
-      ship: "MSC World Europa", title: "Tây Ban Nha, Pháp, Ý, Malta", duration: "10 ngày 9 đêm",
+      sea: "linear-gradient(180deg,#0b2a45,#0d5570)", ship: "MSC World Europa", title: "Tây Ban Nha, Pháp, Ý và Malta", duration: "10 ngày 9 đêm",
       img: { src: "/tau/msc-world-europa/bia.jpg", alt: "Du thuyền MSC World Europa", pos: "50% 40%" }, route: ROUTE,
       facts: ["Khởi hành từ TP.HCM, sân bay Tân Sơn Nhất", "7 đêm trên tàu, 2 đêm trên máy bay", "Vé máy bay chưa gồm, tham khảo Qatar Airways qua Doha", "Chương trình tham khảo, giá và chỗ được xác nhận khi đặt"],
       low: lowest(info, deps), fly: { ok: false, text: "" }, deps, std: info.std, days,

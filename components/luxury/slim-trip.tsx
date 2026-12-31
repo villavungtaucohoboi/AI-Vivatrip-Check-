@@ -4,10 +4,11 @@ import { Shell, ZALO } from "@/components/luxury/parts";
 import { SlimMonths } from "@/components/luxury/slim-months";
 import type { Departure } from "@/lib/europa-tour-core";
 import { vndK } from "@/lib/luxury-cruises";
-import { cn } from "@/lib/utils";
 
 export interface SlimTripData {
   back: string; self: string;
+  /** Màu nước biển riêng của từng hành trình */
+  sea: string;
   ship: string; title: string; duration: string; img: { src: string; alt: string; pos?: string };
   route: string[]; facts: string[];
   low: number | null; fly: { ok: boolean; text: string };
@@ -31,35 +32,41 @@ export function SlimTrip({ d }: { d: SlimTripData }) {
           <img src="/brand/vivatrip-logo-white.png" alt="VivaTrip" className="h-6 w-auto sm:h-8" />
         </div>
       </nav>
-      <main className="mx-auto max-w-5xl px-3.5 pb-8 text-ink sm:px-6 sm:pb-14">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={d.img.src} alt={d.img.alt} fetchPriority="high" style={{ objectPosition: d.img.pos }} className="-mx-3.5 h-[104px] w-[calc(100%+1.75rem)] max-w-none object-cover min-[385px]:h-[128px] sm:mx-0 sm:mt-6 sm:h-[300px] sm:w-full sm:rounded-2xl" />
-        <header className="pt-2.5 sm:pt-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h1 className="lx-serif text-[19px] font-bold leading-tight text-sea sm:text-[32px]">{d.ship}</h1>
-              <p className="text-[13px] leading-snug sm:text-[16px]">{d.title}</p>
-              <p className="text-[13px] font-semibold leading-snug sm:text-[16px]">{d.duration}</p>
+      <header className="text-white" style={{ background: d.sea }}>
+        <div className="relative mx-auto max-w-5xl sm:px-6 sm:pt-6">
+          <div className="relative overflow-hidden sm:rounded-2xl">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={d.img.src} alt={d.img.alt} fetchPriority="high" style={{ objectPosition: d.img.pos }} className="h-[138px] w-full object-cover min-[385px]:h-[168px] sm:h-[320px]" />
+            <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(11,42,69,0)_42%,rgba(11,42,69,.92)_100%)]" />
+            <div className="absolute inset-x-0 bottom-0 px-3.5 pb-2.5 sm:px-7 sm:pb-6">
+              <h1 className="lx-serif text-[23px] font-bold leading-tight sm:text-[44px]">{d.ship}</h1>
+              <p className="text-[13.5px] font-medium leading-snug sm:text-[18px]">{d.title}</p>
             </div>
-            <a href="#gia" className="shrink-0 text-right">
-              <span className="block text-[12px] leading-tight text-ink-muted sm:text-[14px]">Từ, mỗi người</span>
-              <b className="block whitespace-nowrap text-[17px] leading-snug text-teal-dark sm:text-[26px]">{d.low ? vndK(d.low) : "Liên hệ"}</b>
-              <span className={cn("block text-[12px] leading-tight sm:text-[14px]", d.fly.ok ? "text-[#1c7a4b]" : "text-ink-muted")}>{d.fly.ok ? "Đã gồm vé máy bay" : "Chưa gồm vé máy bay"}</span>
-            </a>
           </div>
-          <p className="mt-1.5 text-[12.5px] leading-snug text-ink-muted sm:text-[15px]">{d.route.join(" – ")}</p>
-          <div className="mt-2.5 md:max-w-lg"><SlimMonths deps={d.deps} std={d.std} tripDays={d.days.length} href={d.self} priceByMonth={d.priceByMonth} /></div>
-        </header>
-        <div className="mt-4 grid gap-7 sm:mt-10 md:grid-cols-[minmax(0,1fr)_340px] md:gap-12">
+        </div>
+        <div className="mx-auto max-w-5xl px-3.5 pb-3 pt-2 sm:px-6 sm:pb-7 sm:pt-5">
+          <div className="flex items-end justify-between gap-3">
+            <a href="#gia" className="leading-tight">
+              <span className="text-[12.5px] sm:text-[15px]">Từ </span><b className="whitespace-nowrap text-[20px] text-[#ffd9a8] sm:text-[32px]">{d.low ? vndK(d.low) : "Liên hệ"}</b>
+              <span className="block text-[12.5px] sm:text-[15px]">Mỗi người, {d.fly.ok ? "đã" : "chưa"} gồm vé máy bay</span>
+            </a>
+            <b className="shrink-0 rounded-full bg-white px-3 py-1 text-[12.5px] text-sea sm:px-4 sm:py-1.5 sm:text-[15px]">{d.duration}</b>
+          </div>
+          <p className="mt-1.5 border-t border-white/20 pt-1.5 text-[12.5px] leading-snug text-white/90 sm:mt-4 sm:pt-4 sm:text-[15px]">{d.route.join(" – ")}</p>
+          <div className="mt-2 md:max-w-lg"><SlimMonths dark deps={d.deps} std={d.std} tripDays={d.days.length} href={d.self} priceByMonth={d.priceByMonth} /></div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-5xl px-3.5 pb-8 text-ink sm:px-6 sm:pb-14">
+        <div className="mt-2.5 grid gap-7 sm:mt-10 md:grid-cols-[minmax(0,1fr)_340px] md:gap-12">
           <section id="lich-trinh"><DayList days={d.days} /></section>
           <div className="space-y-6">
-            <section id="gia" className="scroll-mt-14">
+            <section id="gia" className="scroll-mt-14 rounded-2xl bg-[#fff4ef] p-3.5 sm:p-5">
               <h2 className={H}>{d.cabinTitle}</h2>
-              <ul className="mt-1.5 divide-y divide-border border-y border-border">
+              <ul className="mt-1 divide-y divide-[#f3d5ca]">
                 {d.cabins.map((c) => (
                   <li key={c.name} className="flex items-baseline justify-between gap-3 py-2">
                     <span><b className="block text-[14px] leading-snug">{c.name}</b><span className="block text-[12.5px] leading-snug text-ink-muted">{c.note}{c.single ? `. Ở một mình thêm ${vndK(c.single)}` : ""}</span></span>
-                    <b className="shrink-0 text-[15px] text-teal-dark">{c.price ? vndK(c.price) : "Liên hệ"}</b>
+                    <b className="shrink-0 text-[16px] text-teal-dark">{c.price ? vndK(c.price) : "Liên hệ"}</b>
                   </li>
                 ))}
               </ul>
