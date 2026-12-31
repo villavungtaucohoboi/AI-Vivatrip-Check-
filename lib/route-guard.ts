@@ -16,7 +16,9 @@ const QUOTE_HOST_ALLOW = [/^\/bg\//, /^\/lt(\/|$)/, /^\/api\/lt\/login$/, /^\/_n
 const under = (pathname: string, prefix: string) => pathname === prefix || pathname.startsWith(prefix + "/");
 
 /** Chương trình riêng gửi khách bằng link ngắn trên tên miền báo giá; trang nằm ở /lt/<tên>. Không liệt kê ở trang nào. */
-const SOLO = ["/star-navigator-20-02-2027", "/ha-long-yen-tu-quang-hanh", "/msc-world-europa"];
+const SOLO = ["/star-navigator-20-02-2027", "/ha-long-yen-tu-quang-hanh", "/du-thuyen-cao-cap-chau-au/msc-world-europa"];
+/** Link đã đổi: link cũ gửi rồi vẫn mở được */
+const MOVED: Record<string, string | undefined> = { "/msc-world-europa": "/du-thuyen-cao-cap-chau-au/msc-world-europa", "/du-thuyen-cao-cap-chau-au": "/du-thuyen-cao-cap-chau-au/msc-world-europa" };
 const isSolo = (p: string) => SOLO.includes(p.replace(/\/$/, ""));
 
 /** Trang gửi khách: không hiện menu, thanh dưới, chat nội bộ. Gồm cả link ngắn /tau-cao-cap trên trình duyệt. */
@@ -37,6 +39,7 @@ export function decideRoute(
     return { action: "redirect", to: `https://${quoteHost}${pathname.replace(/^\/lt(?=\/)/, "")}${input.search}` };
   }
   const solo = pathname.replace(/^\/lt(?=\/)/, "");
+  if ((isQuoteHost || host === "check.vivatrip.vn") && MOVED[solo.replace(/\/$/, "")]) return { action: "redirect", to: `https://${quoteHost}${MOVED[solo.replace(/\/$/, "")]}${input.search}` };
   if (host === "check.vivatrip.vn" && isSolo(solo)) return { action: "redirect", to: `https://${quoteHost}${solo}${input.search}` };
   if (isQuoteHost && isSolo(pathname)) return { action: "rewrite", to: `/lt${pathname}` };
   if (isQuoteHost && under(pathname, "/tau-cao-cap")) return { action: "rewrite", to: `/lt${pathname}` };
