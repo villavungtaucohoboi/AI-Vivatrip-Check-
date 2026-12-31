@@ -64,6 +64,17 @@ export const lowest = (info: EuropaInfo, days: Departure[]): number | null => {
   return l.length ? Math.min(...l) : null;
 };
 
+/** Gom ngày đi (đã xếp thứ tự) theo tháng */
+export function groupByMonth(list: Departure[]) {
+  const out: { key: string; label: string; list: Departure[] }[] = [];
+  for (const d of list) {
+    const key = d.date.slice(0, 7);
+    if (out.at(-1)?.key !== key) out.push({ key, label: `Tháng ${Number(key.slice(5))}/${key.slice(0, 4)}`, list: [] });
+    out.at(-1)!.list.push(d);
+  }
+  return out;
+}
+
 const DOW = ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"];
 export function describeDate(iso: string) {
   const d = new Date(`${iso}T00:00:00Z`);

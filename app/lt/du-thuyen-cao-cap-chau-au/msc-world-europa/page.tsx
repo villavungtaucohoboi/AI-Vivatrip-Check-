@@ -1,5 +1,6 @@
 import { BadgeCheck, CalendarDays, MapPin, Moon, Plane, Ship } from "lucide-react";
 import { Heading, List, Meals, PriceNote, Shell, ZALO } from "@/components/luxury/parts";
+import { DepartureMonths } from "@/components/luxury/departure-months";
 import { getEuropa } from "@/lib/europa-tour";
 import { EUROPA_PATH, STATUS, describeDate, lowest, todayVN, upcoming } from "@/lib/europa-tour-core";
 import { cn } from "@/lib/utils";
@@ -127,23 +128,7 @@ export default async function Page() {
         <section id="ngay-di" className="scroll-mt-16 px-4 pt-12 sm:px-6 sm:pt-16 lg:scroll-mt-24">
           <div className="mx-auto max-w-6xl">
             <Heading kicker="Chọn ngày" title="Ngày khởi hành" />
-            <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {deps.map((d) => {
-                const t = describeDate(d.date);
-                const het = d.status === "het";
-                return (
-                  <li key={d.date} className={cn("flex flex-col rounded-2xl p-4 ring-1", het ? "bg-[#f6f4f2] text-ink-muted ring-border" : "bg-white text-ink ring-teal/30")}>
-                    <p className="flex items-center justify-between gap-2 text-[14px]"><span>{t.dow}</span><b className={cn("rounded-full px-2.5 py-0.5 text-[12.5px]", het ? "bg-border/60" : d.status === "it" ? "bg-sand-light text-sand-dark" : "bg-sea-light text-sea-mid")}>{STATUS[d.status]}</b></p>
-                    <p className="lx-serif mt-1 text-[26px] font-bold leading-tight">{t.go}</p>
-                    <p className="text-[14px] text-ink-muted">Về {t.back}</p>
-                    <div className="mt-3 flex items-end justify-between gap-3 border-t border-border pt-3">
-                      <p className="text-[13px] text-ink-muted">Phòng tiêu chuẩn<b className={cn("block text-[17px]", het ? "text-ink-muted" : "text-teal-dark")}>{vnd(d.price ?? info.std)}</b></p>
-                      {!het && <a href={ZALO} target="_blank" rel="noopener noreferrer" className="flex h-11 shrink-0 items-center rounded-full bg-teal-light px-4 text-[14px] font-bold text-teal-dark">Hỏi chỗ ngày này</a>}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+            <DepartureMonths deps={deps} std={info.std} zalo={ZALO} />
           </div>
         </section>
       )}
