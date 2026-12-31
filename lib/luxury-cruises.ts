@@ -1207,6 +1207,10 @@ export const DEPARTURES: Departure[] = [
   { date: "2027-04-03", back: "2027-04-06", option: "genting-dream-thang-3", state: "tau" },
   { date: "2027-04-10", back: "2027-04-13", option: "genting-dream-thang-3", state: "tau" },
   { date: "2027-04-24", back: "2027-04-27", option: "genting-dream-thang-3", state: "tau" },
+  { date: "2027-05-28", back: "2027-06-07", option: "royal-princess-alaska", state: "chot" },
+  { date: "2027-06-25", back: "2027-07-05", option: "royal-princess-alaska", state: "chot" },
+  { date: "2027-07-30", back: "2027-08-09", option: "royal-princess-alaska", state: "chot" },
+  { date: "2027-08-27", back: "2027-09-06", option: "royal-princess-alaska", state: "chot" },
 ];
 /** Tháng khách được chọn ở trang chính */
 export const MONTHS = Array.from({ length: 10 }, (_, i) => `2027-${String(i + 1).padStart(2, "0")}`);

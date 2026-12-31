@@ -95,7 +95,7 @@ export const defaultMonth = (m: string): PlanTour[] =>
   OPTIONS.flatMap((o) => {
     const mine = DEPARTURES.filter((d) => d.option === o.slug && d.date.startsWith(m));
     if (o.season && !o.season.includes(Number(m.slice(5)))) return [];
-    if (!mine.length && DEPARTURES.some((d) => d.option === o.slug)) return [];
+    if (!mine.length && !o.season && DEPARTURES.some((d) => d.option === o.slug)) return [];
     const special = mine.find((d) => d.price)?.price;
     const b = basePrice(o);
     const own = special ? { ...b, cabins: { ...b.cabins, [o.cabins[0].name]: { price: special, single: null } } } : null;

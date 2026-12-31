@@ -25,6 +25,7 @@ test("MSC World Europa: ẩn ngày đã qua theo giờ Việt Nam, tính đúng 
   const l = [dep("2027-06-04"), dep("2027-06-05")] as never;
   assert.deepEqual(upcoming(l, "2027-06-05").map((d) => d.date), ["2027-06-05"]);
   assert.deepEqual(describeDate("2027-06-26"), { dow: "Thứ bảy", go: "26/06/2027", back: "05/07/2027" });
+  assert.equal(describeDate("2027-05-28", 11).back, "07/06/2027");
 });
 test("MSC World Europa: gom ngày theo tháng, không lẫn năm", () => {
   const l = ["2027-05-01", "2027-05-08", "2027-06-05", "2028-06-03"].map((d) => dep(d)) as never;

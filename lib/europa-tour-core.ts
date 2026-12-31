@@ -1,5 +1,8 @@
 // CHƯƠNG TRÌNH RIÊNG MSC World Europa: giá từng hạng phòng và ngày khởi hành do Admin cài ở /admin/gia-msc-europa (hàm thuần để test được).
-export const EUROPA_PATH = "/du-thuyen-cao-cap-chau-au/msc-world-europa";
+/** Trang cho khách chọn giữa 2 hành trình */
+export const GROUP_PATH = "/du-thuyen-cao-cap-chau-au";
+export const EUROPA_PATH = `${GROUP_PATH}/msc-world-europa`;
+export const ALASKA_PATH = `${GROUP_PATH}/royal-princess-alaska`;
 /** Đi 10 ngày: ngày về = ngày đi + 9 */
 const TRIP_DAYS = 10;
 export const STATUS = { con: "Còn chỗ", it: "Sắp hết chỗ", het: "Hết chỗ", hoi: "Liên hệ giữ chỗ" } as const;
@@ -76,8 +79,8 @@ export function groupByMonth(list: Departure[]) {
 }
 
 const DOW = ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"];
-export function describeDate(iso: string) {
+export function describeDate(iso: string, tripDays = TRIP_DAYS) {
   const d = new Date(`${iso}T00:00:00Z`);
-  const back = new Date(+d + (TRIP_DAYS - 1) * 86_400_000).toISOString().slice(0, 10);
+  const back = new Date(+d + (tripDays - 1) * 86_400_000).toISOString().slice(0, 10);
   return { dow: DOW[d.getUTCDay()], go: viDate(iso), back: viDate(back) };
 }

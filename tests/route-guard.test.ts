@@ -80,7 +80,7 @@ test("tàu cao cấp: check tự chuyển sang baogia, baogia có link ngắn", 
 });
 
 test("chương trình riêng: link ngắn trên baogia, check tự chuyển sang, không mở thêm đường khác", () => {
-  for (const P of ["/star-navigator-20-02-2027", "/ha-long-yen-tu-quang-hanh", "/du-thuyen-cao-cap-chau-au/msc-world-europa"]) {
+  for (const P of ["/star-navigator-20-02-2027", "/ha-long-yen-tu-quang-hanh", "/du-thuyen-cao-cap-chau-au", "/du-thuyen-cao-cap-chau-au/msc-world-europa", "/du-thuyen-cao-cap-chau-au/royal-princess-alaska"]) {
     assert.deepEqual(at(QH, P), { action: "rewrite", to: `/lt${P}` });
     assert.deepEqual(at("check.vivatrip.vn", P), { action: "redirect", to: `https://baogia.vivatrip.vn${P}` });
     assert.deepEqual(at("check.vivatrip.vn", `/lt${P}`), { action: "redirect", to: `https://baogia.vivatrip.vn${P}` });
@@ -92,7 +92,7 @@ test("chương trình riêng: link ngắn trên baogia, check tự chuyển sang
 
 test("link MSC World Europa cũ tự chuyển sang link mới", () => {
   const to = "https://baogia.vivatrip.vn/du-thuyen-cao-cap-chau-au/msc-world-europa";
-  for (const h of [QH, "check.vivatrip.vn"]) for (const p of ["/msc-world-europa", "/lt/msc-world-europa", "/du-thuyen-cao-cap-chau-au", "/du-thuyen-cao-cap-chau-au/"]) assert.deepEqual(at(h, p), { action: "redirect", to }, h + p);
+  for (const h of [QH, "check.vivatrip.vn"]) for (const p of ["/msc-world-europa", "/lt/msc-world-europa"]) assert.deepEqual(at(h, p), { action: "redirect", to }, h + p);
 });
 
 test("trang gửi khách không hiện thanh công cụ nội bộ", () => {

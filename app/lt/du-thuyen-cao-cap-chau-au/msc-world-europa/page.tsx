@@ -1,6 +1,7 @@
 import { BadgeCheck, CalendarDays, MapPin, Moon, Plane, Ship } from "lucide-react";
 import { Heading, List, Meals, PriceNote, Shell, ZALO } from "@/components/luxury/parts";
 import { DepartureMonths } from "@/components/luxury/departure-months";
+import { RoutePicker } from "@/components/luxury/route-picker";
 import { getEuropa } from "@/lib/europa-tour";
 import { EUROPA_PATH, STATUS, describeDate, lowest, todayVN, upcoming } from "@/lib/europa-tour-core";
 import { cn } from "@/lib/utils";
@@ -77,6 +78,7 @@ export default async function Page() {
   return (
     <Shell nguonAnh={false}>
       <p className="bg-sea px-4 py-2.5 text-center text-[13.5px] font-semibold leading-snug text-white">Chương trình tham khảo. <span className="text-[#ffd2b0]">{deps.length ? "Giá và chỗ được xác nhận khi đặt." : "Ngày khởi hành đang cập nhật, giá và chỗ chưa xác nhận."}</span></p>
+      <RoutePicker on="msc" />
       <nav aria-label="Tour đang xem" className="sticky top-0 z-30 border-b border-border bg-white">
         <div className="mx-auto flex min-h-[60px] max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
           <p className="min-w-0 text-[15.5px] font-bold leading-snug text-ink">Tây Ban Nha – Pháp – Ý – Malta<span className="block text-[13.5px] font-medium text-ink-muted"><b className="text-teal-dark">10 ngày 9 đêm</b> · MSC World Europa</span></p>
