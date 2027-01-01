@@ -74,6 +74,8 @@ export const basePrice = (o: CruiseOption): Price => ({
 export const newTour = (slug: string): PlanTour => ({ slug, dates: [], own: null });
 
 const FIRST = ["genting-dream-thang-1", "genting-dream-tet", "genting-dream-thang-3", "star-voyager-hong-kong", "navigator-of-the-seas", "genting-dream-penang"];
+/** Ảnh bìa đã tải lên nhưng chụp nhầm con tàu khác: bỏ qua, tour dùng lại ảnh gốc */
+const WRONG_SHIP = ["genting-dream-penang-my5comt9.webp"];
 /** Đọc file đã lưu, kể cả bản cũ (mỗi tháng tự ghi giá, chưa có giá chung) */
 export function normalize(raw: unknown): SavedPlan {
   const r = (raw ?? {}) as Partial<SavedPlan>;
@@ -85,7 +87,7 @@ export function normalize(raw: unknown): SavedPlan {
   };
   const known = r.known ?? FIRST;
   const fresh = (m: string, l: PlanTour[]) => defaultMonth(m).filter((t) => !known.includes(t.slug) && !l.some((x) => x.slug === t.slug));
-  return { rev: r.rev ?? "", months: Object.fromEntries(Object.entries(r.months ?? {}).map(([m, l]) => [m, [...l.map(tour), ...fresh(m, l)]])), known: OPTIONS.map((o) => o.slug), covers: r.covers ?? {}, names: r.names ?? {}, prices: r.prices ?? {}, percents: r.percents ?? {} };
+  return { rev: r.rev ?? "", months: Object.fromEntries(Object.entries(r.months ?? {}).map(([m, l]) => [m, [...l.map(tour), ...fresh(m, l)]])), known: OPTIONS.map((o) => o.slug), covers: Object.fromEntries(Object.entries(r.covers ?? {}).filter(([, src]) => !WRONG_SHIP.some((f) => src.endsWith(`/${f}`)))), names: r.names ?? {}, prices: r.prices ?? {}, percents: r.percents ?? {} };
 }
 export const samePrice = (a: Price, b: Price) =>
   a.notes.join("\n") === b.notes.join("\n") && Object.keys({ ...a.cabins, ...b.cabins }).every((k) => (a.cabins[k]?.price ?? null) === (b.cabins[k]?.price ?? null) && (a.cabins[k]?.single ?? null) === (b.cabins[k]?.single ?? null));

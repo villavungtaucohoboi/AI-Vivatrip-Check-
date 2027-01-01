@@ -27,7 +27,7 @@ export async function writePlan(rev: string, months: PlanMonths, x: ExtrasPatch)
   return next;
 }
 
-const cached = unstable_cache(readPlan, [PLAN_TAG, "v4"], { tags: [PLAN_TAG], revalidate: 3600 });
+const cached = unstable_cache(readPlan, [PLAN_TAG, "v5"], { tags: [PLAN_TAG], revalidate: 3600 });
 
 /** Tour từng tháng kèm giá mới nhất, dùng cho trang gửi khách */
 export async function getPlan(): Promise<{ plan: PlanMonths; extras: Extras }> {
