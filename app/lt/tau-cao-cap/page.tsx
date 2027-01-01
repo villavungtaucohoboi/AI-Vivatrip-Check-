@@ -35,12 +35,12 @@ export default async function LuxuryCruisePage() {
       year: m.slice(0, 4),
       count: tours.length,
       body: (
-        <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6 sm:pt-8">
-          <PriceNote short />
-          <div className="mt-4 grid gap-5 sm:mt-6 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+        <div className="mx-auto max-w-6xl px-3 pt-3 sm:px-6 sm:pt-8">
+          <div className="mt-3 grid gap-3 sm:mt-6 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
             {tours.map((t) => <TourCard key={t.o.slug} t={t} />)}
           </div>
-          <p className="mt-6 rounded-2xl bg-white p-4 text-[15px] leading-relaxed text-ink">
+          <div className="mt-4 [&_p]:!text-[13px] sm:[&_p]:!text-[14.5px]"><PriceNote short /></div>
+          <p className="mt-3 rounded-2xl bg-white p-4 text-[13.5px] leading-relaxed text-ink">
             {empty ? `Lịch tàu tháng ${Number(m.slice(5))} đang được cập nhật thêm.` : "Chưa thấy ngày hoặc hành trình phù hợp?"}{" "}
             <a href={ZALO} target="_blank" rel="noopener noreferrer" className="font-bold text-teal-dark underline">Nhắn Zalo</a> để VivaTrip tìm chuyến theo ngày bạn muốn đi.
           </p>
@@ -49,7 +49,7 @@ export default async function LuxuryCruisePage() {
     };
   });
   return (
-    <Shell>
+    <Shell gon>
       <header className="relative isolate flex min-h-[46svh] flex-col overflow-hidden bg-sea text-white sm:min-h-[50vh]">
         <div className="absolute inset-0 -z-10 overflow-hidden">
           <Photo i={IMG.genting} eager sizes="100vw" className="qs-kenburns object-[62%_60%]" />

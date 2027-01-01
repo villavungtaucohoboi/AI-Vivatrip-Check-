@@ -7,7 +7,7 @@ import { vndK } from "@/lib/luxury-cruises";
 import { cn } from "@/lib/utils";
 
 /** Các tháng khởi hành trên đúng một hàng; bấm vào tháng thì ngày đi hiện ngay bên dưới */
-export function SlimMonths({ deps, std, tripDays, href, priceByMonth, dark }: { dark?: boolean; deps: Departure[]; std: number | null; tripDays: number; href: string; priceByMonth?: boolean }) {
+export function SlimMonths({ deps, std, tripDays, href, priceByMonth, dark, month }: { /** Tháng khách đang xem, VD "2027-03" */ month?: string; dark?: boolean; deps: Departure[]; std: number | null; tripDays: number; href: string; priceByMonth?: boolean }) {
   const id = useId();
   const months = groupByMonth(deps);
   const [open, setOpen] = useState<string | null>(null);
@@ -22,7 +22,7 @@ export function SlimMonths({ deps, std, tripDays, href, priceByMonth, dark }: { 
           const [y, mm] = m.key.split("-");
           return (
             <button key={m.key} type="button" aria-expanded={on} aria-controls={id} aria-label={`${m.label}, ${m.list.length} ngày đi`} onClick={() => setOpen(on ? null : m.key)}
-              className={cn("h-8 min-w-0 max-w-14 flex-1 whitespace-nowrap rounded-md text-[13.5px] font-semibold sm:h-9", dark ? (on ? "bg-[#ffd9a8] text-sea" : "bg-white/15 text-white ring-1 ring-inset ring-white/30 hover:bg-white/25") : on ? "bg-sea text-white" : "bg-sea-light text-sea hover:bg-[#d5e7ef]", "focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal")}>
+              className={cn("h-8 min-w-0 max-w-14 flex-1 whitespace-nowrap rounded-md text-[13.5px] font-semibold sm:h-9", dark ? (on ? "bg-[#ffd9a8] text-sea" : cn("text-white ring-1 ring-inset hover:bg-white/25", m.key === month ? "bg-white/25 ring-2 ring-[#ffd9a8]" : "bg-white/15 ring-white/30")) : on ? "bg-sea text-white" : "bg-sea-light text-sea hover:bg-[#d5e7ef]", "focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal")}>
               {Number(mm)}{months[0].key.slice(0, 4) !== y && `/${y.slice(2)}`}
             </button>
           );
@@ -37,7 +37,7 @@ export function SlimMonths({ deps, std, tripDays, href, priceByMonth, dark }: { 
               const row = (
                 <>
                   <span className="min-w-0 flex-1 whitespace-nowrap"><b className="text-[13.5px]">{t.go}</b><span className="block text-[12px] text-ink-muted">{t.dow}, về {t.back.slice(0, 5)}</span></span>
-                  <span className="text-right"><b className={cn("text-[13.5px]", d.status !== "het" && "text-teal-dark")}>{price ? vndK(price) : "Liên hệ"}</b><span className="block text-[12px] text-ink-muted">{STATUS[d.status]}</span></span>
+                  <span className="text-right"><b className={cn("text-[13.5px]", d.status !== "het" && "text-teal-dark")}>{price ? vndK(price) : "Liên hệ"}</b><span className="block text-[12px] text-ink-muted">{d.maybe ? "Ngày dự kiến" : STATUS[d.status]}</span></span>
                 </>
               );
               return (

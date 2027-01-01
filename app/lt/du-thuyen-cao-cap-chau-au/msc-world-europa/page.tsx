@@ -44,7 +44,7 @@ export default async function Page() {
       sea: "linear-gradient(180deg,#0b2a45,#0d5570)", ship: "MSC World Europa", title: "Tây Ban Nha, Pháp, Ý và Malta", duration: "10 ngày 9 đêm",
       img: { src: "/tau/msc-world-europa/bia.jpg", alt: "Du thuyền MSC World Europa", pos: "50% 40%" }, route: ROUTE,
       facts: ["Khởi hành từ TP.HCM, sân bay Tân Sơn Nhất", "7 đêm trên tàu, 2 đêm trên máy bay", "Vé máy bay chưa gồm, tham khảo Qatar Airways qua Doha", "Chương trình tham khảo, giá và chỗ được xác nhận khi đặt"],
-      low: lowest(info, deps), fly: { ok: false, text: "" }, deps, std: info.std, days,
+      low: lowest(info, deps), fly: { ok: false, text: "Chưa gồm vé máy bay" }, deps, std: info.std, days,
       cabinTitle: "Giá từng loại phòng", priceNotes: ["Chưa gồm vé máy bay và visa."],
       cabins: [{ name: "Tiêu chuẩn", note: "Hạng phòng tiêu chuẩn", price: info.std }, { name: "Ban công hướng phố", note: "Nhìn vào phố đi bộ giữa tàu", price: info.street }, { name: "Ban công hướng biển", note: "Ban công riêng nhìn ra biển", price: info.sea }],
       more: [{ t: "Giá đã gồm", list: INCLUDES }, { t: "Giá chưa gồm", list: EXCLUDES }, ...ACC.map(([t, list]) => ({ t, list }))],

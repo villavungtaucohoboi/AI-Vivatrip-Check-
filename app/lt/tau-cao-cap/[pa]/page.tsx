@@ -16,5 +16,6 @@ export async function generateMetadata(p: P): Promise<Metadata> {
 export default async function LuxuryCruiseDetail(p: P) {
   const r = await load(p);
   if (!r) notFound();
-  return <TourDetail r={r} />;
+  const q = await p.searchParams;
+  return <TourDetail r={r} picked={Boolean(q.thang || q.di)} />;
 }

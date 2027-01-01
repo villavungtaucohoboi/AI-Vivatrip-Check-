@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Anchor, ChevronDown, Plane, Waves } from "lucide-react";
+import { Anchor, ChevronDown, MapPin, Plane, Waves } from "lucide-react";
+import type { DayKind } from "@/lib/day-kind";
 import { cn } from "@/lib/utils";
 
 export interface SlimDay {
   title: string;
-  /** Ngày bay, ngày ghé bến hay ngày trên biển: mỗi loại một màu */
-  kind: "bay" | "cang" | "bien";
+  /** Ngày bay, ngày ghé bến, ngày trên biển hay trên bờ: mỗi loại một màu */
+  kind: DayKind;
   /** Dòng nhỏ dưới tên ngày: giờ tàu ghé cảng hoặc bữa ăn */
   sub: string;
   date?: string | null;
@@ -21,6 +22,7 @@ const KIND = {
   bay: { I: Plane, name: "Ngày bay", dot: "bg-[#a8641f]", text: "text-[#94561a]", soft: "bg-[#fdf3e6]" },
   cang: { I: Anchor, name: "Ghé bến", dot: "bg-teal-dark", text: "text-teal-dark", soft: "bg-[#fff1ef]" },
   bien: { I: Waves, name: "Trên biển", dot: "bg-[#17708f]", text: "text-[#17708f]", soft: "bg-[#e8f4f8]" },
+  bo: { I: MapPin, name: "Trên bờ", dot: "bg-[#3d7a4e]", text: "text-[#34694a]", soft: "bg-[#eef6ef]" },
 };
 /** Lịch trình gọn: mỗi ngày một dòng, mở sẵn chi tiết, bấm vào ngày để ẩn bớt */
 export function DayList({ days }: { days: SlimDay[] }) {
@@ -33,7 +35,7 @@ export function DayList({ days }: { days: SlimDay[] }) {
         <button type="button" onClick={() => setOpen(any ? [] : days.map((_, i) => i))} className="py-1.5 text-[13px] font-semibold text-teal-dark underline underline-offset-4">{any ? "Thu gọn" : "Mở tất cả"}</button>
       </div>
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] font-semibold sm:text-[13.5px]">
-        {(["bay", "cang", "bien"] as const).map((k) => <span key={k} className={cn("flex items-center gap-1.5", KIND[k].text)}><i className={cn("h-2.5 w-2.5 rounded-full", KIND[k].dot)} />{KIND[k].name}</span>)}
+        {(["bay", "cang", "bien", "bo"] as const).filter((k) => days.some((d) => d.kind === k)).map((k) => <span key={k} className={cn("flex items-center gap-1.5", KIND[k].text)}><i className={cn("h-2.5 w-2.5 rounded-full", KIND[k].dot)} />{KIND[k].name}</span>)}
       </p>
       <ol className="mt-1.5">
         {days.map((d, i) => {
@@ -48,7 +50,7 @@ export function DayList({ days }: { days: SlimDay[] }) {
                 <b className={cn("relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[14px] text-white ring-4 ring-white", k.dot)}>{i + 1}</b>
                 <span className="min-w-0 flex-1">
                   <b className="lx-serif block text-[14.5px] leading-tight text-sea sm:text-[18px]">{d.title}</b>
-                  <span className="mt-0.5 flex items-center gap-1 text-[12.5px] leading-snug text-ink-muted sm:text-[14px]"><k.I className={cn("h-3.5 w-3.5 shrink-0", k.text)} aria-hidden />{d.date && `${d.date}, `}{d.sub}</span>
+                  <span className="mt-0.5 flex items-center gap-1 text-[12.5px] leading-snug text-ink-muted sm:text-[14px]"><k.I className={cn("h-3.5 w-3.5 shrink-0", k.text)} aria-hidden />{d.date ? `${d.date}, ${d.sub[0].toLowerCase()}${d.sub.slice(1)}` : d.sub}</span>
                 </span>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {d.imgs[0] && !on && <img src={d.imgs[0].src} alt="" loading="lazy" className="h-[42px] w-[58px] shrink-0 rounded-lg object-cover sm:h-[58px] sm:w-[92px]" />}

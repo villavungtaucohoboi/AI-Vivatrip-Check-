@@ -13,6 +13,8 @@ export interface Departure {
   /** Giá phòng tiêu chuẩn riêng cho ngày này; null = theo giá chung */
   price: number | null;
   status: DepStatus;
+  /** Ngày dự kiến, chưa chốt */
+  maybe?: true;
 }
 export interface EuropaInfo {
   /** null = trang khách hiện "Liên hệ" */

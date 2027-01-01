@@ -62,12 +62,12 @@ export function MonthTours({ months }: { months: MonthPanel[] }) {
       <section id="tour" className={cn("scroll-mt-0", cur && "mt-6 bg-sea-light pb-12 sm:mt-10 sm:pb-20")}>
         {cur && (
           <div className="sticky top-0 z-20 bg-sea">
-            <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
+            <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-3.5 py-1.5 sm:px-6 sm:py-2">
               <p aria-live="polite" className="leading-snug">
-                <b className="lx-serif block text-[20px] text-white sm:text-[26px]">Tháng {cur.n}/{cur.year}</b>
-                <span className="text-[13.5px] text-white/85">{cur.count} tour tham khảo</span>
+                <b className="lx-serif inline text-[17px] text-white sm:block sm:text-[26px]">Tháng {cur.n}/{cur.year}</b>
+                <span className="ml-2 text-[13px] text-white/85 sm:ml-0">{cur.count} tour</span>
               </p>
-              <button type="button" onClick={() => go("chon-thang")} className="flex h-11 shrink-0 items-center rounded-full bg-white px-5 text-[14.5px] font-bold text-teal-dark">Đổi tháng</button>
+              <button type="button" onClick={() => go("chon-thang")} className="flex h-9 shrink-0 items-center rounded-full bg-white px-4 text-[13.5px] sm:h-11 sm:px-5 sm:text-[14.5px] font-bold text-teal-dark">Đổi tháng</button>
             </div>
           </div>
         )}
