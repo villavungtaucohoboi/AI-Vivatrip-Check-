@@ -70,10 +70,11 @@ export function List({ items, ok }: { items: string[]; ok?: boolean }) {
   );
 }
 
+// Zalo Android báo khoảng trống đáy quá lớn (~50px) nên chỉ lấy tối đa 0.5rem
 function ContactBar({ gon }: { gon?: boolean }) {
   const size = gon ? "h-10 text-[14px] sm:h-12 sm:text-[15px]" : "h-12 text-[15px]";
   return (
-    <div className={cn("fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-2 border-t border-border bg-white/95 px-3 backdrop-blur print:hidden sm:inset-x-auto sm:bottom-6 sm:right-6 sm:flex sm:rounded-full sm:border sm:p-2 sm:shadow-float", gon ? "pb-[calc(0.4rem+env(safe-area-inset-bottom))] pt-1.5" : "pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5")}>
+    <div className={cn("fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-2 border-t border-border bg-white/95 px-3 backdrop-blur print:hidden sm:inset-x-auto sm:bottom-6 sm:right-6 sm:flex sm:rounded-full sm:border sm:p-2 sm:shadow-float", gon ? "pb-[calc(0.4rem+min(env(safe-area-inset-bottom),0.5rem))] pt-1.5" : "pb-[calc(0.6rem+min(env(safe-area-inset-bottom),0.5rem))] pt-2.5")}>
       <a href={TEL} className={cn("flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-gradient-to-r from-teal to-coral px-4 font-bold text-white sm:px-5", size)}>
         <Phone className="h-4.5 w-4.5" /> Gọi tư vấn
       </a>

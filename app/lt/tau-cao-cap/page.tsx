@@ -35,8 +35,8 @@ export default async function LuxuryCruisePage() {
       year: m.slice(0, 4),
       count: tours.length,
       body: (
-        <div className="mx-auto max-w-6xl px-3 pt-3 sm:px-6 sm:pt-8">
-          <div className="mt-3 grid gap-3 sm:mt-6 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+        <div className="mx-auto max-w-6xl px-2.5 sm:px-6 sm:pt-8">
+          <div className="pt-2.5 grid gap-2.5 sm:mt-6 sm:pt-0 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
             {tours.map((t) => <TourCard key={t.o.slug} t={t} />)}
           </div>
           <div className="mt-4 [&_p]:!text-[13px] sm:[&_p]:!text-[14.5px]"><PriceNote short /></div>
